@@ -16,4 +16,5 @@ docker compose -f docker/compose.yaml up --build   # local demo: web :8080, API 
 
 | Thesis item | Command | Tag |
 |-------------|---------|-----|
-| _(added from Phase 1)_ | | |
+| Staging deployment (Appendix: deployment) | push to `master` → `deploy.yml`; or `az deployment group create -g rg-ppc-staging -f infra/main.bicep -p env=staging` | `v0-setup` |
+| _(tables and figures added from Phase 1)_ | | |

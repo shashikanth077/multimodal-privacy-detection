@@ -25,7 +25,7 @@ TENANT_ID="$(az account show --query tenantId -o tsv)"
 echo "Subscription: $SUB_ID  Tenant: $TENANT_ID  Repo: $REPO"
 
 for p in Microsoft.App Microsoft.ContainerRegistry Microsoft.OperationalInsights \
-         Microsoft.Web Microsoft.Storage Microsoft.ManagedIdentity; do
+         Microsoft.Storage Microsoft.ManagedIdentity; do
   az provider register --namespace "$p" --wait >/dev/null
 done
 

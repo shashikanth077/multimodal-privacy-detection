@@ -13,7 +13,7 @@ Follow every step; if one cannot be done, stop and tell the user which and why.
   file, a test, a tag, a CI run, a results JSON, a deployed URL. List item → evidence.
 - `uv run ruff check . && uv run ruff format --check . && uv run pytest`;
   `cd web && npm run typecheck && npm test` if web exists in this phase.
-- CI on the branch/main is green (`gh api repos/{owner}/{repo}/actions/runs?branch=...`).
+- CI on the branch/master is green (`gh api repos/{owner}/{repo}/actions/runs?branch=...`).
 - For P0/P3/P6: the Azure staging deploy run is green and `/version` returns the SHA.
 - Any item without evidence → the phase is **not** complete. Report what is missing; stop.
 

@@ -51,9 +51,11 @@ docker compose -f docker/compose.yaml up --build   # offline demo: web :8080, AP
 ```
 
 Infra: `infra/main.bicep` (all Azure resources), `infra/bootstrap-azure.sh` (one-time OIDC).
-CI: `.github/workflows/ci.yml`. CD: `.github/workflows/deploy.yml` (main → staging; tag `v*`
+CI: `.github/workflows/ci.yml`. CD: `.github/workflows/deploy.yml` (master → staging; tag `v*`
 → prod with approval). No secrets anywhere: GitHub→Azure via OIDC, API→ACR/Blob via managed
-identity. Region `swedencentral` (SWA in `westeurope`).
+identity. Region `swedencentral`; the web build is served from the storage account's static
+website (`$web`) because Static Web Apps is not offered in the subscription's allowed regions
+(D-011). The default branch is **`master`**.
 
 ## Layout
 
@@ -88,7 +90,7 @@ highlights → Dou et al. text-only → research dashboard → Azure prod (stagi
 ### Definition of done for a phase (all required, end to end)
 
 1. Gate checklist on the phase page fully met; gate Git tag(s) created.
-2. CI green on `main`; for P0/P3/P6 the Azure staging deploy is green.
+2. CI green on `master`; for P0/P3/P6 the Azure staging deploy is green.
 3. **`README.md` updated:** phase row status `done` with link to its page; a short entry
    under "Completed phases" (delivered, tag, key generated numbers); layout/commands
    updated if they changed.

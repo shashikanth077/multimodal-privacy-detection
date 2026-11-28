@@ -16,7 +16,7 @@ Argument: the phase number `N` (0–8). Phase names, weeks, hours and gates are 
   anyway is allowed only if the user says so; record it as a decision (D-xxx) with the reason.
 
 ## 2. Branch
-- Create `phase/N-<slug>` from up-to-date `main`. If the session mandates a specific
+- Create `phase/N-<slug>` from up-to-date `master`. If the session mandates a specific
   development branch, use that branch instead and say so.
 
 ## 3. Plan the phase concretely

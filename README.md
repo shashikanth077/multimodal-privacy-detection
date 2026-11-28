@@ -13,7 +13,7 @@ interactive page per phase (diagrams, tasks, gate, defence questions).
 
 | Phase | Weeks | Status | Page |
 |-------|-------|--------|------|
-| P0 Setup, decisions & Azure skeleton | W1–W2 | current | [phase-00-setup.html](docs/phases/phase-00-setup.html) |
+| P0 Setup, decisions & Azure skeleton | W1–W2 | done | [phase-00-setup.html](docs/phases/phase-00-setup.html) |
 | P1 Data & label scheme | W3–W8 | planned | — |
 | P2 Four detectors | W9–W15 | planned | — |
 | P3 App on a mock API | W16–W18 | planned | — |
@@ -28,8 +28,17 @@ page must agree — `uv run pytest` fails otherwise (see `scripts/check_phase_do
 
 ### Completed phases
 
-_None yet. When a phase passes its gate, a short summary goes here: what was delivered, the
-gate tag, and the key numbers (generated, never typed by hand)._
+### P0 Setup, decisions & Azure skeleton — done 2026-11-29 (tag `v0-setup`)
+
+- Staging demo live in Azure (Sweden Central): API on Container Apps (scale to zero), web on
+  the storage static website. Deploy smoke test returned `/version` → `git_sha 37bc97c`.
+- CI (`ci.yml`: ruff, pytest, Vitest, Bicep build, Docker smoke) and CD (`deploy.yml`: OIDC →
+  ACR → Bicep → `$web` → smoke test) green on `master`. No stored secrets.
+- API skeleton (`src/ppc/api`), web skeleton with CSP meta (`web/`), Docker Compose fallback,
+  Bicep (`infra/main.bicep`), `CLAUDE.md`, project agents and skills, decisions D-001…D-014.
+- Deviations: Static Web Apps → storage static website (D-011, region policy); default
+  branch `master` (D-013); two infra hardening items carried to P3 (D-012).
+- Details: [phase-00-setup.html](docs/phases/phase-00-setup.html#outcome).
 
 ## Layout
 
@@ -56,7 +65,8 @@ cd web && npm ci && npm test && npm run dev
 docker compose -f docker/compose.yaml up --build
 ```
 
-Deployment: see [`docs/phases/phase-00-setup.html`](docs/phases/phase-00-setup.html) → "Azure bootstrap".
+Deployment: one-time `infra/bootstrap-azure.sh <owner/repo>` (see the Phase 0 page → "Azure bootstrap");
+then every push to `master` deploys staging, and a `v*` tag deploys prod after approval.
 
 ## Working with Claude Code
 
