@@ -1,0 +1,25 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+# ML artefacts stay out of Git (weights go to Azure Blob, data stays as manifests)
+mlruns/
+outputs/
+multirun/
+data/raw/
+data/images/
+*.pt
+*.pth
+*.onnx
+*.safetensors
+# Web
+web/node_modules/
+web/dist/
+# Secrets / local
+.env
+.env.*
+*.local.json
+*.tsbuildinfo

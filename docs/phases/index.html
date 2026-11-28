@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thesis Roadmap</title>
+<style>
+:root{
+  --bg:#f7f7f5;--surface:#ffffff;--surface-2:#f0efeb;--text:#1d1d1b;--muted:#64625c;--line:#dcdad3;
+  --accent:#2f6fde;--accent-soft:#e3ecfb;--ok:#1f8a5b;--ok-soft:#e0f3ea;--warn:#b26a00;--warn-soft:#fbf0dc;
+  --bad:#c23b3b;--bad-soft:#f9e3e3;--azure:#0a74c9;--azure-soft:#dcedfa;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#151514;--surface:#1e1e1c;--surface-2:#262624;--text:#ecebe7;--muted:#a19f98;--line:#3a3935;
+  --accent:#6ea0ff;--accent-soft:#1e2b44;--ok:#4fc28d;--ok-soft:#173327;--warn:#e0a54a;--warn-soft:#3a2c14;
+  --bad:#ef7676;--bad-soft:#3d1d1d;--azure:#55a8ec;--azure-soft:#15293a;}}
+:root[data-theme="dark"]{
+  --bg:#151514;--surface:#1e1e1c;--surface-2:#262624;--text:#ecebe7;--muted:#a19f98;--line:#3a3935;
+  --accent:#6ea0ff;--accent-soft:#1e2b44;--ok:#4fc28d;--ok-soft:#173327;--warn:#e0a54a;--warn-soft:#3a2c14;
+  --bad:#ef7676;--bad-soft:#3d1d1d;--azure:#55a8ec;--azure-soft:#15293a;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 16px 80px}
+h1{font-size:30px;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:21px;margin:44px 0 10px}
+h3{font-size:16px;margin:18px 0 6px}
+p{margin:6px 0 10px}
+.muted{color:var(--muted)}
+.lede{font-size:16px;color:var(--muted);max-width:760px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.grid{display:grid;gap:14px}
+.g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.pill{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.pill.az{background:var(--azure-soft);color:var(--azure);border-color:transparent}
+.pill.gate{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.note{border-left:3px solid var(--warn);background:var(--warn-soft);padding:10px 14px;border-radius:6px;margin:14px 0}
+.svgwrap{overflow-x:auto}
+svg text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--text)}
+.node rect{fill:var(--surface);stroke:var(--line);stroke-width:1.2;transition:.15s}
+.node{cursor:pointer}
+.node:hover rect,.node.on rect{stroke:var(--accent);stroke-width:2;fill:var(--accent-soft)}
+.node.az rect{stroke:var(--azure)}
+.edge{stroke:var(--muted);stroke-width:1.3;fill:none}
+.lbl{font-size:12px;fill:var(--muted)}
+.box{fill:none;stroke:var(--line);stroke-dasharray:4 4}
+.azbox{fill:var(--azure-soft);fill-opacity:.35;stroke:var(--azure);stroke-dasharray:5 4}
+#detail{min-height:96px;margin-top:12px}
+#detail h3{margin-top:0}
+.bar{cursor:pointer}
+.bar rect{transition:.15s}
+.bar:hover rect.b,.bar.on rect.b{fill:var(--accent)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+a{color:var(--accent)}
+.phase-link{display:flex;justify-content:space-between;gap:10px;align-items:center;text-decoration:none;color:var(--text)}
+.phase-link:hover{border-color:var(--accent)}
+.status{font-size:12px;font-weight:600}
+.status.now{color:var(--ok)} .status.next{color:var(--muted)}
+.toggle{position:fixed;top:12px;right:12px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px}
+code{font-family:var(--mono);font-size:13px;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+@media (max-width:600px){h1{font-size:24px}}
+</style>
+</head>
+<body>
+<button class="toggle" id="themeBtn" aria-label="Toggle theme">◐ Theme</button>
+<main>
+  <span class="pill">Master thesis · implementation roadmap</span>
+  <h1>Multimodal Privacy Post-Check</h1>
+  <p class="lede">One image + one caption → calibrated privacy-risk scores per category → a written YAML policy → one of three actions
+    (<b>no warning</b>, <b>specific warning</b>, <b>request review</b>). The thesis result is the <b>comparison of four detectors</b> and the <b>effect of the policy</b>.
+    The app is thin and only shows that result. This page is the map; each phase has its own page with diagrams, tasks, gates and defence questions.</p>
+
+  <div class="note"><b>Change from the written plan (v1, 26 Nov 2026):</b> the plan said "no cloud deployment". You now want Azure + GitHub Actions.
+    The research design is unchanged. Azure hosts only the <b>demo</b> (API + web app); images are processed in memory and never stored;
+    training and evaluation stay offline and reproducible. Record this in <code>docs/decisions.md</code> as D-007 and confirm with your supervisor.</div>
+
+  <h2>Phases at a glance</h2>
+  <p class="muted">Click a bar to see what the phase delivers and which gate closes it. ~18 h/week, 42 weeks, ≈ 760 h (740 h plan + 20 h Azure).</p>
+  <div class="card svgwrap">
+    <svg id="gantt" viewBox="0 0 980 400" width="100%" role="img" aria-label="Gantt chart of nine phases over 42 weeks"></svg>
+    <div id="phaseDetail" class="muted">Select a phase.</div>
+  </div>
+
+  <h2>Target architecture (with Azure)</h2>
+  <p class="muted">Click any component. Offline path builds and evaluates; online path (in Azure) turns one post into an action. One policy file serves both.</p>
+  <div class="card svgwrap">
+    <svg id="arch" viewBox="0 0 980 560" width="100%" role="img" aria-label="Architecture diagram">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+      <rect class="box" x="10" y="10" width="960" height="130" rx="12"/>
+      <text x="26" y="32" class="lbl">OFFLINE · laptop / Colab / GPU cluster — research, reproducible from one command</text>
+      <rect class="azbox" x="10" y="250" width="960" height="210" rx="12"/>
+      <text x="26" y="272" class="lbl" style="fill:var(--azure)">AZURE · Sweden Central (EU) — demo only, no image storage</text>
+      <text x="26" y="518" class="lbl">GITHUB · repo + Actions (CI on every push, CD on main / tags via OIDC — no stored secrets)</text>
+      <rect class="box" x="10" y="500" width="960" height="50" rx="12"/>
+    </svg>
+    <div id="detail" class="card" style="background:var(--surface-2)"><span class="muted">Select a component.</span></div>
+  </div>
+
+  <h2>Phase pages</h2>
+  <div class="grid g3" id="phaseLinks"></div>
+
+  <h2>Research questions → phase that answers them</h2>
+  <div class="card" style="overflow-x:auto">
+  <table>
+    <tr><th>Question</th><th>Measure</th><th>Built in</th><th>Answered in</th></tr>
+    <tr><td><b>RQ1</b> image, caption or both?</td><td>P / R / F1 per category, macro & micro, 95% bootstrap CI</td><td>P2</td><td>P5</td></tr>
+    <tr><td><b>RQ2</b> late vs early fusion?</td><td>Δ macro-F1, Δ high-risk recall, paired bootstrap</td><td>P2</td><td>P5</td></tr>
+    <tr><td><b>RQ3</b> effect of the rule layer?</td><td>Agreement with scenarios, missed required warnings, unnecessary warnings, consistency across seeds</td><td>P4</td><td>P5</td></tr>
+    <tr><td><b>RQ4</b> thresholds trade-off?</td><td>High-risk recall vs false-warning rate vs review rate (val sweep; frozen on test)</td><td>P4</td><td>P5</td></tr>
+    <tr><td>Calibration</td><td>ECE, reliability diagram, before/after</td><td>P2</td><td>P5</td></tr>
+  </table></div>
+
+  <h2>Gates (nothing passes a gate without a Git tag)</h2>
+  <div class="card" style="overflow-x:auto"><table>
+    <tr><th>Week</th><th>Gate</th><th>Tag</th></tr>
+    <tr><td>W2</td><td>Decisions closed; CI green; Azure walking skeleton live</td><td><code>v0-setup</code></td></tr>
+    <tr><td>W8</td><td>Label scheme + splits frozen (manifest hashes)</td><td><code>labels-v1</code>, <code>splits-v1</code></td></tr>
+    <tr><td>W15</td><td>Four detectors trained on the same splits, ≥3 seeds</td><td><code>models-v1</code></td></tr>
+    <tr><td>W22</td><td><b>Policy thresholds frozen before the test set is touched</b></td><td><code>policy-v1.0</code></td></tr>
+    <tr><td>W28</td><td>Final results in <code>results/</code>, tables generated</td><td><code>results-v1</code></td></tr>
+    <tr><td>W33</td><td>App on real API deployed to Azure prod</td><td><code>app-v1.0</code></td></tr>
+    <tr><td>W38</td><td>Full draft to supervisor</td><td><code>draft-v1</code></td></tr>
+    <tr><td>W42</td><td>Ready to defend</td><td><code>defence</code></td></tr>
+  </table></div>
+
+  <h2>Cut order if time runs short</h2>
+  <ol class="muted">
+    <li>Zero-shot VLM reference experiment</li><li>Cross-attention fusion (keep concatenation)</li>
+    <li>Image regions + caption highlights (cards still show category + source)</li><li>Dou et al. text-only comparison</li>
+    <li>Research dashboard (metrics tables stay)</li><li>Azure prod environment (keep staging only; local Docker Compose as fallback demo)</li>
+  </ol>
+</main>
+<script>
+// ---------- theme ----------
+(function(){const b=document.getElementById('themeBtn');let t=null;try{t=localStorage.getItem('theme')}catch(e){}
+ if(t)document.documentElement.dataset.theme=t;
+ b.onclick=()=>{const cur=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+ const n=cur==='dark'?'light':'dark';document.documentElement.dataset.theme=n;try{localStorage.setItem('theme',n)}catch(e){}}})();
+
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+
+// ---------- phases ----------
+const PHASES=[
+ {id:0,name:'P0 Setup, decisions & Azure skeleton',s:1,e:2,h:26,file:'phase-00-setup.html',gate:'W2 · v0-setup',
+  d:'Repo layout, uv/Python 3.11, ruff+pytest, React/Vite skeleton, Docker Compose, CI workflow, Azure via Bicep + OIDC, a "hello" API and web app deployed to staging. Decisions log D-001…D-007.'},
+ {id:1,name:'P1 Data & label scheme',s:3,e:8,h:110,file:'phase-01-data.html',gate:'W8 · labels-v1, splits-v1',
+  d:'FineViP link audit, PRISM post–image pairing, scenario set, label mapping table (unit: image/post/profile), risk tiers (Tsaprazlis 2026), second annotator + Cohen κ, frozen hashed manifests.'},
+ {id:2,name:'P2 Four detectors',s:9,e:15,h:130,file:'phase-02-detectors.html',gate:'W15 · models-v1',
+  d:'Encoder pilot (CLIP vs SigLIP, DeBERTa vs SBERT), M1 image, M2 text, M3 late fusion, M4 early fusion, CLIP joint reference; frozen + fine-tuned; 3 seeds; temperature/isotonic calibration; Hydra + MLflow.'},
+ {id:3,name:'P3 App on a mock API',s:16,e:18,h:40,file:'phase-03-mock-app.html',gate:'W18 · demo on mock',
+  d:'API contract (pydantic + TS types), mock server, Check-a-post + Result screens, accessibility rules, Vitest; deploy web to Azure Static Web Apps staging.'},
+ {id:4,name:'P4 Policy layer',s:19,e:22,h:70,file:'phase-04-policy.html',gate:'W22 · policy-v1.0 (FREEZE)',
+  d:'rules.yaml + pydantic schema, deterministic rule engine (most-severe wins), uncertain band → review, modality disagreement → review, cost-weighted threshold selection on validation, golden scenarios, unit test per rule.'},
+ {id:5,name:'P5 Evaluation',s:23,e:28,h:100,file:'phase-05-evaluation.html',gate:'W28 · results-v1',
+  d:'Single test run with frozen thresholds; bootstrap CIs (≥1000), paired bootstrap for RQ2, RQ3 agreement & consistency, RQ4 sweep plots, ECE, ablations, error analysis, table generator scripts.'},
+ {id:6,name:'P6 Real API + Azure production',s:29,e:33,h:80,file:'phase-06-azure.html',gate:'W33 · app-v1.0',
+  d:'FastAPI /analyze with real detector (CPU, ONNX/TorchScript), model weights from Blob, Container Apps prod, Static Web Apps, policy + dashboard screens, Playwright E2E, load & privacy checks, cost guardrails.'},
+ {id:7,name:'P7 Thesis writing',s:9,e:38,h:160,file:'phase-07-writing.html',gate:'W38 · draft-v1',
+  d:'Methodology from the decisions log, results chapters from generated tables, threats to validity, ethics, appendix: reproduce.md + deployment. Runs in parallel.'},
+ {id:8,name:'P8 Defence preparation',s:39,e:42,h:40,file:'phase-08-defence.html',gate:'W42 · defence',
+  d:'Slides, live demo script + offline fallback (Docker Compose, recorded video), mock defence using the question banks of every phase.'}
+];
+(function(){
+ const g=document.getElementById('gantt');const X0=270,W=680,WEEKS=42,sx=w=>X0+(w-1)/WEEKS*W;
+ for(let w=1;w<=42;w+=5){el('line',{x1:sx(w),x2:sx(w),y1:30,y2:385,stroke:'var(--line)'},g);const t=el('text',{x:sx(w),y:22,class:'lbl','text-anchor':'middle'},g);t.textContent='W'+w}
+ const fz=el('line',{x1:sx(23),x2:sx(23),y1:30,y2:385,stroke:'var(--warn)','stroke-dasharray':'4 4','stroke-width':1.5},g);
+ const ft=el('text',{x:sx(23)+4,y:396,class:'lbl',style:'fill:var(--warn)'},g);ft.textContent='thresholds frozen · test set opened';
+ PHASES.forEach((p,i)=>{
+  const y=42+i*38;const grp=el('g',{class:'bar',tabindex:0,role:'button','aria-label':p.name},g);
+  const t=el('text',{x:10,y:y+15,style:'font-size:13px'},grp);t.textContent=p.name;
+  el('rect',{class:'b',x:sx(p.s),y:y,width:Math.max(10,sx(p.e+1)-sx(p.s)),height:22,rx:6,fill:p.id===6||p.id===0?'var(--azure)':'var(--muted)','fill-opacity':.75},grp);
+  const gx=sx(p.e+1);el('path',{d:`M${gx},${y+2} l9,9 l-9,9 l-9,-9z`,fill:'var(--warn)'},grp);
+  const h=el('text',{x:gx+14,y:y+15,class:'lbl'},grp);h.textContent=p.h+' h';
+  const show=()=>{document.querySelectorAll('.bar').forEach(b=>b.classList.remove('on'));grp.classList.add('on');
+   document.getElementById('phaseDetail').innerHTML=`<h3>${p.name} <span class="pill">W${p.s}–W${p.e}</span> <span class="pill gate">Gate ${p.gate}</span></h3><p>${p.d}</p><a href="${p.file}">Open phase page →</a>`};
+  grp.addEventListener('click',show);grp.addEventListener('keydown',e=>{if(e.key==='Enter')show()});
+ });
+ const links=document.getElementById('phaseLinks');
+ PHASES.forEach(p=>{const a=document.createElement('a');a.className='card phase-link';a.href=p.file;
+  const ready=p.id===0;a.innerHTML=`<span><b>${p.name}</b><br><span class="muted">W${p.s}–W${p.e} · ${p.h} h</span></span><span class="status ${ready?'now':'next'}">${ready?'● Current':'Planned'}</span>`;links.appendChild(a)});
+})();
+
+// ---------- architecture ----------
+const COMP={
+ ds:{t:'Datasets',x:30,y:50,s:'FineViP · PRISM · scenarios',d:'Links + manifests only (Parquet), never image copies in Git. FineViP: count still-open links of 17,670 released. PRISM: synthetic profiles → posts, split <b>by person</b>.'},
+ lb:{t:'Label scheme',x:215,y:50,s:'mapping table · frozen splits',d:'Every source label → target category with its unit (image / post / profile). Risk tier low/high. Splits stored as manifests with SHA-256, tagged <code>splits-v1</code>.'},
+ en:{t:'Encoders',x:400,y:50,s:'CLIP/SigLIP · DeBERTa',d:'Chosen after a one-week pilot. Fine-tune last blocks (low LR); a frozen-feature run of each model stays as baseline.'},
+ dt:{t:'Detectors M1–M4',x:585,y:50,s:'image · text · late · early',d:'Same posts, same features, same splits → differences come only from modality / fusion. ≥3 seeds, calibrated on validation.'},
+ ev:{t:'Evaluation',x:770,y:50,s:'CIs · calibration · errors',d:'Bootstrap ≥1000 over posts, paired bootstrap for RQ2, ECE, ablations, error analysis. Scripts write every thesis table from <code>results/</code>.'},
+ po:{t:'rules.yaml',x:770,y:170,s:'versioned written policy',d:'The single policy file read by <b>both</b> the evaluation and the API, so the experiments test exactly what the app applies. Thresholds frozen at W22.',cls:'on'},
+ sw:{t:'Static Web App',x:30,y:300,s:'React + TS (Vite)',d:'Azure Static Web Apps (Free tier). Check-a-post, Result, Policy, Research dashboard. Shows "research prototype" banner.',az:1},
+ ca:{t:'Container App: API',x:240,y:300,s:'FastAPI · POST /analyze',d:'Azure Container Apps (consumption, scale-to-zero). Image read into memory, never written to disk/Blob. CPU inference; min replicas 0 → cost ≈ 0 when idle.',az:1},
+ md:{t:'Detector (one of M1–M4)',x:450,y:300,s:'scores + evidence',d:'Weights pulled at start-up from Blob (models container, read-only managed identity). Exported to ONNX/TorchScript for CPU.',az:1},
+ pe:{t:'Policy engine',x:660,y:300,s:'rules.yaml → action + reason',d:'Deterministic, outside the model. Returns action, rule id, policy version, fixed reason template.',az:1},
+ ob:{t:'Blob + ACR + Insights',x:450,y:385,s:'weights · container images · logs',d:'Blob: model weights only. ACR: container images. Log Analytics/App Insights: latency + errors, <b>never payloads</b>. Key Vault not needed: OIDC + managed identity.',az:1,w:200},
+ gh:{t:'GitHub Actions',x:700,y:385,s:'CI · CD via OIDC',d:'ci.yml: ruff, pytest, Vitest, build. deploy.yml: build → ACR → Container App; web → Static Web App. Federated credential, no client secret.',az:0,w:200}
+};
+(function(){
+ const s=document.getElementById('arch');const W=170,H=58;
+ const edges=[['ds','lb'],['lb','en'],['en','dt'],['dt','ev'],['po','ev'],['sw','ca'],['ca','md'],['md','pe'],['po','pe'],['dt','md'],['ob','md'],['gh','ca']];
+ const c=k=>{const n=COMP[k];return{x:n.x+(n.w||W)/2,y:n.y+H/2,n}};
+ edges.forEach(([a,b])=>{const A=c(a),B=c(b);let d;
+  if(Math.abs(A.y-B.y)<5)d=`M${A.n.x+(A.n.w||W)},${A.y} L${B.n.x},${B.y}`;
+  else if(a==='dt')d=`M${A.x},${A.n.y+H} L${A.x},230 L${B.x},230 L${B.x},${B.n.y}`;
+  else if(a==='po'&&b==='ev')d=`M${A.x},${A.n.y} L${B.x},${B.n.y+H}`;
+  else if(a==='po'&&b==='pe')d=`M${A.x},${A.n.y+H} L${B.x},${B.n.y}`;
+  else if(a==='ob')d=`M${A.x},${A.n.y} L${B.x},${B.n.y+H}`;
+  else if(a==='gh')d=`M${A.n.x},${A.y} L${B.x},${A.y} L${B.x},${B.n.y+H}`;
+  el('path',{d,class:'edge','marker-end':'url(#ar)'},s)});
+ const lt=el('text',{x:520,y:224,class:'lbl'},s);lt.textContent='trained weights (exported)';
+ const rp=el('path',{d:`M${COMP.pe.x+85},${COMP.pe.y+H} L${COMP.pe.x+85},${452} L${COMP.sw.x+85},${452} L${COMP.sw.x+85},${COMP.sw.y+H}`,class:'edge','marker-end':'url(#ar)','stroke-dasharray':'3 3'},s);
+ const rt=el('text',{x:250,y:476,class:'lbl'},s);rt.textContent='action · reason · evidence back to the screen';
+ for(const k in COMP){const n=COMP[k];const g=el('g',{class:'node'+(n.az?' az':''),tabindex:0,role:'button','aria-label':n.t},s);
+  el('rect',{x:n.x,y:n.y,width:n.w||W,height:H,rx:9},g);
+  const t=el('text',{x:n.x+(n.w||W)/2,y:n.y+24,'text-anchor':'middle',style:'font-size:13.5px;font-weight:600'},g);t.textContent=n.t;
+  const t2=el('text',{x:n.x+(n.w||W)/2,y:n.y+42,'text-anchor':'middle',class:'lbl'},g);t2.textContent=n.s;
+  const show=()=>{document.querySelectorAll('#arch .node').forEach(x=>x.classList.remove('on'));g.classList.add('on');
+   document.getElementById('detail').innerHTML=`<h3>${n.t} ${n.az?'<span class="pill az">Azure</span>':''}</h3><p>${n.d}</p>`};
+  g.addEventListener('click',show);g.addEventListener('keydown',e=>{if(e.key==='Enter')show()});}
+})();
+</script>
+</body>
+</html>
