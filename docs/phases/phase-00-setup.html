@@ -81,18 +81,20 @@ details.q[data-rate="ok"]{border-left:4px solid var(--ok)}details.q[data-rate="s
 #drill{display:none}
 .toggle{position:fixed;bottom:14px;right:14px;z-index:9;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px}
 @media (max-width:600px){h1{font-size:24px}details.q .a{padding-left:14px}}
+.outcome a,.outcome code{overflow-wrap:anywhere}
+.scrollx{overflow-x:auto}
 </style>
 </head>
-<body data-phase="0" data-phase-status="current">
+<body data-phase="0" data-phase-status="done">
 <nav class="toc">
-  <a href="index.html">← Roadmap</a><a href="#goal">Goal</a><a href="#repo">Repo map</a><a href="#cicd">CI/CD</a>
+  <a href="index.html">← Roadmap</a><a href="#outcome">Outcome</a><a href="#goal">Goal</a><a href="#repo">Repo map</a><a href="#cicd">CI/CD</a>
   <a href="#oidc">OIDC login</a><a href="#azure">Azure & privacy</a><a href="#tasks">Tasks</a><a href="#decisions">Decisions</a>
   <a href="#gate">Gate</a><a href="#cost">Cost</a><a href="#defence">Defence Q&A</a>
 </nav>
 <button class="toggle" id="themeBtn">◐ Theme</button>
 <main>
   <span class="pill">Phase 0 of 8</span> <span class="pill">Weeks 1–2</span> <span class="pill">≈ 26 h</span>
-  <span class="pill gate">Gate W2 · tag v0-setup</span> <span class="pill az">Azure</span>
+  <span class="pill ok">✓ Complete · tag v0-setup</span> <span class="pill az">Azure</span>
   <h1>Setup, decisions & Azure walking skeleton</h1>
   <p class="lede">Before any data or model work: one repository, one command to test everything, decisions written down,
     and a "hello world" version of the final system already running in Azure through GitHub Actions. From week 3 on, every
@@ -100,12 +102,42 @@ details.q[data-rate="ok"]{border-left:4px solid var(--ok)}details.q[data-rate="s
   <div class="progress" aria-label="Phase progress"><div id="pbar"></div></div>
   <div class="muted" id="ptext" style="font-size:13px">0 of 0 tasks done</div>
 
+  <h2 id="outcome">Outcome — Phase 0 complete <span class="pill ok">done 2026-11-29 · tag v0-setup</span></h2>
+  <div class="card outcome">
+    <h3 style="margin-top:0">Delivered</h3>
+    <ul>
+      <li><b>Live staging demo</b> in Sweden Central — web: <a href="https://stppcstaging53gt3oz7.z1.web.core.windows.net/">https://stppcstaging53gt3oz7.z1.web.core.windows.net/</a> · API: <a href="https://ca-ppc-staging-api.ambitiousbush-cc3fcffd.swedencentral.azurecontainerapps.io/docs">ca-ppc-staging-api.ambitiousbush-cc3fcffd.swedencentral.azurecontainerapps.io/docs</a>.
+        Evidence: deploy run <code>46199627959</code> on <code>master@37bc97c</code> was green, and its smoke test returned
+        <code>/version</code> → <code>git_sha 37bc97c…</code>, <code>environment staging</code> (from the run log). You confirmed the page shows "API status: up".</li>
+      <li><b>CI</b> (<code>.github/workflows/ci.yml</code>): python, web, infra (bicep build), docker smoke test — green on <code>master</code> (run <code>46199627966</code>).</li>
+      <li><b>CD</b> (<code>.github/workflows/deploy.yml</code>): OIDC login → image to ACR tagged by SHA → Bicep → web to Storage <code>$web</code> → smoke test.</li>
+      <li><b>No stored secrets</b>: workflows reference no <code>secrets.*</code>; OIDC for GitHub→Azure, managed identity for API→ACR/Blob; storage shared keys disabled.</li>
+      <li><b>Code</b>: <code>src/ppc/api</code> (health/version), <code>web/</code> (prototype notice + API status, CSP meta), <code>docker/</code>, <code>infra/</code>, 3 pytest + 3 Vitest tests.</li>
+      <li><b>Process</b>: <code>CLAUDE.md</code>, project agents and skills, decisions log D-001…D-014, docs consistency check in pytest.</li>
+    </ul>
+    <h3>Deviations from plan</h3>
+    <div class="scrollx"><table>
+      <tr><th>Planned</th><th>Actual</th><th>Why</th><th>Decision</th></tr>
+      <tr><td>Azure Static Web Apps (West Europe)</td><td>Storage account static website (<code>$web</code>, Sweden Central)</td><td>Student subscription allows only 5 regions; SWA is offered in none of them</td><td>D-011</td></tr>
+      <tr><td>CSP as HTTP header (<code>staticwebapp.config.json</code>)</td><td>CSP <code>&lt;meta&gt;</code> injected at build (<code>web/vite.config.ts</code>)</td><td>A storage static website cannot send headers; <code>frame-ancestors</code>/<code>nosniff</code> remain unset (residual)</td><td>D-011</td></tr>
+      <tr><td>Deploy from <code>main</code></td><td>Deploy from <code>master</code></td><td>Repository's default branch</td><td>D-013</td></tr>
+      <tr><td>One OIDC subject per environment</td><td>Name-based + ID-based subject</td><td>GitHub issues ID-based subjects for this repo</td><td>D-014</td></tr>
+      <tr><td>Budget alert from the script</td><td>Created in the portal</td><td>The CLI rejected <code>--notifications</code></td><td>—</td></tr>
+      <tr><td>All roles least-privilege at P0</td><td>Deployer has Blob Data Contributor on the RG</td><td>Needed to upload <code>$web</code>; narrowing carried to P3 (before any image passes through the web app)</td><td>D-012</td></tr>
+    </table></div>
+    <h3>Privacy review at the gate</h3>
+    <p>Verdict <b>pass with conditions</b>: no upload path exists yet; API non-root, no volumes, no access log; CORS = web origin only.
+      Conditions met now: docs corrected, D-008 numbering fixed, CSP meta added. Carried to P3: D-012. Residual risks recorded: client IPs in platform metrics; <code>$web</code> shares the account with private <code>models/</code>.</p>
+    <h3>Time</h3>
+    <p class="muted">Budget ≈ 26 h. Actual hours: fill in from your weekly note (<code>docs/weekly/week-01.md</code>).</p>
+  </div>
+
   <h2 id="goal">Why a walking skeleton first</h2>
   <div class="grid g4">
     <div class="card stat"><b>1 command</b><span>tests Python, web and infra (CI on every push)</span></div>
     <div class="card stat"><b>0 secrets</b><span>GitHub ↔ Azure trust via OIDC, API ↔ Blob/ACR via managed identity</span></div>
     <div class="card stat"><b>0 images stored</b><span>uploads live in RAM for one request; no volume, no Blob, no logs</span></div>
-    <div class="card stat"><b>≈ €0 idle</b><span>Container App scales to zero; SWA Free tier; log cap 0.2 GB/day</span></div>
+    <div class="card stat"><b>≈ €0 idle</b><span>Container App scales to zero; static website ≈ €0; log cap 0.2 GB/day</span></div>
   </div>
   <div class="note"><b>Changed from plan v1:</b> the plan excluded cloud deployment so images "never leave the machine".
     With Azure, images leave the author's machine — but only to a stateless, EU-hosted process that never persists them.
@@ -121,7 +153,7 @@ details.q[data-rate="ok"]{border-left:4px solid var(--ok)}details.q[data-rate="s
   </div>
 
   <h2 id="cicd">Diagram 2 · CI/CD pipeline</h2>
-  <p class="muted">Every push runs CI. A merge to <code>main</code> deploys to <b>staging</b>. A tag <code>v*</code> deploys to <b>prod</b> after you approve it. Click a stage.</p>
+  <p class="muted">Every push runs CI. A merge to <code>master</code> deploys to <b>staging</b>. A tag <code>v*</code> deploys to <b>prod</b> after you approve it. Click a stage.</p>
   <div class="card svgwrap">
     <svg id="ciSvg" viewBox="0 0 980 300" width="100%" role="img" aria-label="CI/CD pipeline"></svg>
     <div class="panel" id="ciPanel"><span class="muted">Select a stage.</span></div>
@@ -156,7 +188,7 @@ infra/bootstrap-azure.sh shashikanth077/multimodal-privacy-detection you@example
 
 # 3. GitHub → Settings → Environments → prod → add yourself as required reviewer.
 
-# 4. Merge to main → the "Deploy to Azure" workflow creates everything and prints the URLs.
+# 4. The script also deploys staging once. Every merge to master then runs "Deploy to Azure" and prints the URLs.
 #    Check: &lt;apiUrl&gt;/version shows your commit SHA; the web page says "API status: up".</pre>
 
   <h2 id="decisions">Decisions to close by week 2</h2>
@@ -177,7 +209,7 @@ infra/bootstrap-azure.sh shashikanth077/multimodal-privacy-detection you@example
   <div class="card" style="overflow-x:auto"><table>
     <tr><th>Resource</th><th>SKU</th><th>≈ per month</th><th>Note</th></tr>
     <tr><td>Container Apps</td><td>Consumption, min 0</td><td>€0–3</td><td>Free grant 180k vCPU-s; scales to zero when idle. Cold start ≈ 10–30 s (warm it before the defence).</td></tr>
-    <tr><td>Static Web Apps</td><td>Free</td><td>€0</td><td>100 GB bandwidth</td></tr>
+    <tr><td>Storage static website</td><td>LRS ($web)</td><td>&lt; €0.10</td><td>Replaced Static Web Apps (D-011); a few MB of files</td></tr>
     <tr><td>Container Registry</td><td>Basic × 2</td><td>≈ €9</td><td>Largest fixed cost. Option: share one ACR across envs to halve it.</td></tr>
     <tr><td>Storage (weights)</td><td>LRS</td><td>&lt; €1</td><td>Few hundred MB of weights</td></tr>
     <tr><td>Log Analytics</td><td>PerGB, 0.2 GB/day cap</td><td>€0–2</td><td>First 5 GB/month free</td></tr>
@@ -225,11 +257,11 @@ function select(svg,g){svg.querySelectorAll('.node').forEach(n=>n.classList.remo
   ['policy/','rules.yaml, its JSON schema, golden scenarios. Read by evaluation AND the API → experiments test what the app applies.','P4',1],
   ['src/ppc/','Python package: data · labels · features · models · policy · evaluation · explain · api. Empty modules created now so imports and layout are fixed.','P0–P6',1],
   ['results/','Saved metrics (JSON) and figures. Thesis tables are generated from here by scripts — no number typed by hand.','P5',0],
-  ['web/','React 18 + TypeScript + Vite. Phase 0: prototype banner + live API status. Static Web Apps config with CSP headers.','P0, P3, P6',1],
+  ['web/','React 18 + TypeScript + Vite. Phase 0: prototype banner + live API status. CSP injected as a meta tag at build (vite.config.ts) because the storage static website cannot send headers.','P0, P3, P6',1],
   ['tests/','pytest. Phase 0: health/version tests. Later: one unit test per policy rule + golden-scenario test.','P0–P6',1],
   ['docker/','api.Dockerfile (non-root, no volume, no access log), web.Dockerfile, compose.yaml = offline demo fallback.','P0',1],
   ['infra/','main.bicep (all Azure resources) + bootstrap-azure.sh (one-time OIDC trust). Infrastructure as code → reproducible deployment.','P0',1],
-  ['.github/workflows/','ci.yml (lint, tests, bicep build, docker smoke test) and deploy.yml (OIDC → ACR → Container App → SWA → smoke test).','P0',1],
+  ['.github/workflows/','ci.yml (lint, tests, bicep build, docker smoke test) and deploy.yml (OIDC → ACR → Container App → Storage $web → smoke test).','P0',1],
   ['docs/','phases/ (these pages), decisions.md (feeds methodology chapter), reproduce.md (one command per table), weekly/ notes.','P0–P8',1],
   ['.claude/ + CLAUDE.md','Claude Code setup: CLAUDE.md (research, privacy and docs rules), 5 agents (methodology, privacy, phase-doc, examiner, azure) and 6 skills (/phase-start, /phase-complete, /defence-questions, /freeze-artifact, /experiment-run, /weekly-note).','P0',1]
  ];
@@ -244,13 +276,13 @@ function select(svg,g){svg.querySelectorAll('.node').forEach(n=>n.classList.remo
 // ---------- CI/CD ----------
 (function(){const s=document.getElementById('ciSvg');const P=document.getElementById('ciPanel');const ar=arrowDef(s);
  const N={
-  push:{x:10,y:120,w:110,h:56,t:'git push',s:'any branch',d:'Every push and pull request triggers <code>ci.yml</code>. Work on a branch per phase (plan practice), merge to main when green.'},
+  push:{x:10,y:120,w:110,h:56,t:'git push',s:'any branch',d:'Every push and pull request triggers <code>ci.yml</code>. Work on a branch per phase (plan practice), merge to master when green.'},
   py:{x:170,y:20,w:150,h:50,t:'python',s:'ruff · pytest · cov',d:'<code>uv sync --frozen</code> installs exactly the lockfile. ruff lint + format check, pytest with coverage. Later: policy rule tests and golden scenarios run here — the policy can never silently change.'},
   web:{x:170,y:85,w:150,h:50,t:'web',s:'tsc · vitest · build',d:'<code>npm ci</code> from lockfile, type check, Vitest + Testing Library, production build. Later one Playwright E2E test of the main flow.'},
   infra:{x:170,y:150,w:150,h:50,t:'infra',s:'bicep build',d:'<code>az bicep build</code> validates syntax and resource types without logging in to Azure, so broken infra never reaches main.'},
   dock:{x:170,y:215,w:150,h:50,t:'docker',s:'build + smoke',d:'Builds the API image exactly as production does, starts it, polls <code>/health</code>. Catches "works on my machine" before deploy.'},
-  main:{x:380,y:120,w:120,h:56,t:'merge → main',s:'CI green',d:'Only green code reaches main (enable branch protection: require the CI checks).'},
-  stg:{x:550,y:60,w:170,h:56,t:'deploy staging',s:'automatic',d:'<code>deploy.yml</code>: OIDC login → build & push image to ACR (tag = commit SHA) → <code>az deployment group create</code> (Bicep, idempotent) → web build with API URL → Static Web Apps → smoke test <code>/version</code>. The SHA in /version proves which commit is live.',cls:'az'},
+  main:{x:380,y:120,w:120,h:56,t:'merge → master',s:'CI green',d:'Only green code reaches master. Recommended: enable branch protection requiring the CI checks (not yet enabled).'},
+  stg:{x:550,y:60,w:170,h:56,t:'deploy staging',s:'automatic',d:'<code>deploy.yml</code>: OIDC login → build & push image to ACR (tag = commit SHA) → <code>az deployment group create</code> (Bicep, idempotent) → web build with API URL (CSP meta) → upload to Storage <code>$web</code> → smoke test <code>/version</code>. The SHA in /version proves which commit is live.',cls:'az'},
   tag:{x:550,y:190,w:170,h:56,t:'git tag v1.x',s:'release',d:'A tag marks a version you would show to examiners. Tags also freeze science artefacts (labels-v1, policy-v1.0) — different prefixes, same idea: an immutable reference.'},
   appr:{x:770,y:190,w:90,h:56,t:'approve',s:'you',d:'The <code>prod</code> GitHub environment has a required reviewer, and its OIDC federated credential only trusts jobs in that environment. No approval → no Azure token for prod.'},
   prod:{x:880,y:120,w:90,h:56,t:'prod',s:'Azure',d:'Same workflow, same Bicep, different resource group. Prod is created in Phase 6; until then staging is enough (saves cost).',cls:'az'}
@@ -290,7 +322,7 @@ function select(svg,g){svg.querySelectorAll('.node').forEach(n=>n.classList.remo
  el('rect',{x:230,y:50,width:470,height:180,rx:12,class:'zone'},s);txt(s,244,70,'Container Apps environment','lbl');
  const N={
   user:{x:10,y:150,w:150,h:60,t:'Author\'s browser',s:'image + caption',d:'The author picks a photo and types a caption. The image is sent over HTTPS (TLS 1.2+) as multipart form data.'},
-  swa:{x:230,y:290,w:200,h:56,t:'Static Web App',s:'React bundle (Free)',cls:'az',d:'Serves only static files (HTML/JS/CSS). It never sees the image: the browser calls the API directly. CSP header limits where the page may connect.'},
+  swa:{x:230,y:290,w:200,h:56,t:'Static website ($web)',s:'React bundle · Storage',cls:'az',d:'Storage account static website, Sweden Central (replaced Static Web Apps, D-011). Serves only static files. It never sees the image: the browser calls the API directly. A CSP meta tag limits where the page may connect (only the API origin).'},
   api:{x:260,y:110,w:200,h:64,t:'Container App: api',s:'FastAPI · scale 0–2',cls:'az',d:'Reads the upload into memory, runs detector + policy, returns JSON, and the request object is garbage-collected. No volume mounted, <code>--no-access-log</code>, non-root user, logs contain only status + latency.'},
   ram:{x:490,y:110,w:180,h:64,t:'Process memory',s:'image lives here ≤ 1 request',cls:'',d:'The only place the image ever exists in Azure. When the replica scales to zero, even the memory is gone.'},
   id:{x:740,y:50,w:200,h:50,t:'Managed identity',s:'id-ppc-staging-api',cls:'az',d:'The API\'s own identity. Has AcrPull on the registry and Storage Blob Data Reader on the weights account. No keys or connection strings anywhere (shared-key access is disabled).'},
@@ -335,7 +367,7 @@ const TASKS=[
  ['W1','Push branch; check the CI workflow is green on GitHub; enable branch protection on main',2],
  ['W1','Azure: activate Azure for Students credit; install az + gh CLI',1],
  ['W1','Run infra/bootstrap-azure.sh (OIDC, roles, env vars, budget alert)',2],
- ['W2','Merge to main → Deploy to Azure workflow green; open web URL + API /docs',2],
+ ['W2','Merge to master → Deploy to Azure workflow green; open web URL + API /docs',2],
  ['W2','Verify /version shows the deployed commit SHA',0.5],
  ['W2','Verify privacy claims: no volume on the Container App, no Blob container except models/, logs contain no payloads',1],
  ['W2','Add required reviewer to the prod environment (prod deploy waits until P6)',0.5],
@@ -370,21 +402,29 @@ const Q=[
  ['Reproducibility','What does the decisions log contribute scientifically?','It is the audit trail for every methodological choice with its reason and date. It feeds the methodology chapter and lets an examiner check that choices (e.g. thresholds, categories) were made before results were seen, not after.',''],
  ['Reproducibility','What runs in CI, and what deliberately does not?','Lint, unit tests (later: one test per policy rule + golden scenarios), front-end tests, Bicep validation and a container smoke test. Training and evaluation do not run in CI: they need a GPU and data access. They are reproducible through Hydra configs, seeds and saved results instead.',''],
  ['Engineering','How do you test the infrastructure code?','CI compiles the Bicep template (syntax and resource types) on every push. The deploy workflow is idempotent: it applies the same template each time and ends with a smoke test of /version, which proves the deployed SHA matches the commit.',''],
- ['Engineering','What is the difference between your staging and prod environments?','Same template, same workflow, different resource group. Staging deploys automatically from main; prod deploys only from a v* tag after manual approval, and its OIDC credential only trusts jobs running in the prod GitHub environment.',''],
+ ['Engineering','What is the difference between your staging and prod environments?','Same template, same workflow, different resource group. Staging deploys automatically from master; prod deploys only from a v* tag after manual approval, and its OIDC credential only trusts jobs running in the prod GitHub environment.',''],
  ['Azure & privacy','Your plan said "no cloud deployment so images never leave the machine". Why did you change it, and is that not a privacy contradiction?','The reason in the plan was protecting images. The Azure design keeps that property in a weaker but explicit form: images go only to a stateless process in the EU, are held in memory for one request, and are never written to storage or logs. In exchange, supervisor and examiners can use the demo anywhere and deployment risk is removed early. The change is logged as D-007, approved by the supervisor, and the local Docker Compose version remains for anyone who wants zero data transfer.','Admit the trade-off honestly; examiners punish denial more than trade-offs.'],
  ['Azure & privacy','How do you prove the image is not stored?','By construction and by inspection: the container has no volume and runs as a non-root user with no write target; the only storage account holds weights and the API identity has read-only access; uvicorn access logs are off and the app logs only status and latency; the code reads the upload into memory. I verified these in the Azure portal at gate W2 and there is a test that checks the analyze handler writes nothing to disk (Phase 6).',''],
  ['Azure & privacy','Is this GDPR-compliant?','The prototype processes personal data only transiently, in the EU (Sweden Central), for the user\'s own purpose, with no storage, no profiling and no third-party sharing. It is a research demo with a visible notice, not a production service, so I do not claim compliance — I claim data minimisation and storage limitation by design (GDPR Art. 5(1)(c),(e), Art. 25).','Never claim "it is GDPR-compliant"; claim the principles you implemented.'],
- ['Azure & privacy','Why Sweden Central?','EU data residency, it supports Container Apps, and it is one of Microsoft\'s lowest-carbon regions. Static Web Apps is not offered there, so the static site is in West Europe — acceptable because it never receives user data.',''],
+ ['Azure & privacy','Why Sweden Central?','EU data residency, it supports Container Apps, and it is one of Microsoft\'s lowest-carbon regions. Everything, including the static website, runs there; Static Web Apps was dropped because the student subscription only allows five EU regions and offers SWA in none (D-011).',''],
  ['Azure & privacy','Do the Azure logs contain personal data?','The app logs no request bodies and no captions; uvicorn access logging is disabled. Container Apps collects only stdout/stderr, retained 30 days with a daily cap. IP addresses may appear in platform-level ingress metrics; that is noted as a residual risk.',''],
  ['Cloud & security','Explain OIDC / workload identity federation in two sentences.','GitHub signs a short-lived token saying "this job runs in repo X, environment Y"; Entra ID verifies the signature and, if a federated credential matches that subject, issues a short-lived Azure token. No password or client secret is ever stored, so there is nothing to leak or rotate.',''],
  ['Cloud & security','What permissions does the deployer have, and why not Owner?','Contributor plus Role Based Access Control Administrator, scoped to one resource group per environment. Contributor creates resources; RBAC Admin is needed only because Bicep assigns AcrPull and Blob Reader to the API identity. Owner on the subscription would violate least privilege.',''],
  ['Cloud & security','Why a managed identity for the API?','The API needs to pull its image and read model weights. A managed identity gets Azure-issued tokens automatically, so there are no connection strings or keys in configuration; I even disabled shared-key access on the storage account.',''],
- ['Cloud & security','What could an attacker do with your public API?','Send images and get risk scores — the same as any user. Risks: abuse/cost (mitigated by max 2 replicas and a budget alert), large uploads (size limit), and CORS only allows the static site. There is no data to steal because nothing is stored. Rate limiting is a stated limitation.',''],
+ ['Cloud & security','What could an attacker do with your public API?','Send images and get risk scores — the same as any user. Risks: abuse/cost (mitigated by max 2 replicas and a budget alert), large uploads (size limit), and CORS only allows the static website origin. There is no data to steal because nothing is stored. Rate limiting is a stated limitation.',''],
  ['Cost & operations','What does the deployment cost and why is that defensible for a thesis?','About €10–15 per month with both environments, dominated by the container registries; ≈ €0 for compute because the API scales to zero. It fits the student credit for the full thesis, and a budget alert fires at 80%.',''],
  ['Cost & operations','Why Container Apps rather than App Service, AKS or Azure Functions?','Container Apps runs the same Docker image as local and CI, scales to zero (App Service does not), and is far simpler than AKS — the plan explicitly excludes Kubernetes operations. Functions would need a different packaging and has tight memory/cold-start limits for a model.',''],
  ['Cost & operations','Scale-to-zero means cold starts. What if the demo is slow during the defence?','Cold start is ~10–30 s (longer once the model is loaded). Before the defence I call /health to warm it, or temporarily set minReplicas to 1 for the day. The fallback is the Docker Compose version on my laptop plus a recorded video.',''],
  ['Scope','Doesn\'t the Azure work take time away from the science?','About 6 extra hours now and ~10 in Phase 6, inside the app budget. The science rules are unchanged: training and evaluation run offline from configs, and the app remains a thin view of the results. If time runs short, prod is the last thing cut; staging + local stay.',''],
- ['Scope','Why is there no language model in the decision path?','The thesis argument (Ch. 1) is that models follow written privacy rules poorly and inconsistently. So the decision is made by a deterministic rule engine over calibrated scores; the same input always yields the same action and reason text, which is testable — a precondition for RQ3.','This is a core thesis claim; answer crisply.']
+ ['Scope','Why is there no language model in the decision path?','The thesis argument (Ch. 1) is that models follow written privacy rules poorly and inconsistently. So the decision is made by a deterministic rule engine over calibrated scores; the same input always yields the same action and reason text, which is testable — a precondition for RQ3.','This is a core thesis claim; answer crisply.'],
+ ['Deviations','Your plan said Azure Static Web Apps. What runs instead, and why?','The web build is served from the storage account\'s static website ($web) in Sweden Central. The student subscription only allows five EU regions and Static Web Apps is offered in none of them, so I logged D-011 and switched. Functionally it is equivalent for a static React bundle, and it costs almost nothing.','Don\'t present it as a free choice; it was a constraint, documented when it happened.'],
+ ['Deviations','What did you lose by moving off Static Web Apps?','The ability to send HTTP security headers. I moved the Content-Security-Policy and referrer policy into meta tags injected at build time, so the page can only connect to the API origin. frame-ancestors and X-Content-Type-Options cannot be set by meta; that is a recorded residual risk, acceptable for a research demo, and Front Door could add them at extra cost.','Name what is still missing — examiners check whether you know the limits of meta CSP.'],
+ ['Deviations','The static website and the model weights share one storage account. Is that a risk?','The web endpoint only serves the $web container; models/ stays private (public access and shared keys are off) and only the API identity can read it. The risks are operational: a wrong upload path could publish a file, and the account is shared. It is recorded as a residual risk; a separate storage account for the web build is the clean fix if time allows.',''],
+ ['Deviations','You closed Phase 0 with open items. Doesn\'t that break your own gate rule?','The gate items with evidence were all met. Two hardening items from the privacy review (narrowing the deployer\'s blob role, constraining the RBAC administrator role) were logged as D-012 with a hard deadline: before any image passes through the web app in Phase 3. In P0 there is no upload path, so no user data is exposed meanwhile.','Show the deadline and why it is safe until then; "we will do it later" alone sounds careless.'],
+ ['Cloud & security','Why do you have two federated credentials per environment?','GitHub can issue the OIDC subject either name-based (repo:owner/repo:environment:staging) or ID-based (with numeric owner and repo IDs). This repository receives the ID-based form, so I trust both; each is still restricted to one repository and one environment (D-014). The ID-based form is actually safer, because a renamed or re-created repository cannot reuse it.',''],
+ ['Reproducibility','Why Kaggle and Colab for fine-tuning rather than Azure GPUs?','They give free GPU time (about 30 h/week on Kaggle), which covers ViT-B and DeBERTa-base fine-tuning with three seeds. Azure GPU hours would exhaust the student credit that the demo needs. Reproducibility does not depend on the machine: configs, seeds, lockfiles and saved results make runs repeatable anywhere (D-005).','Don\'t imply results depend on Kaggle; they depend on configs and seeds.'],
+ ['Engineering','How do you know which version is running in Azure right now?','Images are tagged with the commit SHA, and /version returns that SHA. The Phase 0 deploy smoke test returned git_sha 37bc97c, matching the master commit it was built from.',''],
+ ['Engineering','Your default branch is master, while the plan said main. Does it matter?','No research impact. The deploy workflow triggers on master (and main), and the docs and CLAUDE.md now say master (D-013). What matters is that only CI-green code reaches it; branch protection is recommended and not yet enabled.','Be precise about what is enforced and what is only recommended.']
 ];
 (function(){const list=document.getElementById('qList');const rates=store.get('p0-rates',{});const cats=['All',...new Set(Q.map(q=>q[0]))];let filter='All';
  const f=document.getElementById('filters');cats.forEach(c=>{const b=document.createElement('button');b.className='btn';b.textContent=c;b.setAttribute('aria-pressed',c==='All');

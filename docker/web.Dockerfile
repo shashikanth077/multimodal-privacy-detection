@@ -1,4 +1,4 @@
-# Local-only web image (Azure serves the web app from Static Web Apps instead).
+# Local-only web image (Azure serves the web build from the storage static website instead).
 FROM node:22-alpine AS build
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
