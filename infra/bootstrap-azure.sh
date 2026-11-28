@@ -54,6 +54,15 @@ for ENV in staging prod; do
     \"subject\": \"repo:$REPO:environment:$ENV\",
     \"audiences\": [\"api://AzureADTokenExchange\"]
   }" >/dev/null 2>&1 || echo "federated credential gh-$ENV already exists"
+  # GitHub also sends an ID-based subject (owner@id/repo@id). Trust it too; it is what runs now.
+  IFS=' ' read -r OWNER_ID REPO_ID < <(gh api "repos/$REPO" --jq '"\(.owner.id) \(.id)"')
+  OWNER="${REPO%%/*}"; NAME="${REPO#*/}"
+  az ad app federated-credential create --id "$APP_ID" --parameters "{
+    \"name\": \"gh-$ENV-id\",
+    \"issuer\": \"https://token.actions.githubusercontent.com\",
+    \"subject\": \"repo:$OWNER@$OWNER_ID/$NAME@$REPO_ID:environment:$ENV\",
+    \"audiences\": [\"api://AzureADTokenExchange\"]
+  }" >/dev/null 2>&1 || echo "federated credential gh-$ENV-id already exists"
 
   gh api -X PUT "repos/$REPO/environments/$ENV" >/dev/null
   gh variable set AZURE_RESOURCE_GROUP --env "$ENV" --body "$RG" --repo "$REPO"
