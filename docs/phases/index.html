@@ -57,7 +57,7 @@ a{color:var(--accent)}
 .phase-link{display:flex;justify-content:space-between;gap:10px;align-items:center;text-decoration:none;color:var(--text)}
 .phase-link:hover{border-color:var(--accent)}
 .status{font-size:12px;font-weight:600}
-.status.now{color:var(--ok)} .status.next{color:var(--muted)}
+.status.current{color:var(--accent)} .status.done{color:var(--ok)} .status.planned{color:var(--muted)}
 .toggle{position:fixed;top:12px;right:12px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px}
 code{font-family:var(--mono);font-size:13px;background:var(--surface-2);padding:1px 5px;border-radius:4px}
 @media (max-width:600px){h1{font-size:24px}}
@@ -96,6 +96,14 @@ code{font-family:var(--mono);font-size:13px;background:var(--surface-2);padding:
       <rect class="box" x="10" y="500" width="960" height="50" rx="12"/>
     </svg>
     <div id="detail" class="card" style="background:var(--surface-2)"><span class="muted">Select a component.</span></div>
+  </div>
+
+  <h2>How every phase is run (Claude Code skills &amp; agents)</h2>
+  <p class="muted">The same lifecycle for every phase. A phase is <b>done</b> only when the code, <code>README.md</code> and these HTML pages agree —
+    <code>uv run pytest</code> fails otherwise. Click a step.</p>
+  <div class="card svgwrap">
+    <svg id="flow" viewBox="0 0 980 230" width="100%" role="img" aria-label="Phase lifecycle"></svg>
+    <div id="flowDetail" class="card" style="background:var(--surface-2);margin-top:12px"><span class="muted">Select a step.</span></div>
   </div>
 
   <h2>Phase pages</h2>
@@ -143,24 +151,26 @@ const NS='http://www.w3.org/2000/svg';
 function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
 
 // ---------- phases ----------
+// PHASE STATUS: 'planned' | 'current' | 'done'. Updated by the phase-start / phase-complete skills;
+// tests/test_phase_docs.py checks it matches README.md.
 const PHASES=[
- {id:0,name:'P0 Setup, decisions & Azure skeleton',s:1,e:2,h:26,file:'phase-00-setup.html',gate:'W2 · v0-setup',
+ {id:0,status:'current',name:'P0 Setup, decisions & Azure skeleton',s:1,e:2,h:26,file:'phase-00-setup.html',gate:'W2 · v0-setup',
   d:'Repo layout, uv/Python 3.11, ruff+pytest, React/Vite skeleton, Docker Compose, CI workflow, Azure via Bicep + OIDC, a "hello" API and web app deployed to staging. Decisions log D-001…D-007.'},
- {id:1,name:'P1 Data & label scheme',s:3,e:8,h:110,file:'phase-01-data.html',gate:'W8 · labels-v1, splits-v1',
+ {id:1,status:'planned',name:'P1 Data & label scheme',s:3,e:8,h:110,file:'phase-01-data.html',gate:'W8 · labels-v1, splits-v1',
   d:'FineViP link audit, PRISM post–image pairing, scenario set, label mapping table (unit: image/post/profile), risk tiers (Tsaprazlis 2026), second annotator + Cohen κ, frozen hashed manifests.'},
- {id:2,name:'P2 Four detectors',s:9,e:15,h:130,file:'phase-02-detectors.html',gate:'W15 · models-v1',
+ {id:2,status:'planned',name:'P2 Four detectors',s:9,e:15,h:130,file:'phase-02-detectors.html',gate:'W15 · models-v1',
   d:'Encoder pilot (CLIP vs SigLIP, DeBERTa vs SBERT), M1 image, M2 text, M3 late fusion, M4 early fusion, CLIP joint reference; frozen + fine-tuned; 3 seeds; temperature/isotonic calibration; Hydra + MLflow.'},
- {id:3,name:'P3 App on a mock API',s:16,e:18,h:40,file:'phase-03-mock-app.html',gate:'W18 · demo on mock',
+ {id:3,status:'planned',name:'P3 App on a mock API',s:16,e:18,h:40,file:'phase-03-mock-app.html',gate:'W18 · demo on mock',
   d:'API contract (pydantic + TS types), mock server, Check-a-post + Result screens, accessibility rules, Vitest; deploy web to Azure Static Web Apps staging.'},
- {id:4,name:'P4 Policy layer',s:19,e:22,h:70,file:'phase-04-policy.html',gate:'W22 · policy-v1.0 (FREEZE)',
+ {id:4,status:'planned',name:'P4 Policy layer',s:19,e:22,h:70,file:'phase-04-policy.html',gate:'W22 · policy-v1.0 (FREEZE)',
   d:'rules.yaml + pydantic schema, deterministic rule engine (most-severe wins), uncertain band → review, modality disagreement → review, cost-weighted threshold selection on validation, golden scenarios, unit test per rule.'},
- {id:5,name:'P5 Evaluation',s:23,e:28,h:100,file:'phase-05-evaluation.html',gate:'W28 · results-v1',
+ {id:5,status:'planned',name:'P5 Evaluation',s:23,e:28,h:100,file:'phase-05-evaluation.html',gate:'W28 · results-v1',
   d:'Single test run with frozen thresholds; bootstrap CIs (≥1000), paired bootstrap for RQ2, RQ3 agreement & consistency, RQ4 sweep plots, ECE, ablations, error analysis, table generator scripts.'},
- {id:6,name:'P6 Real API + Azure production',s:29,e:33,h:80,file:'phase-06-azure.html',gate:'W33 · app-v1.0',
+ {id:6,status:'planned',name:'P6 Real API + Azure production',s:29,e:33,h:80,file:'phase-06-azure.html',gate:'W33 · app-v1.0',
   d:'FastAPI /analyze with real detector (CPU, ONNX/TorchScript), model weights from Blob, Container Apps prod, Static Web Apps, policy + dashboard screens, Playwright E2E, load & privacy checks, cost guardrails.'},
- {id:7,name:'P7 Thesis writing',s:9,e:38,h:160,file:'phase-07-writing.html',gate:'W38 · draft-v1',
+ {id:7,status:'planned',name:'P7 Thesis writing',s:9,e:38,h:160,file:'phase-07-writing.html',gate:'W38 · draft-v1',
   d:'Methodology from the decisions log, results chapters from generated tables, threats to validity, ethics, appendix: reproduce.md + deployment. Runs in parallel.'},
- {id:8,name:'P8 Defence preparation',s:39,e:42,h:40,file:'phase-08-defence.html',gate:'W42 · defence',
+ {id:8,status:'planned',name:'P8 Defence preparation',s:39,e:42,h:40,file:'phase-08-defence.html',gate:'W42 · defence',
   d:'Slides, live demo script + offline fallback (Docker Compose, recorded video), mock defence using the question banks of every phase.'}
 ];
 (function(){
@@ -175,12 +185,14 @@ const PHASES=[
   const gx=sx(p.e+1);el('path',{d:`M${gx},${y+2} l9,9 l-9,9 l-9,-9z`,fill:'var(--warn)'},grp);
   const h=el('text',{x:gx+14,y:y+15,class:'lbl'},grp);h.textContent=p.h+' h';
   const show=()=>{document.querySelectorAll('.bar').forEach(b=>b.classList.remove('on'));grp.classList.add('on');
-   document.getElementById('phaseDetail').innerHTML=`<h3>${p.name} <span class="pill">W${p.s}–W${p.e}</span> <span class="pill gate">Gate ${p.gate}</span></h3><p>${p.d}</p><a href="${p.file}">Open phase page →</a>`};
+   document.getElementById('phaseDetail').innerHTML=`<h3>${p.name} <span class="pill">W${p.s}–W${p.e}</span> <span class="pill gate">Gate ${p.gate}</span></h3><p>${p.d}</p>${p.status==='planned'?'<span class="muted">Phase page is created when the phase starts.</span>':`<a href="${p.file}">Open phase page →</a>`}`};
   grp.addEventListener('click',show);grp.addEventListener('keydown',e=>{if(e.key==='Enter')show()});
  });
  const links=document.getElementById('phaseLinks');
  PHASES.forEach(p=>{const a=document.createElement('a');a.className='card phase-link';a.href=p.file;
-  const ready=p.id===0;a.innerHTML=`<span><b>${p.name}</b><br><span class="muted">W${p.s}–W${p.e} · ${p.h} h</span></span><span class="status ${ready?'now':'next'}">${ready?'● Current':'Planned'}</span>`;links.appendChild(a)});
+  const lab={done:'✓ Complete',current:'● Current',planned:'Planned'}[p.status];
+  if(p.status==='planned'){a.removeAttribute('href');a.style.cursor='default'}
+  a.innerHTML=`<span><b>${p.name}</b><br><span class="muted">W${p.s}–W${p.e} · ${p.h} h</span></span><span class="status ${p.status}">${lab}</span>`;links.appendChild(a)});
 })();
 
 // ---------- architecture ----------
@@ -220,6 +232,31 @@ const COMP={
   const show=()=>{document.querySelectorAll('#arch .node').forEach(x=>x.classList.remove('on'));g.classList.add('on');
    document.getElementById('detail').innerHTML=`<h3>${n.t} ${n.az?'<span class="pill az">Azure</span>':''}</h3><p>${n.d}</p>`};
   g.addEventListener('click',show);g.addEventListener('keydown',e=>{if(e.key==='Enter')show()});}
+})();
+// ---------- lifecycle ----------
+(function(){
+ const s=document.getElementById('flow');const W=165,H=62;
+ const d=el('defs',{},s);const m=el('marker',{id:'far',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},d);el('path',{d:'M0,0 L10,5 L0,10 z',fill:'var(--muted)'},m);
+ const S=[
+  {t:'/phase-start N',s:'skill',x:10,y:20,d:'Checks the previous gate and tag, creates the phase branch, plans week-by-week tasks, writes the phase page (via <b>phase-doc-writer</b>), sets status <code>current</code> in README.md and this roadmap, scaffolds code and tests.'},
+  {t:'Build',s:'experiment-run · weekly-note',x:205,y:20,d:'Every run is a Hydra config + seed + commit, results saved as JSON in <code>results/</code>. Every methodological choice goes into <code>docs/decisions.md</code>. A weekly note prepares each supervisor meeting.'},
+  {t:'/freeze-artifact',s:'skill · at gates',x:400,y:20,d:'Hashes labels / splits / models / policy / results, records the hashes, logs the decision and creates the tag (<code>splits-v1</code>, <code>policy-v1.0</code> …). A change after freezing is a new version, never an edit.'},
+  {t:'Review',s:'methodology · privacy',x:595,y:20,d:'<b>methodology-reviewer</b>: test-set leakage, split leakage, fair M1–M4 comparison, CIs, hand-typed numbers. <b>privacy-reviewer</b>: uploads never stored or logged, no data/weights/secrets in Git, least-privilege Azure. Blockers stop the gate.'},
+  {t:'/phase-complete N',s:'skill',x:790,y:20,d:'Gate checked with evidence, reviews passed, tags pushed. <b>README.md</b>: status <code>done</code>, link, "Completed phases" entry. <b>HTML</b>: phase page gets an outcome section and status <code>done</code>; roadmap status updated; defence bank extended. <code>scripts/check_phase_docs.py</code> must pass.'},
+  {t:'defence-examiner',s:'agent · question banks',x:400,y:140,d:'Writes ≥20 project-specific questions with model answers and traps for each phase page (<b>/defence-questions</b>), and runs mock defences one question at a time in P8.'},
+  {t:'azure-devops',s:'agent · infra & CD',x:595,y:140,d:'Owns Bicep and the workflows: OIDC only, managed identity, EU region, scale-to-zero, no image storage. Used in P0, P3 and P6 and for any deploy failure.'}
+ ];
+ const E=[[0,1],[1,2],[2,3],[3,4]];
+ E.forEach(([a,b])=>{const A=S[a],B=S[b];el('path',{d:`M${A.x+W},${A.y+H/2} L${B.x},${B.y+H/2}`,class:'edge','marker-end':'url(#far)'},s)});
+ el('path',{d:`M${S[4].x+W/2},${S[4].y+H} L${S[4].x+W/2},212 L${S[0].x+W/2},212 L${S[0].x+W/2},${S[0].y+H}`,class:'edge','marker-end':'url(#far)','stroke-dasharray':'4 4'},s);
+ const nt=el('text',{x:20,y:206,class:'lbl'},s);nt.textContent='next phase';
+ [[5,1],[6,3]].forEach(([a,b])=>{const A=S[a],B=S[b];el('path',{d:`M${A.x+W/2},${A.y} L${B.x+W/2},${B.y+H}`,class:'edge','stroke-dasharray':'3 3'},s)});
+ S.forEach(n=>{const g=el('g',{class:'node',tabindex:0,role:'button','aria-label':n.t},s);
+  el('rect',{x:n.x,y:n.y,width:W,height:H,rx:9},g);
+  const t=el('text',{x:n.x+W/2,y:n.y+27,'text-anchor':'middle',style:'font-size:13.5px;font-weight:600'},g);t.textContent=n.t;
+  const t2=el('text',{x:n.x+W/2,y:n.y+46,'text-anchor':'middle',class:'lbl'},g);t2.textContent=n.s;
+  const show=()=>{s.querySelectorAll('.node').forEach(x=>x.classList.remove('on'));g.classList.add('on');document.getElementById('flowDetail').innerHTML=`<h3>${n.t}</h3><p>${n.d}</p>`};
+  g.addEventListener('click',show);g.addEventListener('keydown',e=>{if(e.key==='Enter')show()})});
 })();
 </script>
 </body>
