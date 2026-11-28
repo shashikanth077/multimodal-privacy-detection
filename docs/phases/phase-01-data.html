@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 1 Data</title>
+<style>
+:root{
+  --bg:#f7f7f5;--surface:#ffffff;--surface-2:#f0efeb;--text:#1d1d1b;--muted:#64625c;--line:#dcdad3;
+  --accent:#2f6fde;--accent-soft:#e3ecfb;--ok:#1f8a5b;--ok-soft:#e0f3ea;--warn:#b26a00;--warn-soft:#fbf0dc;
+  --bad:#c23b3b;--bad-soft:#f9e3e3;--azure:#0a74c9;--azure-soft:#dcedfa;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#151514;--surface:#1e1e1c;--surface-2:#262624;--text:#ecebe7;--muted:#a19f98;--line:#3a3935;
+  --accent:#6ea0ff;--accent-soft:#1e2b44;--ok:#4fc28d;--ok-soft:#173327;--warn:#e0a54a;--warn-soft:#3a2c14;
+  --bad:#ef7676;--bad-soft:#3d1d1d;--azure:#55a8ec;--azure-soft:#15293a;}}
+:root[data-theme="dark"]{
+  --bg:#151514;--surface:#1e1e1c;--surface-2:#262624;--text:#ecebe7;--muted:#a19f98;--line:#3a3935;
+  --accent:#6ea0ff;--accent-soft:#1e2b44;--ok:#4fc28d;--ok-soft:#173327;--warn:#e0a54a;--warn-soft:#3a2c14;
+  --bad:#ef7676;--bad-soft:#3d1d1d;--azure:#55a8ec;--azure-soft:#15293a;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 16px 80px}
+h1{font-size:30px;margin:4px 0;letter-spacing:-.01em}
+h2{font-size:21px;margin:46px 0 10px;scroll-margin-top:60px}
+h3{font-size:16px;margin:16px 0 6px}
+p{margin:6px 0 10px}
+a{color:var(--accent)}
+.muted{color:var(--muted)}
+.lede{font-size:16px;color:var(--muted);max-width:780px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.g4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.pill{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.pill.az{background:var(--azure-soft);color:var(--azure);border-color:transparent}
+.pill.gate{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.pill.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.stat b{display:block;font-size:24px}.stat span{color:var(--muted);font-size:13px}
+.note{border-left:3px solid var(--warn);background:var(--warn-soft);padding:10px 14px;border-radius:6px;margin:12px 0}
+.tip{border-left:3px solid var(--ok);background:var(--ok-soft);padding:10px 14px;border-radius:6px;margin:12px 0}
+nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 16px;display:flex;gap:14px;overflow-x:auto;white-space:nowrap;font-size:13px}
+nav.toc a{color:var(--muted);text-decoration:none}nav.toc a:hover{color:var(--accent)}
+.progress{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin:10px 0 2px}
+.progress>div{height:100%;background:var(--ok);width:0;transition:width .3s}
+.svgwrap{overflow-x:auto}
+svg text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--text)}
+.node{cursor:pointer}
+.node rect{fill:var(--surface);stroke:var(--line);stroke-width:1.2;transition:.15s}
+.node:hover rect,.node.on rect{stroke:var(--accent);stroke-width:2;fill:var(--accent-soft)}
+.node.az rect{stroke:var(--azure)}.node.gh rect{stroke:var(--muted)}
+.node.hot rect{stroke:var(--ok);stroke-width:2.5;fill:var(--ok-soft)}
+.edge{stroke:var(--muted);stroke-width:1.3;fill:none}
+.edge.hot{stroke:var(--ok);stroke-width:2.5}
+.lbl{font-size:12px;fill:var(--muted)}
+.zone{fill:none;stroke:var(--line);stroke-dasharray:4 4}
+.zone.az{fill:var(--azure-soft);fill-opacity:.35;stroke:var(--azure)}
+.panel{background:var(--surface-2);border-radius:10px;padding:12px 14px;margin-top:12px;min-height:70px}
+.panel h3{margin-top:0}
+.btn{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;font-size:14px}
+.btn:hover{border-color:var(--accent)}.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+code{font-family:var(--mono);font-size:13px;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+pre{font-family:var(--mono);font-size:12.5px;background:var(--surface-2);padding:12px;border-radius:8px;overflow-x:auto;margin:8px 0}
+.tasks label{display:flex;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line);cursor:pointer;align-items:flex-start}
+.tasks input{margin-top:4px;accent-color:var(--ok)}
+.tasks label.done span.t{text-decoration:line-through;color:var(--muted)}
+.tasks .h{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap}
+details.q{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:0}
+details.q summary{cursor:pointer;padding:12px 14px;list-style:none;display:flex;gap:10px;align-items:flex-start}
+details.q summary::-webkit-details-marker{display:none}
+details.q summary .n{color:var(--muted);font-variant-numeric:tabular-nums;min-width:28px}
+details.q summary .cat{margin-left:auto;flex-shrink:0}
+details.q .a{padding:0 14px 14px 52px}
+details.q .a .trap{color:var(--bad);font-size:13.5px}
+details.q[data-rate="ok"]{border-left:4px solid var(--ok)}details.q[data-rate="shaky"]{border-left:4px solid var(--warn)}
+.rate{margin-top:8px}
+#drill{display:none}
+.toggle{position:fixed;bottom:14px;right:14px;z-index:9;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px}
+@media (max-width:600px){h1{font-size:24px}details.q .a{padding-left:14px}}
+.outcome a,.outcome code{overflow-wrap:anywhere}
+.scrollx{overflow-x:auto}
+
+.toy{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
+.post{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface)}
+.post .img{height:70px;border-radius:8px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;text-align:center;padding:6px}
+.post .cap{font-style:italic;margin:8px 0}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;margin:2px 4px 0 0}
+.tag.tp{background:var(--ok-soft);color:var(--ok)}.tag.fp{background:var(--bad-soft);color:var(--bad);text-decoration:line-through}
+.kgrid{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;align-items:center;max-width:420px}
+.kgrid input{width:100%;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--text);font:inherit}
+.big{font-size:28px;font-weight:700}
+.scrollx{overflow-x:auto}
+</style>
+</head>
+<body data-phase="1" data-phase-status="current">
+<nav class="toc">
+  <a href="index.html">← Roadmap</a><a href="#goal">Goal</a><a href="#pipeline">Pipeline</a><a href="#unit">Label unit</a>
+  <a href="#split">Splits</a><a href="#kappa">Agreement</a><a href="#code">Code</a><a href="#tasks">Tasks</a><a href="#decisions">Decisions</a>
+  <a href="#risks">Risks</a><a href="#gate">Gate</a><a href="#defence">Defence Q&A</a>
+</nav>
+<button class="toggle" id="themeBtn">◐ Theme</button>
+<main>
+  <span class="pill">Phase 1 of 8</span> <span class="pill">Weeks 3–8</span> <span class="pill">≈ 110 h</span>
+  <span class="pill gate">Gate W8 · tags labels-v1, splits-v1</span> <span class="pill">Objective 2</span>
+  <h1>Data audit, label scheme &amp; frozen splits</h1>
+  <p class="lede">No dataset has labelled image–caption pairs from real posts, so the evaluation set has to be <b>built</b> — the main
+    project risk. This phase turns FineViP, PRISM and a self-written scenario set into one target label scheme with a recorded
+    unit for every label, measures how reliable the labels are, and freezes person- and image-grouped splits <b>before</b> any
+    model sees them. Every later number in the thesis rests on these files.</p>
+  <div class="progress" aria-label="Phase progress"><div id="pbar"></div></div>
+  <div class="muted" id="ptext" style="font-size:13px">0 of 0 tasks done</div>
+
+  <h2 id="goal">What this phase must produce</h2>
+  <div class="grid g4">
+    <div class="card stat"><b>1 mapping table</b><span>every source label → target category or excluded, with unit, risk tier and reason</span></div>
+    <div class="card stat"><b>κ per category</b><span>second annotator on ≥ 200 posts; categories under 0.60 refined and re-annotated</span></div>
+    <div class="card stat"><b>0 leaked groups</b><span>no PRISM person and no FineViP image in two splits — tested</span></div>
+    <div class="card stat"><b>2 freeze tags</b><span><code>labels-v1</code>, <code>splits-v1</code>: hashed manifests, verified at every load</span></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <b>Serves:</b> RQ1 &amp; RQ2 (same posts and splits for M1–M4), RQ3 (scenario set with expected actions), RQ4 (validation split for thresholds).
+    <b>Thesis output:</b> dataset audit, label mapping, description of the evaluation set (methodology chapter).
+  </div>
+
+  <h2 id="pipeline">Diagram 1 · From datasets to frozen manifests</h2>
+  <p class="muted">Click a step for what it does, which code runs it and what file it writes. Press <b>Follow one PRISM post</b> for the path of a single item.</p>
+  <div class="card svgwrap">
+    <svg id="pipeSvg" viewBox="0 0 980 360" width="100%" role="img" aria-label="Data pipeline"></svg>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="followPost">▶ Follow one PRISM post</button><button class="btn" id="resetPost">Reset</button></div>
+    <div class="panel" id="pipePanel"><span class="muted">Select a step.</span></div>
+  </div>
+
+  <h2 id="unit">Diagram 2 · The unit of a label (why profile targets are not post labels)</h2>
+  <p class="muted">PRISM gives attributes for a synthetic <b>profile</b>. A post discloses an attribute only if the post itself shows it.
+    Toggle the two labelling strategies and watch the false labels. This rule is enforced in code: a profile-level row in
+    <code>label_mapping.csv</code> must set <code>requires_post_evidence=true</code>.</p>
+  <div class="card">
+    <div class="row"><button class="btn" id="naiveBtn" aria-pressed="false">Naive: copy profile targets to every post</button><button class="btn" id="postBtn" aria-pressed="true">Correct: post-level evidence only</button></div>
+    <p style="margin:12px 0 0"><b>Synthetic profile "P-0417":</b> <span class="pill">location: coastal city</span> <span class="pill">occupation: nurse</span> <span class="pill">relationship: married</span></p>
+    <div class="toy" id="toy"></div>
+    <div class="panel" id="toyPanel"></div>
+  </div>
+
+  <h2 id="split">Diagram 3 · Split by person, not by post</h2>
+  <p class="muted">Eight synthetic people, three posts each. A random post-level split puts the same person in train and test — the model can
+    recognise the person instead of the privacy cue, and test scores look better than they are. Toggle and count the leaks.</p>
+  <div class="card svgwrap">
+    <div class="row"><button class="btn" id="byPost" aria-pressed="false">Random split by post</button><button class="btn" id="byPerson" aria-pressed="true">Group split by person (ours)</button></div>
+    <svg id="splitSvg" viewBox="0 0 900 300" width="100%" role="img" aria-label="Split leakage illustration"></svg>
+    <div class="panel" id="splitPanel"></div>
+  </div>
+
+  <h2 id="kappa">Diagram 4 · Agreement calculator (Cohen's κ for one category)</h2>
+  <p class="muted">Enter how two annotators labelled the same posts for one category. κ corrects raw agreement for agreement expected by chance —
+    which is high when a category is rare. This is exactly what <code>ppc.labels.agreement</code> computes per category.</p>
+  <div class="card grid g2">
+    <div class="kgrid">
+      <span></span><b>B: yes</b><b>B: no</b>
+      <b>A: yes</b><input id="ka" type="number" min="0" value="18"><input id="kb" type="number" min="0" value="6">
+      <b>A: no</b><input id="kc" type="number" min="0" value="5"><input id="kd" type="number" min="0" value="171">
+    </div>
+    <div id="kout"></div>
+  </div>
+
+  <h2 id="code">Code built in this phase</h2>
+  <div class="card scrollx"><table>
+    <tr><th>Module / file</th><th>What it guarantees</th><th>Command</th></tr>
+    <tr><td><code>src/ppc/data/manifest.py</code></td><td>Schema check (unit, unique ids, groups); deterministic Parquet; SHA-256 recorded and <b>verified on every load</b></td><td>used by all scripts</td></tr>
+    <tr><td><code>src/ppc/data/links.py</code></td><td>Polite link audit (bounded concurrency, HEAD then 1-byte GET); counts only</td><td><code>uv run python -m ppc.data.links &lt;manifest&gt; results/p1/finevip_links.json</code></td></tr>
+    <tr><td><code>src/ppc/data/split.py</code></td><td>Group split ordered by SHA-256(seed:group) → independent of row order; leakage check</td><td><code>uv run python -m ppc.data.split &lt;in&gt; &lt;out&gt; --seed 20261130</code></td></tr>
+    <tr><td><code>src/ppc/labels/mapping.py</code></td><td>Every row has a reason; mapped rows have tier + source; profile rows need post evidence; one tier per category</td><td>loaded by data builders</td></tr>
+    <tr><td><code>src/ppc/labels/agreement.py</code></td><td>Cohen's κ per category on shared items; undefined κ reported as null, not 0</td><td><code>uv run python -m ppc.labels.agreement a.csv b.csv results/p1/agreement.json</code></td></tr>
+    <tr><td><code>data/label_mapping.csv</code>, <code>docs/annotation-guide.md</code>, <code>configs/data/splits.yaml</code></td><td>Header-only template, draft guide, split config — filled in W5–W8</td><td>—</td></tr>
+  </table>
+  <p class="muted" style="margin:8px 0 0">Tests: <code>tests/test_data_manifest_split.py</code>, <code>tests/test_labels.py</code> (run in CI with <code>uv sync --extra data</code>).</p></div>
+
+  <h2 id="tasks">Tasks (tick as you go — saved in this browser)</h2>
+  <div class="card tasks" id="taskList"></div>
+
+  <h2 id="decisions">Decisions in this phase</h2>
+  <div class="card scrollx"><table>
+    <tr><th>ID</th><th>Decision</th><th>Status</th></tr>
+    <tr><td>D-006</td><td>Target categories: start from the 11 FineViP categories, keep those that map safely to PRISM attributes</td><td><b>open</b> · closes W5</td></tr>
+    <tr><td>D-008</td><td>Who is the second annotator</td><td><b>open</b> · needed by W6</td></tr>
+    <tr><td>D-015</td><td>Splits 70/15/15 over groups, seed 20261130</td><td>decided</td></tr>
+    <tr><td>D-016</td><td>≥ 200-post blind sample for annotator B; κ per category; &lt; 0.60 → refine and re-annotate, report both rounds</td><td>decided</td></tr>
+    <tr><td>D-017</td><td>Dead FineViP links dropped and counted; &lt; 70% open → evaluate VISPR / PrivacyAlert</td><td>decided</td></tr>
+    <tr><td>D-018</td><td>Images only in a git-ignored local cache keyed by SHA-256; never committed or uploaded</td><td>decided</td></tr>
+    <tr><td>D-019</td><td>Caption–image disagreement subset flagged during annotation; error analysis only</td><td>decided</td></tr>
+    <tr><td>D-020</td><td>Label stratification of splits — revisit if a high-risk category has &lt; 20 validation positives</td><td><b>open</b> · closes W8</td></tr>
+  </table></div>
+
+  <h2 id="risks">Risks and fallbacks</h2>
+  <div class="card scrollx"><table>
+    <tr><th>Risk</th><th>Early signal</th><th>Fallback</th></tr>
+    <tr><td>FineViP links no longer open</td><td>Link audit in W3</td><td>D-017: VISPR / PrivacyAlert for the image-only baseline; report the count</td></tr>
+    <tr><td>PRISM post–image pairing unclear</td><td>Loader checks in W3</td><td>Use only posts whose pairing is documented; record exclusions</td></tr>
+    <tr><td>Too few real image–caption pairs</td><td>Audit in W4</td><td>Rely on PRISM subset + scenario set; report synthetic and real apart; state the limit</td></tr>
+    <tr><td>Label mapping errors</td><td>Unmapped labels, two tiers for one category (code refuses)</td><td>Drop unclear mappings; second annotator checks a sample</td></tr>
+    <tr><td>Low agreement (κ &lt; 0.60)</td><td>W7 agreement run</td><td>Refine definitions, re-annotate, merge or drop the category; report both rounds</td></tr>
+    <tr><td>Second annotator not available</td><td>No name by W5</td><td>Ask the supervisor's group; worst case a smaller sample (≥ 100) and stated limitation</td></tr>
+    <tr><td>Rare high-risk categories</td><td>Per-split counts in W8</td><td>D-020: stratified group split, or merge categories, before freezing</td></tr>
+  </table></div>
+
+  <h2 id="gate">Gate W8 · tags <code>labels-v1</code>, <code>splits-v1</code></h2>
+  <div class="card tasks" id="gateList"></div>
+
+  <h2 id="defence">Defence question bank — Phase 1</h2>
+  <p class="muted">Answer aloud before opening. Ratings are saved in this browser. Numbers marked "after W8" come from generated files once they exist.</p>
+  <div class="row" id="filters"></div>
+  <div class="row" style="margin:10px 0"><button class="btn primary" id="drillBtn">🎲 Drill: random question</button><span class="muted" id="rateSummary"></span></div>
+  <div class="card" id="drill"></div>
+  <div id="qList"></div>
+
+  <p class="muted" style="margin-top:40px">Previous: <a href="phase-00-setup.html">Phase 0</a> · Next: Phase 2 · Four detectors (page created at <code>/phase-start 2</code>).</p>
+</main>
+
+<script>
+// ---------- helpers ----------
+const NS='http://www.w3.org/2000/svg';
+function el(tag,a,p){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function txt(p,x,y,s,cls,anchor){const t=el('text',{x,y,class:cls||'','text-anchor':anchor||'start'},p);t.textContent=s;return t}
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+(function(){const b=document.getElementById('themeBtn');const t=store.get('theme',null);if(t)document.documentElement.dataset.theme=t;
+ b.onclick=()=>{const cur=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');const n=cur==='dark'?'light':'dark';document.documentElement.dataset.theme=n;store.set('theme',n)}})();
+function arrowDef(svg){const d=el('defs',{},svg);const m=el('marker',{id:svg.id+'-ar',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},d);el('path',{d:'M0,0 L10,5 L0,10 z',fill:'var(--muted)'},m);return `url(#${svg.id}-ar)`}
+function box(svg,{x,y,w,h,t,s,cls},onClick){const g=el('g',{class:'node '+(cls||''),tabindex:0,role:'button','aria-label':t},svg);
+ el('rect',{x,y,width:w,height:h,rx:9},g);txt(g,x+w/2,y+(s?h/2-3:h/2+5),t,'','middle').setAttribute('style','font-size:13.5px;font-weight:600');
+ if(s)txt(g,x+w/2,y+h/2+14,s,'lbl','middle');
+ if(onClick){g.addEventListener('click',()=>onClick(g));g.addEventListener('keydown',e=>{if(e.key==='Enter')onClick(g)})}return g}
+function select(svg,g){svg.querySelectorAll('.node').forEach(n=>n.classList.remove('on'));g.classList.add('on')}
+
+
+// ---------- pipeline ----------
+(function(){const s=document.getElementById('pipeSvg');const P=document.getElementById('pipePanel');const ar=arrowDef(s);
+ const N={
+  fv:{x:10,y:20,w:150,h:50,t:'FineViP',s:'image · 11 categories',d:'Image-level labels, no caption. Only 17,670 of 24,783 image links were released — the link audit counts how many still open (D-017). Used for the image-only baseline, visual training and error analysis. Split <b>by image</b>.'},
+  pr:{x:10,y:85,w:150,h:50,t:'PRISM',s:'synthetic profiles + posts',d:'Main source of the post-level evaluation subset. Attributes belong to the <b>profile</b>, not to each post (Diagram 2). Check how posts and images are paired. Split <b>by person</b>.'},
+  op:{x:10,y:150,w:150,h:50,t:'VISPR / PrivacyAlert',s:'optional · image only',d:'External image-only checks or fallback if FineViP links are dead. Label schemes differ from FineViP, so they go through the same mapping table.'},
+  sc:{x:10,y:215,w:150,h:50,t:'Scenario set',s:'written by you · post',d:'Short synthetic posts written with an <b>expected action</b> (no warning / specific warning / request review). Tests the policy for RQ3; second annotator checks a sample. Never used to tune thresholds. First 40 drafted in W7, completed in P4.'},
+  au:{x:215,y:85,w:150,h:50,t:'Audit',s:'links · counts · dups',d:'<code>ppc.data.links</code> counts open/gone/forbidden links; the audit counts labels per unit, captions, persons, duplicates and near-duplicates. Writes <code>results/p1/*.json</code> — the dataset-audit section of the thesis is generated from these.'},
+  iv:{x:420,y:20,w:150,h:50,t:'Label inventory',s:'every label + unit',d:'List every label of every dataset with its unit: image, post or profile (plan step 1). Nothing is mapped yet.'},
+  mp:{x:420,y:85,w:150,h:50,t:'Mapping table',s:'label_mapping.csv',d:'Each source label → target category or excluded, with risk tier (low/high from the GDPR/CCPA tiers of Tsaprazlis et al., 2026), the tier source and a reason. <code>ppc.labels.mapping</code> refuses incomplete rows, two tiers for one category and profile labels without post evidence.'},
+  an:{x:420,y:150,w:150,h:50,t:'Post-level annotation',s:'guide · A full, B ≥ 200',d:'You label the post-level subset with the annotation guide; annotator B labels a blind stratified sample of ≥ 200 posts. Evidence source (image / caption / both) and a disagreement flag are recorded.'},
+  kp:{x:420,y:215,w:150,h:50,t:'Agreement κ',s:'per category',d:'Cohen\'s κ per category (<code>results/p1/agreement.json</code>). Below 0.60 → refine the definition, re-annotate, report both rounds.'},
+  sp:{x:625,y:85,w:150,h:50,t:'Group split',s:'person / image · seed',d:'70/15/15 over groups, ordered by SHA-256(seed:group) so the split does not depend on row order (D-015). Leakage test must return no groups. Per-category positives per split checked (D-020).'},
+  mf:{x:625,y:180,w:150,h:50,t:'Manifests',s:'Parquet + .sha256',d:'One row per item: id, dataset, group, URL, image SHA-256, caption, unit, synthetic flag, source labels, target labels, split. No images. Hash written next to each file and verified at every load.'},
+  fz:{x:830,y:130,w:140,h:56,t:'Freeze',s:'labels-v1 · splits-v1',cls:'hot',d:'<code>/freeze-artifact</code>: hash list in <code>data/frozen/</code>, entry in <code>data/FROZEN.md</code>, decision row, annotated Git tag. From here on, a change is a new version — never an edit.'}
+ };
+ const E=[['fv','au'],['pr','au'],['op','au'],['au','iv'],['iv','mp'],['mp','an'],['sc','an'],['an','kp'],['mp','sp'],['kp','sp'],['sp','mf'],['mf','fz'],['sp','fz']];
+ const edges={};
+ E.forEach(([a,b])=>{const A=N[a],B=N[b];let d;
+  if(a==='sc')d=`M${A.x+A.w},${A.y+A.h/2} L390,${A.y+A.h/2} L390,${B.y+B.h/2} L${B.x},${B.y+B.h/2}`;
+  else if(a==='au'&&b==='iv')d=`M${A.x+A.w},${A.y+A.h/2} L392,${A.y+A.h/2} L392,${B.y+B.h/2} L${B.x},${B.y+B.h/2}`;
+  else if(b==='au')d=`M${A.x+A.w},${A.y+A.h/2} L190,${A.y+A.h/2} L190,${B.y+B.h/2} L${B.x},${B.y+B.h/2}`;
+  else if(A.x===B.x)d=`M${A.x+A.w/2},${A.y+A.h} L${B.x+B.w/2},${B.y}`;
+  else if(a==='kp')d=`M${A.x+A.w},${A.y+A.h/2} L600,${A.y+A.h/2} L600,${B.y+B.h-8} L${B.x},${B.y+B.h-8}`;
+  else if(a==='sp'&&b==='fz')d=`M${A.x+A.w},${A.y+A.h/2} L${B.x+B.w/2},${A.y+A.h/2} L${B.x+B.w/2},${B.y}`;
+  else if(a==='mf')d=`M${A.x+A.w},${A.y+A.h/2} L${B.x+B.w/2},${A.y+A.h/2} L${B.x+B.w/2},${B.y+B.h}`;
+  else d=`M${A.x+A.w},${A.y+A.h/2} L${B.x},${B.y+B.h/2}`;
+  edges[a+b]=el('path',{d,class:'edge','marker-end':ar},s)});
+ txt(s,10,300,'Order of work: W3–W4 audit · W5 inventory + mapping (D-006) · W6–W7 annotation + κ · W8 split + freeze','lbl');
+ txt(s,10,322,'Rule: the test split is created and frozen here, but no model and no threshold sees it until tag policy-v1.0 (Phase 4).','lbl').setAttribute('style','fill:var(--warn)');
+ const nodes={};for(const k in N){const n=N[k];nodes[k]=box(s,n,g=>{select(s,g);P.innerHTML=`<h3>${n.t}</h3><p>${n.d}</p>`})}
+ const steps=[
+  [['pr'],[],'A synthetic PRISM person "P-0417" has a profile (location, occupation, relationship) and several posts, each an image + caption.'],
+  [['pr','au'],['prau'],'Audit: the post\'s image URL is checked and its pairing with the caption verified; the image is cached locally under its SHA-256 (never in Git, D-018).'],
+  [['iv','mp'],['auiv','ivmp'],'Its source labels are profile-level. The mapping table maps "occupation" only with requires_post_evidence=true.'],
+  [['an'],['mpan'],'You annotate the post: the caption "night shift again" plus scrubs in the photo → occupation, evidence "both". The profile\'s location is <b>not</b> copied.'],
+  [['kp'],['ankp'],'If this post is in annotator B\'s sample, it counts towards κ for the occupation category.'],
+  [['sp'],['kpsp','mpsp'],'Split: P-0417 is ranked by SHA-256("20261130:P-0417"); all of this person\'s posts go to the same split.'],
+  [['mf','fz'],['spmf','mffz'],'The row (id, group P-0417, URL, image hash, caption, labels, split) is written to the manifest; its file hash is frozen under splits-v1.']
+ ];let k=-1,timer=null;
+ const clear=()=>{Object.values(nodes).forEach(n=>n.classList.remove('hot','on'));Object.values(edges).forEach(e=>e.classList.remove('hot'));nodes.fz.classList.add('hot')};
+ function step(){k++;clear();if(k<steps.length){nodes.fz.classList.remove('hot');const [ns,es,t]=steps[k];ns.forEach(n=>nodes[n].classList.add('hot'));es.forEach(e=>edges[e]&&edges[e].classList.add('hot'));P.innerHTML=`<h3>Follow one PRISM post · ${k+1}/${steps.length}</h3><p>${t}</p>`}else clearInterval(timer)}
+ document.getElementById('followPost').onclick=()=>{clearInterval(timer);k=-1;step();timer=setInterval(step,2600)};
+ document.getElementById('resetPost').onclick=()=>{clearInterval(timer);k=-1;clear();P.innerHTML='<span class="muted">Select a step.</span>'};
+})();
+
+// ---------- label unit toy ----------
+(function(){const posts=[
+  {img:'street sign + harbour view',cap:'"home sweet home 🌊"',ev:['location']},
+  {img:'cat on a sofa',cap:'"lazy sunday"',ev:[]},
+  {img:'person in hospital scrubs',cap:'"night shift again"',ev:['occupation']}];
+ const profile=['location','occupation','relationship'];let naive=false;
+ function draw(){const T=document.getElementById('toy');T.innerHTML='';let fp=0,tp=0;
+  posts.forEach((p,i)=>{const labels=naive?profile:p.ev;let h='';labels.forEach(l=>{const ok=p.ev.includes(l);ok?tp++:fp++;h+=`<span class="tag ${ok?'tp':'fp'}">${ok?'✓':'✕'} ${l}</span>`});
+   T.insertAdjacentHTML('beforeend',`<div class="post"><div class="img">🖼 ${p.img}</div><div class="cap">${p.cap}</div><div>${h||'<span class="muted">no label</span>'}</div></div>`)});
+  document.getElementById('toyPanel').innerHTML=naive?`<b style="color:var(--bad)">${fp} false labels</b> out of ${tp+fp}. The model would learn that a cat photo "discloses" an occupation — and precision on real posts would collapse. This is what the plan forbids ("do not copy profile targets to every post").`
+   :`<b style="color:var(--ok)">${tp} labels, 0 false.</b> Only what each post shows. Profile attributes still help: they tell the annotator what to look for, and posts that do show them become positives.`;
+  document.getElementById('naiveBtn').setAttribute('aria-pressed',naive);document.getElementById('postBtn').setAttribute('aria-pressed',!naive)}
+ document.getElementById('naiveBtn').onclick=()=>{naive=true;draw()};document.getElementById('postBtn').onclick=()=>{naive=false;draw()};draw()})();
+
+// ---------- split leakage ----------
+(function(){const s=document.getElementById('splitSvg');const P=document.getElementById('splitPanel');
+ const people=8,per=3,cols={train:'var(--accent)',val:'var(--warn)',test:'var(--bad)'};
+ function rnd(i){const x=Math.sin(i*9301+49297)*233280;return x-Math.floor(x)}
+ function draw(mode){while(s.lastChild)s.removeChild(s.lastChild);
+  const split=(p,k)=>{const r=mode==='post'?rnd(p*per+k+1):rnd(p*7+3);return r<0.6?'train':r<0.8?'val':'test'};
+  let leaks=0;
+  for(let p=0;p<people;p++){const y=20+p*32;txt(s,10,y+15,'person '+(p+1),'lbl');const set=new Set();
+   for(let k=0;k<per;k++){const sp=split(p,k);set.add(sp);el('circle',{cx:120+k*40,cy:y+10,r:12,fill:cols[sp],'fill-opacity':.85},s)}
+   const leak=set.size>1&&set.has('test')&&set.has('train');if(leak){leaks++;txt(s,250,y+15,'⚠ in train and test','').setAttribute('style','fill:var(--bad);font-size:12px;font-weight:600')}}
+  [['train',600],['val',700],['test',790]].forEach(([n,x])=>{el('circle',{cx:x,cy:30,r:8,fill:cols[n]},s);txt(s,x+14,35,n,'lbl')});
+  txt(s,600,80,mode==='post'?'Unit of splitting: post':'Unit of splitting: person','');
+  txt(s,600,104,`${leaks} of ${people} people leak train → test`,'').setAttribute('style',`font-weight:700;fill:${leaks?'var(--bad)':'var(--ok)'}`);
+  P.innerHTML=mode==='post'?'A post-level split looks fine by row counts, but the same face, home or writing style appears on both sides. Test scores then measure memorising people, not detecting privacy cues — an optimistic, invalid result.'
+   :'All posts of a person share one split. <code>ppc.data.split.leaked_groups()</code> must return an empty list, and a unit test proves it. For FineViP the group is the image itself, so augmented copies or duplicates must also share a group (near-duplicate check in the audit).';
+  document.getElementById('byPost').setAttribute('aria-pressed',mode==='post');document.getElementById('byPerson').setAttribute('aria-pressed',mode!=='post')}
+ document.getElementById('byPost').onclick=()=>draw('post');document.getElementById('byPerson').onclick=()=>draw('person');draw('person')})();
+
+// ---------- kappa ----------
+(function(){const ids=['ka','kb','kc','kd'];function calc(){const [a,b,c,d]=ids.map(i=>Math.max(0,+document.getElementById(i).value||0));const n=a+b+c+d;
+  const o=document.getElementById('kout');if(!n){o.innerHTML='<span class="muted">Enter counts.</span>';return}
+  const po=(a+d)/n,pA=(a+b)/n,pB=(a+c)/n,pe=pA*pB+(1-pA)*(1-pB);const k=pe>=1?null:(po-pe)/(1-pe);
+  const lab=k===null?'undefined (both always agree on one class)':k<0.2?'slight':k<0.4?'fair':k<0.6?'moderate':k<0.8?'substantial':'almost perfect';
+  o.innerHTML=`<div class="big" style="color:${k!==null&&k>=0.6?'var(--ok)':'var(--warn)'}">κ = ${k===null?'—':k.toFixed(3)}</div>
+  <p>Observed agreement p<sub>o</sub> = ${po.toFixed(3)} · chance agreement p<sub>e</sub> = ${pe.toFixed(3)} · ${n} posts</p>
+  <p><b>${lab}</b> (Landis &amp; Koch). ${k!==null&&k<0.6?'Below the 0.60 threshold (D-016): refine this category\'s definition and re-annotate.':'Meets the 0.60 threshold of D-016.'}</p>
+  <p class="muted">${k!==null&&po-k>0.2?`Raw agreement is ${(po*100).toFixed(0)}% but κ is much lower: the category is rare, so both annotators agree on "no" by default. Try a=5, b=8, c=7, d=180.`:`Raw agreement ${(po*100).toFixed(0)}% vs κ ${k===null?'—':k.toFixed(2)}. Try a=5, b=8, c=7, d=180 to see high raw agreement with weak κ.`}</p>`}
+ ids.forEach(i=>document.getElementById(i).addEventListener('input',calc));calc()})();
+
+// ---------- tasks ----------
+const TASKS=[
+ ['W3','Get access to FineViP and PRISM; read licences, papers and access conditions; note them in docs/decisions.md',4],
+ ['W3','FineViP loader → raw manifest (ids, URLs, labels, unit=image); manifest.write + record_hash',5],
+ ['W3','PRISM loader → raw manifest (person = group_id, post, caption, image, profile labels, unit=profile); verify post–image pairing',6],
+ ['W3','Run the link audit on FineViP → results/p1/finevip_links.json; check D-017 threshold',3],
+ ['W4','Audit script: labels per unit, items per person, caption lengths, duplicates → results/p1/audit.json',7],
+ ['W4','Fetch open images to data/images/ (git-ignored), fill image_sha256, near-duplicate check',6],
+ ['W4','Write the dataset-audit section (thesis Ch. 3) from the generated JSON',5],
+ ['W5','Label inventory: every label of every dataset with its unit',4],
+ ['W5','Close D-006: choose target categories; risk tier per category with its source (Tsaprazlis et al., 2026)',6],
+ ['W5','Fill data/label_mapping.csv; MappingTable.load passes; unmapped() empty for every dataset',5],
+ ['W5','Annotation guide: definitions, positive/negative rules and 10 worked examples per category set',3],
+ ['W6','Build the post-level subset (PRISM + scenario drafts) and the annotation sheet',8],
+ ['W6','Annotator A (you) labels the subset; brief annotator B (D-008)',10],
+ ['W7','Finish annotation; annotator B labels the ≥ 200-post blind sample',8],
+ ['W7','Compute κ per category; refine and re-annotate categories under 0.60; keep both rounds',6],
+ ['W7','Scenario set: format (post, expected action, reason) + first 40 scenarios',6],
+ ['W8','Group splits with the frozen seed; leakage test; positives per category per split (D-020)',5],
+ ['W8','Final manifests + hashes; /freeze-artifact labels-v1 and splits-v1',3],
+ ['W8','methodology-reviewer + privacy-reviewer; fix blockers',4],
+ ['W8','/phase-complete 1: outcome, README, roadmap, defence bank, weekly note',6]
+];
+const GATE=[
+ 'FineViP open-link count generated (results/p1/finevip_links.json); D-017 applied',
+ 'Dataset audit generated (results/p1/audit.json) and written up',
+ 'Label inventory complete; every source label has a mapping row (unmapped() is empty)',
+ 'D-006 closed: target categories with risk tier and tier source',
+ 'No profile-level label mapped without requires_post_evidence (enforced by tests)',
+ 'Annotation guide frozen; ≥ 200-post blind sample labelled by annotator B (D-008 closed)',
+ 'κ per category generated (results/p1/agreement.json); categories under 0.60 handled and both rounds reported',
+ 'Splits: PRISM by person, FineViP by image; leaked_groups() empty; D-020 closed',
+ 'Test split created but not used by any model or threshold (only counts reported)',
+ 'Manifests with recorded SHA-256; data/FROZEN.md; tags labels-v1 and splits-v1 created',
+ 'methodology-reviewer and privacy-reviewer: no blockers',
+ 'README, roadmap and this page updated via /phase-complete 1 (pytest docs check green)'
+];
+function checklist(id,items,key,render){const box=document.getElementById(id);const st=store.get(key,{});
+ items.forEach((it,i)=>{const l=document.createElement('label');const c=document.createElement('input');c.type='checkbox';c.checked=!!st[i];
+  l.appendChild(c);l.insertAdjacentHTML('beforeend',render(it));if(c.checked)l.classList.add('done');
+  c.onchange=()=>{st[i]=c.checked;store.set(key,st);l.classList.toggle('done',c.checked);updateProgress()};box.appendChild(l)})}
+checklist('taskList',TASKS,'p1-tasks',t=>`<span class="pill">${t[0]}</span><span class="t">${t[1]}</span><span class="h">${t[2]} h</span>`);
+checklist('gateList',GATE,'p1-gate',t=>`<span class="t">${t}</span>`);
+function updateProgress(){const all=document.querySelectorAll('.tasks input');const d=[...all].filter(c=>c.checked).length;
+ document.getElementById('pbar').style.width=(d/all.length*100)+'%';document.getElementById('ptext').textContent=`${d} of ${all.length} tasks and gate items done`}
+updateProgress();
+
+// ---------- defence questions ----------
+const Q=[
+ ['Data & ethics','Why did you have to build your own evaluation set?','None of the chosen datasets has labelled image–caption pairs from real posts: FineViP labels images without captions, PRISM labels synthetic profiles, and the text corpora have no images. RQ1 and RQ2 compare modalities on the same posts, so I built a post-level subset from PRISM plus a self-written scenario set, and report synthetic and real results separately.','Don\'t call it a "new dataset contribution"; it is a necessary evaluation subset with stated limits.'],
+ ['Data & ethics','What does "unit of a label" mean and why does your mapping table record it?','A label can describe an image, a post or a whole profile. A PRISM attribute such as occupation describes the profile; it is not disclosed by every post. Recording the unit stops me from treating profile targets as post labels, which would create false positives and inflate or distort every metric.',''],
+ ['Data & ethics','How exactly do you prevent profile attributes from being copied onto posts?','In code: a mapping row with unit "profile" is rejected unless requires_post_evidence is true, and such a row only produces a post label when the annotator confirmed that the post itself shows it. A unit test covers both cases, so the rule cannot be broken silently.','Point to the enforcement, not just the intention.'],
+ ['Methodology','Why split by person for PRISM and by image for FineViP?','The unit of splitting must be the unit that can leak. Posts of one person share faces, places and writing style; if they appear in train and test, the model can recognise the person instead of the privacy cue. In FineViP each image is independent, so the image is the group, and near-duplicates are grouped too.','A row-level random split is the classic mistake — explain the leak concretely.'],
+ ['Methodology','How is your split reproducible, even if someone reorders the data?','Groups are ranked by SHA-256 of "seed:group_id" and cut at 70/15/15. The result depends only on the seed and the set of groups, not on row order or library versions; a test shuffles the rows and gets the identical split.',''],
+ ['Methodology','Why 70/15/15, and why over groups rather than rows?','Validation must be large enough to choose thresholds and calibrate (RQ4), and test large enough for bootstrap intervals; 15% each is a common compromise. Ratios over groups keep whole persons together; the number of posts per split can therefore vary slightly and is reported.',''],
+ ['Methodology','Your splits are not stratified by label. Isn\'t that risky for rare categories?','Yes, that is why D-020 is open until the freeze: after splitting I count positives per category per split. If a high-risk category has fewer than 20 validation positives, I switch to a stratified group split or merge categories before freezing — never after seeing test results.',''],
+ ['Reproducibility','How can anyone prove the splits did not change after you saw results?','Each manifest has a SHA-256 recorded next to it and in data/frozen; the loader verifies it on every read and fails on mismatch. The freeze is an annotated Git tag (splits-v1) that is older than any test-set evaluation, which the Git history shows.',''],
+ ['Statistics','What is Cohen\'s kappa and why not simply report percent agreement?','κ compares observed agreement with the agreement expected by chance given each annotator\'s label rates. For rare categories, two annotators agree most of the time just by saying "no", so percent agreement looks high even when they rarely agree on the positives. κ removes that effect.','Have a number ready: e.g. 95% agreement with κ around 0.6 in the calculator.'],
+ ['Statistics','Why a threshold of 0.60 for κ?','0.61–0.80 is "substantial" agreement in the Landis & Koch convention commonly used in annotation studies. Below 0.60 the category definition is probably ambiguous, so I refine it and re-annotate rather than training on noisy labels. The convention is arbitrary at its edges, so I report the actual κ values, not only pass/fail.',''],
+ ['Statistics','Why kappa per category rather than one overall value?','The task is multi-label and categories differ a lot in difficulty and frequency. A single pooled value would hide a weak category behind easy ones; per-category κ tells me which definitions need work and is reported next to per-category F1.',''],
+ ['Statistics','Is a sample of 200 posts enough for the agreement check?','It gives usable κ estimates for common categories; for rare ones the interval is wide, which is why the sample is stratified by category so rare positives are over-represented. I report the number of positives behind each κ, and a smaller sample is stated as a limitation.','Admit that rare-category κ is uncertain.'],
+ ['Data & ethics','Only one main annotator labels the full set. How do you deal with that?','The second annotator labels a blind stratified sample, which measures reliability; disagreements are discussed and the guide refined. A single main annotator remains a threat to validity, stated in the thesis, and the scenario set gets the same second check.',''],
+ ['Data & ethics','What if many FineViP links are dead?','The link audit counts open, gone and forbidden links in week 3. Dead links are dropped and counted; if fewer than 70% of released links open, I evaluate VISPR or PrivacyAlert as image-only fallback, mapped through the same table (D-017). The image baseline gets smaller but stays comparable because all models use the same remaining posts.',''],
+ ['Data & ethics','Why don\'t you store the images in the repository?','Licences and privacy: the datasets are released as links under access conditions, and the images may show people. The manifest keeps the URL and the image\'s SHA-256; a local git-ignored cache holds the files for feature extraction, and nothing is uploaded to Azure (D-018).',''],
+ ['Data & ethics','Do you collect any data from real people?','No. I use only public datasets under their access conditions and synthetic PRISM profiles, plus scenarios I write myself. Collecting posts from real people would need consent and ethics approval and is explicitly out of scope.',''],
+ ['Policy','What is the scenario set, and why is it not used to tune thresholds?','Short synthetic posts I write, each with an expected action and reason. It measures whether the policy layer produces the right action (RQ3). If it also chose the thresholds, the RQ3 agreement would be measured on data the policy was fitted to — optimistic by construction.','Separate "build", "tune" and "evaluate" data clearly.'],
+ ['Models','What is the caption–image disagreement subset for?','Posts where image and caption point in different directions, like a harmless photo with a revealing caption. They are flagged during annotation and used only for error analysis: they show when text-only or image-only models fail and whether fusion helps. They are not a training target because no major article provides labels for this case.',''],
+ ['Methodology','How do you assign low and high risk tiers?','From the law-based tiers of Tsaprazlis et al. (2026), which group personal data by GDPR/CCPA sensitivity. Every mapped row names this source, and a category can only have one tier — the code rejects conflicting rows. The tier later decides which policy rules can request review.',''],
+ ['Methodology','What if a FineViP category has no safe counterpart in PRISM?','It is excluded from the post-level target set with a reason in the mapping table, and possibly kept only for the image-only analysis. A forced mapping would compare different concepts across datasets and make RQ1 meaningless; exclusions are listed in the thesis.',''],
+ ['Reproducibility','Why Parquet manifests and not CSV?','Parquet keeps types (lists of labels, booleans, nullable strings) without parsing ambiguity, is compact, and the writer sorts rows by item_id so the same content always gives the same file hash. CSV would need a custom list encoding and changes byte-for-byte with quoting choices.',''],
+ ['Limitations','What are the main threats to validity from this phase?','Synthetic posts may not look like real ones; label mapping across datasets can merge concepts that differ; one main annotator; English captions only; and dead links can bias the image set. Each one is measured where possible (counts, κ, exclusions) and stated, and synthetic and real results are reported apart.','Name them before the examiner does.'],
+ ['What if','What would happen if you had re-split the data after seeing test results?','Every later result would be invalid: choosing a split that makes the test score look good is a form of tuning on test. That is why splits are frozen and tagged in week 8, verified by hash at load, and any change becomes splits-v2 with a decision explaining why — and if the test set had been used, I would have to report it as a threat.',''],
+ ['What if','What if the second annotator disagrees strongly on one category?','κ below 0.60 shows it. I would compare disagreements, sharpen the definition, re-annotate that category and recompute; if it stays low, I merge it with a related category or drop it and say so. Both rounds are reported so the refinement is visible, not hidden.',''],
+ ['Engineering','Why is the link checker "polite", and why does it not run in CI?','Bounded concurrency, timeouts, HEAD before a one-byte GET and a generic client name avoid loading third-party servers. It touches thousands of external hosts and its result changes over time, so it runs once on my machine and its dated output is committed as a results file; CI only tests the classification logic.','']
+];
+(function(){const list=document.getElementById('qList');const rates=store.get('p1-rates',{});const cats=['All',...new Set(Q.map(q=>q[0]))];let filter='All';
+ const f=document.getElementById('filters');cats.forEach(c=>{const b=document.createElement('button');b.className='btn';b.textContent=c;b.setAttribute('aria-pressed',c==='All');
+  b.onclick=()=>{filter=c;f.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()};f.appendChild(b)});
+ function card(q,i){const d=document.createElement('details');d.className='q';if(rates[i])d.dataset.rate=rates[i];
+  d.innerHTML=`<summary><span class="n">Q${i+1}</span><span>${q[1]}</span><span class="pill cat">${q[0]}</span></summary>
+   <div class="a"><p>${q[2]}</p>${q[3]?`<p class="trap">⚠ Trap: ${q[3]}</p>`:''}
+   <div class="row rate"><span class="muted">How well did you answer?</span><button class="btn" data-r="ok">✓ Confident</button><button class="btn" data-r="shaky">~ Shaky</button><button class="btn" data-r="">Clear</button></div></div>`;
+  d.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=b.dataset.r;if(r)rates[i]=r;else delete rates[i];store.set('p1-rates',rates);
+   if(r)d.dataset.rate=r;else delete d.dataset.rate;summary()});return d}
+ function render(){list.innerHTML='';Q.forEach((q,i)=>{if(filter==='All'||q[0]===filter)list.appendChild(card(q,i))})}
+ function summary(){const v=Object.values(rates);document.getElementById('rateSummary').textContent=`${v.filter(x=>x==='ok').length} confident · ${v.filter(x=>x==='shaky').length} shaky · ${Q.length-v.length} not yet rated`}
+ document.getElementById('drillBtn').onclick=()=>{const pool=Q.map((q,i)=>i).filter(i=>rates[i]!=='ok');const pick=pool.length?pool:Q.map((q,i)=>i);
+  const i=pick[Math.floor(Math.random()*pick.length)];const D=document.getElementById('drill');D.style.display='block';D.innerHTML='';
+  D.insertAdjacentHTML('beforeend','<p class="muted" style="margin-top:0">Random question (prefers ones not yet rated confident). Answer aloud, then open it.</p>');
+  const c=card(Q[i],i);D.appendChild(c)};
+ render();summary()})();
+</script>
+</body>
+</html>

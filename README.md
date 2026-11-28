@@ -14,7 +14,7 @@ interactive page per phase (diagrams, tasks, gate, defence questions).
 | Phase | Weeks | Status | Page |
 |-------|-------|--------|------|
 | P0 Setup, decisions & Azure skeleton | W1–W2 | done | [phase-00-setup.html](docs/phases/phase-00-setup.html) |
-| P1 Data & label scheme | W3–W8 | planned | — |
+| P1 Data & label scheme | W3–W8 | current | [phase-01-data.html](docs/phases/phase-01-data.html) |
 | P2 Four detectors | W9–W15 | planned | — |
 | P3 App on a mock API | W16–W18 | planned | — |
 | P4 Policy layer (freeze) | W19–W22 | planned | — |
@@ -60,7 +60,7 @@ scripts/   repo checks (phase-docs consistency) and, later, table/figure builder
 ## Quick start
 
 ```bash
-uv sync && uv run pytest
+uv sync --extra data && uv run pytest
 cd web && npm ci && npm test && npm run dev
 docker compose -f docker/compose.yaml up --build
 ```

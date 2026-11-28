@@ -40,11 +40,14 @@ Science comes first: the app is capped at ~15% of the hours (≈110 h of ≈760 
 ## Commands
 
 ```bash
-uv sync                                   # Python 3.11 env from uv.lock (add --extra research for ML)
+uv sync --extra data                      # Python 3.11 env from uv.lock (data = P1 tools; research = P2+ ML)
 uv run ruff check . && uv run ruff format --check .
 uv run pytest                             # includes the phase-docs consistency test
 uv run python scripts/check_phase_docs.py # README ↔ roadmap ↔ phase pages agree
 uv run uvicorn ppc.api.main:app --reload  # API on :8000
+uv run python -m ppc.data.links <manifest> results/p1/<ds>_links.json   # link audit (own machine)
+uv run python -m ppc.data.split <in> <out> --seed 20261130             # group split + hash
+uv run python -m ppc.labels.agreement a.csv b.csv results/p1/agreement.json
 cd web && npm ci && npm test && npm run typecheck && npm run build
 cd web && npm run dev                     # web on :5173
 docker compose -f docker/compose.yaml up --build   # offline demo: web :8080, API :8000
