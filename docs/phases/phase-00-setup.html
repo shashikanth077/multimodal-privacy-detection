@@ -83,7 +83,7 @@ details.q[data-rate="ok"]{border-left:4px solid var(--ok)}details.q[data-rate="s
 @media (max-width:600px){h1{font-size:24px}details.q .a{padding-left:14px}}
 </style>
 </head>
-<body>
+<body data-phase="0" data-phase-status="current">
 <nav class="toc">
   <a href="index.html">← Roadmap</a><a href="#goal">Goal</a><a href="#repo">Repo map</a><a href="#cicd">CI/CD</a>
   <a href="#oidc">OIDC login</a><a href="#azure">Azure & privacy</a><a href="#tasks">Tasks</a><a href="#decisions">Decisions</a>
@@ -230,7 +230,8 @@ function select(svg,g){svg.querySelectorAll('.node').forEach(n=>n.classList.remo
   ['docker/','api.Dockerfile (non-root, no volume, no access log), web.Dockerfile, compose.yaml = offline demo fallback.','P0',1],
   ['infra/','main.bicep (all Azure resources) + bootstrap-azure.sh (one-time OIDC trust). Infrastructure as code → reproducible deployment.','P0',1],
   ['.github/workflows/','ci.yml (lint, tests, bicep build, docker smoke test) and deploy.yml (OIDC → ACR → Container App → SWA → smoke test).','P0',1],
-  ['docs/','phases/ (these pages), decisions.md (feeds methodology chapter), reproduce.md (one command per table), weekly/ notes.','P0–P8',1]
+  ['docs/','phases/ (these pages), decisions.md (feeds methodology chapter), reproduce.md (one command per table), weekly/ notes.','P0–P8',1],
+  ['.claude/ + CLAUDE.md','Claude Code setup: CLAUDE.md (research, privacy and docs rules), 5 agents (methodology, privacy, phase-doc, examiner, azure) and 6 skills (/phase-start, /phase-complete, /defence-questions, /freeze-artifact, /experiment-run, /weekly-note).','P0',1]
  ];
  txt(s,20,26,'multimodal-privacy-detection/','',).setAttribute('style','font-family:var(--mono);font-size:14px;font-weight:600');
  F.forEach((f,i)=>{const col=i<6?0:1;const r=i<6?i:i-6;const x=40+col*440,y=44+r*46;
@@ -342,11 +343,12 @@ const TASKS=[
  ['W2','Ask a second annotator (D-008); ask supervisor for dates (D-010)',1],
  ['W2','Supervisor meeting: confirm stack, thin app, Azure demo (D-007), English only (D-009)',2],
  ['W2','Write week-1 and week-2 notes from docs/weekly/TEMPLATE.md',1],
+ ['W2','Read CLAUDE.md; try /weekly-note and the defence-examiner agent once',1],
  ['W2','Tag v0-setup when every gate item below is ticked',0.5]
 ];
 const GATE=['CI green on main (python, web, infra, docker)','Staging web URL loads and shows API status "up"','/version on staging returns the current commit SHA',
  'No client secret exists anywhere (GitHub uses OIDC, API uses managed identity)','Budget alert configured','D-005, D-007, D-009 decided and logged; D-006, D-008, D-010 have an owner and a date',
- 'Supervisor has seen this page and the decisions log','Tag v0-setup pushed'];
+ 'Supervisor has seen this page and the decisions log','README.md, roadmap and this page updated via /phase-complete 0 (pytest docs check green)','Tag v0-setup pushed'];
 function checklist(id,items,key,render){const box=document.getElementById(id);const st=store.get(key,{});
  items.forEach((it,i)=>{const l=document.createElement('label');const c=document.createElement('input');c.type='checkbox';c.checked=!!st[i];
   l.appendChild(c);l.insertAdjacentHTML('beforeend',render(it));if(c.checked)l.classList.add('done');
