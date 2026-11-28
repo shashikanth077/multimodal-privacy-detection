@@ -6,6 +6,8 @@
 #
 # Usage: infra/bootstrap-azure.sh <github-owner/repo> [budget-email]
 set -euo pipefail
+# Git Bash rewrites args starting with "/" (e.g. /subscriptions/...) into Windows paths; disable that.
+export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
 
 REPO="${1:?usage: bootstrap-azure.sh <owner/repo> [budget-email]}"
 BUDGET_EMAIL="${2:-}"
@@ -40,7 +42,8 @@ for ENV in staging prod; do
   SCOPE="/subscriptions/$SUB_ID/resourceGroups/$RG"
   # Contributor: create resources. RBAC Administrator: let Bicep assign AcrPull/Blob Reader
   # to the API's managed identity. Both scoped to this resource group only.
-  for ROLE in "Contributor" "Role Based Access Control Administrator"; do
+  # Storage Blob Data Contributor: upload the web build to the $web container (shared keys are disabled).
+  for ROLE in "Contributor" "Role Based Access Control Administrator" "Storage Blob Data Contributor"; do
     az role assignment create --assignee-object-id "$SP_OBJ" --assignee-principal-type ServicePrincipal \
       --role "$ROLE" --scope "$SCOPE" >/dev/null || true
   done
@@ -60,12 +63,7 @@ gh variable set AZURE_CLIENT_ID --body "$APP_ID" --repo "$REPO"
 gh variable set AZURE_TENANT_ID --body "$TENANT_ID" --repo "$REPO"
 gh variable set AZURE_SUBSCRIPTION_ID --body "$SUB_ID" --repo "$REPO"
 
-if [[ -n "$BUDGET_EMAIL" ]]; then
-  az consumption budget create --budget-name ppc-monthly --amount 15 --time-grain Monthly \
-    --category cost --start-date "$(date +%Y-%m-01)" --end-date "2028-12-31" \
-    --notifications "{\"Actual_80\":{\"enabled\":true,\"operator\":\"GreaterThan\",\"threshold\":80,\"contactEmails\":[\"$BUDGET_EMAIL\"]}}" \
-    >/dev/null || echo "budget: create it in the portal (Cost Management) if this CLI call is unsupported"
-fi
+# Budget alert: create it in the portal (Cost Management, EUR 15/month, 80% email). The CLI here rejects --notifications.
 
 # Create the Azure resources now (idempotent) so you need not wait for CI. Staging only;
 # prod is created by the deploy workflow on the first v* tag.

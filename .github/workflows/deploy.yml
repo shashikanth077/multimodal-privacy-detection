@@ -1,6 +1,6 @@
 name: Deploy to Azure
 
-# main → staging (automatic). Tag v* → prod (needs approval on the 'prod' environment).
+# master/main → staging (automatic). Tag v* → prod (needs approval on the 'prod' environment).
 on:
   push:
     branches: [main, master]
@@ -64,7 +64,7 @@ jobs:
             --query properties.outputs -o json)
           echo "api_url=$(echo "$OUT" | jq -r .apiUrl.value)" >> "$GITHUB_OUTPUT"
           echo "web_url=$(echo "$OUT" | jq -r .webUrl.value)" >> "$GITHUB_OUTPUT"
-          echo "swa=$(echo "$OUT" | jq -r .staticWebAppName.value)" >> "$GITHUB_OUTPUT"
+          echo "storage=$(echo "$OUT" | jq -r .storageAccountName.value)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v4
         with:
@@ -76,15 +76,17 @@ jobs:
         working-directory: web
         env:
           VITE_API_URL: ${{ steps.infra.outputs.api_url }}
-        run: npm ci && npm run build && cp staticwebapp.config.json dist/
+        run: npm ci && npm run build
 
-      - name: Deploy web app to Static Web Apps
+      - name: Publish web app to storage static website
+        # Static website hosting is not settable in ARM, so it is enabled here (idempotent).
+        # Uses Entra ID (--auth-mode login): shared keys are disabled on the account.
         run: |
-          TOKEN=$(az staticwebapp secrets list -n "${{ steps.infra.outputs.swa }}" -g "$RG" \
-            --query properties.apiKey -o tsv)
-          echo "::add-mask::$TOKEN"
-          npx --yes @azure/static-web-apps-cli@2 deploy web/dist \
-            --deployment-token "$TOKEN" --env production
+          SA="${{ steps.infra.outputs.storage }}"
+          az storage blob service-properties update --account-name "$SA" --auth-mode login \
+            --static-website --index-document index.html --404-document index.html -o none
+          az storage blob upload-batch --account-name "$SA" --auth-mode login \
+            -s web/dist -d '$web' --overwrite -o none
 
       - name: Smoke test (API may be scaled to zero; allow a cold start)
         run: |

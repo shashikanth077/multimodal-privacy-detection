@@ -9,9 +9,6 @@ param env string = 'staging'
 @description('Region for compute and data. Sweden Central keeps data in the EU.')
 param location string = 'swedencentral'
 
-@description('Static Web Apps is offered in fewer regions; West Europe is the nearest EU one.')
-param swaLocation string = 'westeurope'
-
 @description('Full API image reference. The first deploy uses a public placeholder; CD replaces it.')
 param apiImage string = 'mcr.microsoft.com/k8se/quickstart:latest'
 
@@ -75,6 +72,10 @@ resource modelsContainer 'Microsoft.Storage/storageAccounts/blobServices/contain
   properties: { publicAccess: 'None' }
 }
 
+// Web build is served from the storage account's $web container (static website, enabled by CD).
+// Static Web Apps is not available in the subscription's allowed regions.
+var webOrigin = substring(storage.properties.primaryEndpoints.web, 0, length(storage.properties.primaryEndpoints.web) - 1)
+
 var acrPullRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7f951dda-4ed3-4680-a7ca-43fe172d538d')
 var blobReaderRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '2a2b9908-6ea1-4ae2-8e65-a410df84e7d1')
 
@@ -96,14 +97,6 @@ resource blobRead 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
     principalId: apiIdentity.properties.principalId
     principalType: 'ServicePrincipal'
   }
-}
-
-resource swa 'Microsoft.Web/staticSites@2023-12-01' = {
-  name: 'swa-${prefix}'
-  location: swaLocation
-  tags: tags
-  sku: { name: 'Free', tier: 'Free' }
-  properties: {}
 }
 
 resource caEnv 'Microsoft.App/managedEnvironments@2024-03-01' = {
@@ -152,7 +145,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
           env: [
             { name: 'PPC_ENV', value: env }
             { name: 'PPC_GIT_SHA', value: gitSha }
-            { name: 'PPC_CORS_ORIGINS', value: 'https://${swa.properties.defaultHostname}' }
+            { name: 'PPC_CORS_ORIGINS', value: webOrigin }
             { name: 'PPC_MODEL_BLOB_URL', value: '${storage.properties.primaryEndpoints.blob}models' }
             { name: 'AZURE_CLIENT_ID', value: apiIdentity.properties.clientId }
           ]
@@ -171,6 +164,5 @@ output acrName string = acr.name
 output acrLoginServer string = acr.properties.loginServer
 output containerAppName string = api.name
 output apiUrl string = 'https://${api.properties.configuration.ingress.fqdn}'
-output staticWebAppName string = swa.name
-output webUrl string = 'https://${swa.properties.defaultHostname}'
+output webUrl string = storage.properties.primaryEndpoints.web
 output storageAccountName string = storage.name
