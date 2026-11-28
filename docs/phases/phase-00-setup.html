@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 0 Setup</title>
+<style>
+:root{
+  --bg:#f7f7f5;--surface:#ffffff;--surface-2:#f0efeb;--text:#1d1d1b;--muted:#64625c;--line:#dcdad3;
+  --accent:#2f6fde;--accent-soft:#e3ecfb;--ok:#1f8a5b;--ok-soft:#e0f3ea;--warn:#b26a00;--warn-soft:#fbf0dc;
+  --bad:#c23b3b;--bad-soft:#f9e3e3;--azure:#0a74c9;--azure-soft:#dcedfa;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#151514;--surface:#1e1e1c;--surface-2:#262624;--text:#ecebe7;--muted:#a19f98;--line:#3a3935;
+  --accent:#6ea0ff;--accent-soft:#1e2b44;--ok:#4fc28d;--ok-soft:#173327;--warn:#e0a54a;--warn-soft:#3a2c14;
+  --bad:#ef7676;--bad-soft:#3d1d1d;--azure:#55a8ec;--azure-soft:#15293a;}}
+:root[data-theme="dark"]{
+  --bg:#151514;--surface:#1e1e1c;--surface-2:#262624;--text:#ecebe7;--muted:#a19f98;--line:#3a3935;
+  --accent:#6ea0ff;--accent-soft:#1e2b44;--ok:#4fc28d;--ok-soft:#173327;--warn:#e0a54a;--warn-soft:#3a2c14;
+  --bad:#ef7676;--bad-soft:#3d1d1d;--azure:#55a8ec;--azure-soft:#15293a;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 16px 80px}
+h1{font-size:30px;margin:4px 0;letter-spacing:-.01em}
+h2{font-size:21px;margin:46px 0 10px;scroll-margin-top:60px}
+h3{font-size:16px;margin:16px 0 6px}
+p{margin:6px 0 10px}
+a{color:var(--accent)}
+.muted{color:var(--muted)}
+.lede{font-size:16px;color:var(--muted);max-width:780px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.g4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.pill{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.pill.az{background:var(--azure-soft);color:var(--azure);border-color:transparent}
+.pill.gate{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.pill.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.stat b{display:block;font-size:24px}.stat span{color:var(--muted);font-size:13px}
+.note{border-left:3px solid var(--warn);background:var(--warn-soft);padding:10px 14px;border-radius:6px;margin:12px 0}
+.tip{border-left:3px solid var(--ok);background:var(--ok-soft);padding:10px 14px;border-radius:6px;margin:12px 0}
+nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 16px;display:flex;gap:14px;overflow-x:auto;white-space:nowrap;font-size:13px}
+nav.toc a{color:var(--muted);text-decoration:none}nav.toc a:hover{color:var(--accent)}
+.progress{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin:10px 0 2px}
+.progress>div{height:100%;background:var(--ok);width:0;transition:width .3s}
+.svgwrap{overflow-x:auto}
+svg text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--text)}
+.node{cursor:pointer}
+.node rect{fill:var(--surface);stroke:var(--line);stroke-width:1.2;transition:.15s}
+.node:hover rect,.node.on rect{stroke:var(--accent);stroke-width:2;fill:var(--accent-soft)}
+.node.az rect{stroke:var(--azure)}.node.gh rect{stroke:var(--muted)}
+.node.hot rect{stroke:var(--ok);stroke-width:2.5;fill:var(--ok-soft)}
+.edge{stroke:var(--muted);stroke-width:1.3;fill:none}
+.edge.hot{stroke:var(--ok);stroke-width:2.5}
+.lbl{font-size:12px;fill:var(--muted)}
+.zone{fill:none;stroke:var(--line);stroke-dasharray:4 4}
+.zone.az{fill:var(--azure-soft);fill-opacity:.35;stroke:var(--azure)}
+.panel{background:var(--surface-2);border-radius:10px;padding:12px 14px;margin-top:12px;min-height:70px}
+.panel h3{margin-top:0}
+.btn{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;font-size:14px}
+.btn:hover{border-color:var(--accent)}.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+code{font-family:var(--mono);font-size:13px;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+pre{font-family:var(--mono);font-size:12.5px;background:var(--surface-2);padding:12px;border-radius:8px;overflow-x:auto;margin:8px 0}
+.tasks label{display:flex;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line);cursor:pointer;align-items:flex-start}
+.tasks input{margin-top:4px;accent-color:var(--ok)}
+.tasks label.done span.t{text-decoration:line-through;color:var(--muted)}
+.tasks .h{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap}
+details.q{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:0}
+details.q summary{cursor:pointer;padding:12px 14px;list-style:none;display:flex;gap:10px;align-items:flex-start}
+details.q summary::-webkit-details-marker{display:none}
+details.q summary .n{color:var(--muted);font-variant-numeric:tabular-nums;min-width:28px}
+details.q summary .cat{margin-left:auto;flex-shrink:0}
+details.q .a{padding:0 14px 14px 52px}
+details.q .a .trap{color:var(--bad);font-size:13.5px}
+details.q[data-rate="ok"]{border-left:4px solid var(--ok)}details.q[data-rate="shaky"]{border-left:4px solid var(--warn)}
+.rate{margin-top:8px}
+#drill{display:none}
+.toggle{position:fixed;bottom:14px;right:14px;z-index:9;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px}
+@media (max-width:600px){h1{font-size:24px}details.q .a{padding-left:14px}}
+</style>
+</head>
+<body>
+<nav class="toc">
+  <a href="index.html">← Roadmap</a><a href="#goal">Goal</a><a href="#repo">Repo map</a><a href="#cicd">CI/CD</a>
+  <a href="#oidc">OIDC login</a><a href="#azure">Azure & privacy</a><a href="#tasks">Tasks</a><a href="#decisions">Decisions</a>
+  <a href="#gate">Gate</a><a href="#cost">Cost</a><a href="#defence">Defence Q&A</a>
+</nav>
+<button class="toggle" id="themeBtn">◐ Theme</button>
+<main>
+  <span class="pill">Phase 0 of 8</span> <span class="pill">Weeks 1–2</span> <span class="pill">≈ 26 h</span>
+  <span class="pill gate">Gate W2 · tag v0-setup</span> <span class="pill az">Azure</span>
+  <h1>Setup, decisions & Azure walking skeleton</h1>
+  <p class="lede">Before any data or model work: one repository, one command to test everything, decisions written down,
+    and a "hello world" version of the final system already running in Azure through GitHub Actions. From week 3 on, every
+    change you push is tested and deployed automatically — so the deployment risk is gone before the science starts.</p>
+  <div class="progress" aria-label="Phase progress"><div id="pbar"></div></div>
+  <div class="muted" id="ptext" style="font-size:13px">0 of 0 tasks done</div>
+
+  <h2 id="goal">Why a walking skeleton first</h2>
+  <div class="grid g4">
+    <div class="card stat"><b>1 command</b><span>tests Python, web and infra (CI on every push)</span></div>
+    <div class="card stat"><b>0 secrets</b><span>GitHub ↔ Azure trust via OIDC, API ↔ Blob/ACR via managed identity</span></div>
+    <div class="card stat"><b>0 images stored</b><span>uploads live in RAM for one request; no volume, no Blob, no logs</span></div>
+    <div class="card stat"><b>≈ €0 idle</b><span>Container App scales to zero; SWA Free tier; log cap 0.2 GB/day</span></div>
+  </div>
+  <div class="note"><b>Changed from plan v1:</b> the plan excluded cloud deployment so images "never leave the machine".
+    With Azure, images leave the author's machine — but only to a stateless, EU-hosted process that never persists them.
+    This is decision <b>D-007</b>; you must be able to defend it (see questions 11–15). Keep Docker Compose as the offline fallback for the defence.</div>
+  <h3>Hour budget</h3>
+  <div class="card svgwrap"><svg id="hours" viewBox="0 0 900 150" width="100%" role="img" aria-label="Hours per work package"></svg></div>
+
+  <h2 id="repo">Diagram 1 · Repository map</h2>
+  <p class="muted">Click a folder: what lives there, who reads it, and which phase fills it. Folders that are already created in Phase 0 are marked green.</p>
+  <div class="card svgwrap">
+    <svg id="repoSvg" viewBox="0 0 900 330" width="100%" role="img" aria-label="Repository folders"></svg>
+    <div class="panel" id="repoPanel"><span class="muted">Select a folder.</span></div>
+  </div>
+
+  <h2 id="cicd">Diagram 2 · CI/CD pipeline</h2>
+  <p class="muted">Every push runs CI. A merge to <code>main</code> deploys to <b>staging</b>. A tag <code>v*</code> deploys to <b>prod</b> after you approve it. Click a stage.</p>
+  <div class="card svgwrap">
+    <svg id="ciSvg" viewBox="0 0 980 300" width="100%" role="img" aria-label="CI/CD pipeline"></svg>
+    <div class="panel" id="ciPanel"><span class="muted">Select a stage.</span></div>
+  </div>
+
+  <h2 id="oidc">Diagram 3 · How GitHub logs in to Azure without a password</h2>
+  <p class="muted">Step through the OpenID Connect (workload identity federation) handshake. This is a favourite examiner question for anything "cloud".</p>
+  <div class="card svgwrap">
+    <svg id="oidcSvg" viewBox="0 0 900 380" width="100%" role="img" aria-label="OIDC sequence diagram"></svg>
+    <div class="row" style="margin-top:10px"><button class="btn" id="oPrev">← Back</button><button class="btn primary" id="oNext">Next step →</button><span class="muted" id="oStep"></span></div>
+    <div class="panel" id="oidcPanel"></div>
+  </div>
+
+  <h2 id="azure">Diagram 4 · Azure resources and the life of one image</h2>
+  <p class="muted">Press <b>Follow one image</b> to see where an uploaded photo goes — and where it never goes. Click any resource for details.</p>
+  <div class="card svgwrap">
+    <svg id="azSvg" viewBox="0 0 980 420" width="100%" role="img" aria-label="Azure resource diagram"></svg>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="follow">▶ Follow one image</button><button class="btn" id="resetFollow">Reset</button></div>
+    <div class="panel" id="azPanel"><span class="muted">Select a resource or follow an image.</span></div>
+  </div>
+
+  <h2 id="tasks">Tasks (tick as you go — saved in this browser)</h2>
+  <div class="card tasks" id="taskList"></div>
+  <h3>Azure bootstrap — the exact commands (run once on your laptop)</h3>
+<pre># 1. Tools: Azure CLI, GitHub CLI. Log in to both.
+az login            # use the subscription with your student credit
+gh auth login
+
+# 2. Creates rg-ppc-staging + rg-ppc-prod (Sweden Central), Entra app with OIDC
+#    federated credentials, least-privilege roles, GitHub environment variables, budget alert.
+infra/bootstrap-azure.sh shashikanth077/multimodal-privacy-detection you@example.com
+
+# 3. GitHub → Settings → Environments → prod → add yourself as required reviewer.
+
+# 4. Merge to main → the "Deploy to Azure" workflow creates everything and prints the URLs.
+#    Check: &lt;apiUrl&gt;/version shows your commit SHA; the web page says "API status: up".</pre>
+
+  <h2 id="decisions">Decisions to close by week 2</h2>
+  <div class="card" style="overflow-x:auto"><table>
+    <tr><th>ID</th><th>Decision</th><th>Options</th><th>Recommendation</th></tr>
+    <tr><td>D-005</td><td>GPU compute</td><td>Own GPU · university cluster · Colab/Kaggle · Azure ML</td><td>University cluster if available, else Kaggle (30 GPU h/week free). Keep Azure for the demo only — Azure GPU credit burns fast.</td></tr>
+    <tr><td>D-006</td><td>Target categories</td><td>11 FineViP · 12 PRISM · intersection</td><td>Start from FineViP 11; keep only those that map safely (closes W8).</td></tr>
+    <tr><td>D-007</td><td>Cloud demo</td><td>Local only · Azure</td><td><b>Azure</b>, stateless, EU, no storage — confirm with supervisor in the W2 meeting.</td></tr>
+    <tr><td>D-008</td><td>Second annotator</td><td>Fellow student · supervisor's PhD student</td><td>Ask now; they are needed in W6–W7.</td></tr>
+    <tr><td>D-009</td><td>Caption language</td><td>English only · multilingual</td><td>English only (threat to validity, stated).</td></tr>
+    <tr><td>D-010</td><td>Dates</td><td>—</td><td>Get hand-in + defence dates in writing.</td></tr>
+  </table></div>
+
+  <h2 id="gate">Gate W2 · tag <code>v0-setup</code></h2>
+  <div class="card tasks" id="gateList"></div>
+
+  <h2 id="cost">Cost estimate (staging + prod)</h2>
+  <div class="card" style="overflow-x:auto"><table>
+    <tr><th>Resource</th><th>SKU</th><th>≈ per month</th><th>Note</th></tr>
+    <tr><td>Container Apps</td><td>Consumption, min 0</td><td>€0–3</td><td>Free grant 180k vCPU-s; scales to zero when idle. Cold start ≈ 10–30 s (warm it before the defence).</td></tr>
+    <tr><td>Static Web Apps</td><td>Free</td><td>€0</td><td>100 GB bandwidth</td></tr>
+    <tr><td>Container Registry</td><td>Basic × 2</td><td>≈ €9</td><td>Largest fixed cost. Option: share one ACR across envs to halve it.</td></tr>
+    <tr><td>Storage (weights)</td><td>LRS</td><td>&lt; €1</td><td>Few hundred MB of weights</td></tr>
+    <tr><td>Log Analytics</td><td>PerGB, 0.2 GB/day cap</td><td>€0–2</td><td>First 5 GB/month free</td></tr>
+    <tr><td colspan="2"><b>Total</b></td><td><b>≈ €10–15</b></td><td>Fits a $100 Azure for Students credit for the whole thesis if prod is created only in P6.</td></tr>
+  </table></div>
+
+  <h2 id="defence">Defence question bank — Phase 0</h2>
+  <p class="muted">Try to answer aloud before opening. Rate yourself; the rating is saved in this browser. Use <b>Drill</b> for random practice.</p>
+  <div class="row" id="filters"></div>
+  <div class="row" style="margin:10px 0"><button class="btn primary" id="drillBtn">🎲 Drill: random question</button><span class="muted" id="rateSummary"></span></div>
+  <div class="card" id="drill"></div>
+  <div id="qList"></div>
+
+  <p class="muted" style="margin-top:40px">Next: <a href="index.html">Phase 1 · Data & label scheme</a> (page created when Phase 0's gate passes).</p>
+</main>
+
+<script>
+// ---------- helpers ----------
+const NS='http://www.w3.org/2000/svg';
+function el(tag,a,p){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function txt(p,x,y,s,cls,anchor){const t=el('text',{x,y,class:cls||'','text-anchor':anchor||'start'},p);t.textContent=s;return t}
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+(function(){const b=document.getElementById('themeBtn');const t=store.get('theme',null);if(t)document.documentElement.dataset.theme=t;
+ b.onclick=()=>{const cur=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');const n=cur==='dark'?'light':'dark';document.documentElement.dataset.theme=n;store.set('theme',n)}})();
+function arrowDef(svg){const d=el('defs',{},svg);const m=el('marker',{id:svg.id+'-ar',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},d);el('path',{d:'M0,0 L10,5 L0,10 z',fill:'var(--muted)'},m);return `url(#${svg.id}-ar)`}
+function box(svg,{x,y,w,h,t,s,cls},onClick){const g=el('g',{class:'node '+(cls||''),tabindex:0,role:'button','aria-label':t},svg);
+ el('rect',{x,y,width:w,height:h,rx:9},g);txt(g,x+w/2,y+(s?h/2-3:h/2+5),t,'','middle').setAttribute('style','font-size:13.5px;font-weight:600');
+ if(s)txt(g,x+w/2,y+h/2+14,s,'lbl','middle');
+ if(onClick){g.addEventListener('click',()=>onClick(g));g.addEventListener('keydown',e=>{if(e.key==='Enter')onClick(g)})}return g}
+function select(svg,g){svg.querySelectorAll('.node').forEach(n=>n.classList.remove('on'));g.classList.add('on')}
+
+// ---------- hours ----------
+(function(){const s=document.getElementById('hours');const H=[['Repo, envs, lint, tests',5],['React/Vite skeleton',3],['Docker + Compose',3],['CI workflow',3],['Azure Bicep + OIDC + CD',8],['Decisions log + supervisor',4]];
+ const total=H.reduce((a,b)=>a+b[1],0);let x=10;const W=880;const cols=['var(--accent)','var(--accent)','var(--muted)','var(--muted)','var(--azure)','var(--warn)'];
+ H.forEach(([n,h],i)=>{const w=h/total*W;el('rect',{x,y:20,width:w-3,height:34,rx:6,fill:cols[i],'fill-opacity':.8},s);
+  txt(s,x+w/2,42,h+' h','','middle').setAttribute('style','fill:#fff;font-weight:600;font-size:13px');
+  const ly=80+(i%2)*26;el('line',{x1:x+w/2,x2:x+w/2,y1:56,y2:ly-12,stroke:'var(--line)'},s);txt(s,x+w/2,ly,n,'lbl','middle');x+=w});
+ txt(s,10,145,'Total '+total+' h (20 h in plan v1 + ≈ 6 h for Azure)','lbl')})();
+
+// ---------- repo map ----------
+(function(){const s=document.getElementById('repoSvg');const P=document.getElementById('repoPanel');
+ const F=[
+  ['configs/','Hydra configs, one YAML per experiment run (model, encoder, seed, lr). A run is fully described by its config + commit.','P2',0],
+  ['data/','Manifests (Parquet: id, url, labels, split, sha256) and the label mapping table. Never images — licences and privacy.','P1',0],
+  ['policy/','rules.yaml, its JSON schema, golden scenarios. Read by evaluation AND the API → experiments test what the app applies.','P4',1],
+  ['src/ppc/','Python package: data · labels · features · models · policy · evaluation · explain · api. Empty modules created now so imports and layout are fixed.','P0–P6',1],
+  ['results/','Saved metrics (JSON) and figures. Thesis tables are generated from here by scripts — no number typed by hand.','P5',0],
+  ['web/','React 18 + TypeScript + Vite. Phase 0: prototype banner + live API status. Static Web Apps config with CSP headers.','P0, P3, P6',1],
+  ['tests/','pytest. Phase 0: health/version tests. Later: one unit test per policy rule + golden-scenario test.','P0–P6',1],
+  ['docker/','api.Dockerfile (non-root, no volume, no access log), web.Dockerfile, compose.yaml = offline demo fallback.','P0',1],
+  ['infra/','main.bicep (all Azure resources) + bootstrap-azure.sh (one-time OIDC trust). Infrastructure as code → reproducible deployment.','P0',1],
+  ['.github/workflows/','ci.yml (lint, tests, bicep build, docker smoke test) and deploy.yml (OIDC → ACR → Container App → SWA → smoke test).','P0',1],
+  ['docs/','phases/ (these pages), decisions.md (feeds methodology chapter), reproduce.md (one command per table), weekly/ notes.','P0–P8',1]
+ ];
+ txt(s,20,26,'multimodal-privacy-detection/','',).setAttribute('style','font-family:var(--mono);font-size:14px;font-weight:600');
+ F.forEach((f,i)=>{const col=i<6?0:1;const r=i<6?i:i-6;const x=40+col*440,y=44+r*46;
+  el('path',{d:`M${30+col*440},${col?36:34} L${30+col*440},${y+18} L${x},${y+18}`,class:'edge'},s);
+  const g=box(s,{x,y,w:380,h:36,t:'',cls:f[3]?'hot':''},g=>{select(s,g);P.innerHTML=`<h3><code>${f[0]}</code> <span class="pill">${f[2]}</span> ${f[3]?'<span class="pill ok">created in P0</span>':''}</h3><p>${f[1]}</p>`});
+  const t=g.querySelector('text');t.textContent=f[0];t.setAttribute('x',x+14);t.setAttribute('text-anchor','start');t.setAttribute('style','font-family:var(--mono);font-size:13.5px;font-weight:600');
+  txt(g,x+370,y+23,f[2],'lbl','end')});
+})();
+
+// ---------- CI/CD ----------
+(function(){const s=document.getElementById('ciSvg');const P=document.getElementById('ciPanel');const ar=arrowDef(s);
+ const N={
+  push:{x:10,y:120,w:110,h:56,t:'git push',s:'any branch',d:'Every push and pull request triggers <code>ci.yml</code>. Work on a branch per phase (plan practice), merge to main when green.'},
+  py:{x:170,y:20,w:150,h:50,t:'python',s:'ruff · pytest · cov',d:'<code>uv sync --frozen</code> installs exactly the lockfile. ruff lint + format check, pytest with coverage. Later: policy rule tests and golden scenarios run here — the policy can never silently change.'},
+  web:{x:170,y:85,w:150,h:50,t:'web',s:'tsc · vitest · build',d:'<code>npm ci</code> from lockfile, type check, Vitest + Testing Library, production build. Later one Playwright E2E test of the main flow.'},
+  infra:{x:170,y:150,w:150,h:50,t:'infra',s:'bicep build',d:'<code>az bicep build</code> validates syntax and resource types without logging in to Azure, so broken infra never reaches main.'},
+  dock:{x:170,y:215,w:150,h:50,t:'docker',s:'build + smoke',d:'Builds the API image exactly as production does, starts it, polls <code>/health</code>. Catches "works on my machine" before deploy.'},
+  main:{x:380,y:120,w:120,h:56,t:'merge → main',s:'CI green',d:'Only green code reaches main (enable branch protection: require the CI checks).'},
+  stg:{x:550,y:60,w:170,h:56,t:'deploy staging',s:'automatic',d:'<code>deploy.yml</code>: OIDC login → build & push image to ACR (tag = commit SHA) → <code>az deployment group create</code> (Bicep, idempotent) → web build with API URL → Static Web Apps → smoke test <code>/version</code>. The SHA in /version proves which commit is live.',cls:'az'},
+  tag:{x:550,y:190,w:170,h:56,t:'git tag v1.x',s:'release',d:'A tag marks a version you would show to examiners. Tags also freeze science artefacts (labels-v1, policy-v1.0) — different prefixes, same idea: an immutable reference.'},
+  appr:{x:770,y:190,w:90,h:56,t:'approve',s:'you',d:'The <code>prod</code> GitHub environment has a required reviewer, and its OIDC federated credential only trusts jobs in that environment. No approval → no Azure token for prod.'},
+  prod:{x:880,y:120,w:90,h:56,t:'prod',s:'Azure',d:'Same workflow, same Bicep, different resource group. Prod is created in Phase 6; until then staging is enough (saves cost).',cls:'az'}
+ };
+ const E=[['push','py'],['push','web'],['push','infra'],['push','dock'],['py','main'],['web','main'],['infra','main'],['dock','main'],['main','stg'],['main','tag'],['tag','appr'],['appr','prod'],['stg','prod']];
+ const R=k=>N[k];E.forEach(([a,b])=>{const A=R(a),B=R(b);const x1=A.x+A.w,y1=A.y+A.h/2,x2=B.x,y2=B.y+B.h/2;const mx=(x1+x2)/2;
+  if(a==='appr'){el('path',{d:`M${A.x+A.w/2},${A.y} L${A.x+A.w/2},${B.y+B.h/2} L${B.x},${B.y+B.h/2}`,class:'edge','marker-end':ar},s);return}
+  if(a==='stg'){el('path',{d:`M${x1},${y1} L${B.x+B.w/2},${y1} L${B.x+B.w/2},${B.y}`,class:'edge','marker-end':ar,'stroke-dasharray':'4 4'},s);return}
+  el('path',{d:`M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`,class:'edge','marker-end':ar},s)});
+ txt(s,735,50,'promote by tag','lbl');txt(s,20,290,'CI = ci.yml (every push)        CD = deploy.yml (main / tags, OIDC)','lbl');
+ for(const k in N){const n=N[k];box(s,n,g=>{select(s,g);P.innerHTML=`<h3>${n.t}</h3><p>${n.d}</p>`})}})();
+
+// ---------- OIDC sequence ----------
+(function(){const s=document.getElementById('oidcSvg');const P=document.getElementById('oidcPanel');const ar=arrowDef(s);
+ const L=[['GitHub Actions runner',110],['GitHub OIDC provider',330],['Microsoft Entra ID',560],['Azure Resource Manager',780]];
+ L.forEach(([n,x])=>{el('rect',{x:x-95,y:10,width:190,height:40,rx:8,fill:'var(--surface)',stroke:x>500?'var(--azure)':'var(--line)'},s);txt(s,x,35,n,'','middle').setAttribute('style','font-weight:600;font-size:13px');el('line',{x1:x,x2:x,y1:50,y2:370,stroke:'var(--line)','stroke-dasharray':'4 4'},s)});
+ const S=[
+  [0,1,'1. request ID token (audience api://AzureADTokenExchange)','The job has <code>permissions: id-token: write</code>. azure/login asks GitHub for a short-lived OIDC JSON Web Token.'],
+  [1,0,'2. signed JWT · sub = repo:…:environment:staging','GitHub signs a JWT whose <b>subject</b> encodes repository + environment. It expires in minutes and cannot be reused elsewhere.'],
+  [0,2,'3. exchange JWT for Azure token (client-id, tenant-id)','The runner sends the JWT to Entra ID. Client and tenant IDs are <b>not secrets</b>; they only say which app to log in as.'],
+  [2,1,'4. verify signature with GitHub public keys','Entra fetches GitHub\'s public signing keys (JWKS) and checks signature, issuer, audience and expiry.'],
+  [2,2,'5. match federated credential subject','Entra checks the subject against the federated credentials of the app: only <code>environment:staging</code> or <code>environment:prod</code> of <b>this repo</b>. A fork, another branch outside an environment, or another repo is rejected.'],
+  [2,0,'6. access token (≈1 h, scoped by RBAC)','Entra returns an Azure access token. What it can do is limited by role assignments: Contributor + RBAC Admin on <b>one resource group</b>.'],
+  [0,3,'7. deploy Bicep · push image · update app','With that token the workflow deploys. Nothing long-lived was stored anywhere — there is no secret to leak or rotate.']
+ ];let i=0;const arrows=[];
+ S.forEach(([a,b,t],k)=>{const y=80+k*42;const x1=L[a][1],x2=L[b][1];const g=el('g',{opacity:.15},s);
+  if(a===b)el('path',{d:`M${x1},${y} c60,0 60,24 0,24`,class:'edge','marker-end':ar},g);
+  else el('line',{x1:x1+(x2>x1?4:-4),x2:x2+(x2>x1?-6:6),y1:y,y2:y,class:'edge','marker-end':ar},g);
+  txt(g,(x1+x2)/2+(a===b?-40:0),y-6,t,'lbl','middle').setAttribute('style','font-size:11.5px;fill:var(--text)');arrows.push(g)});
+ function draw(){arrows.forEach((g,k)=>{g.setAttribute('opacity',k<i?.45:k===i?1:.12);g.querySelectorAll('.edge').forEach(e=>e.classList.toggle('hot',k===i))});
+  P.innerHTML=`<h3>${S[i][2]}</h3><p>${S[i][3]}</p>`;document.getElementById('oStep').textContent=`Step ${i+1} of ${S.length}`}
+ document.getElementById('oNext').onclick=()=>{i=Math.min(S.length-1,i+1);draw()};document.getElementById('oPrev').onclick=()=>{i=Math.max(0,i-1);draw()};draw()})();
+
+// ---------- Azure ----------
+(function(){const s=document.getElementById('azSvg');const P=document.getElementById('azPanel');const ar=arrowDef(s);
+ el('rect',{x:200,y:10,width:770,height:400,rx:14,class:'zone az'},s);txt(s,216,32,'Azure · resource group rg-ppc-staging (Sweden Central) · Bicep-managed','lbl').setAttribute('style','fill:var(--azure)');
+ el('rect',{x:230,y:50,width:470,height:180,rx:12,class:'zone'},s);txt(s,244,70,'Container Apps environment','lbl');
+ const N={
+  user:{x:10,y:150,w:150,h:60,t:'Author\'s browser',s:'image + caption',d:'The author picks a photo and types a caption. The image is sent over HTTPS (TLS 1.2+) as multipart form data.'},
+  swa:{x:230,y:290,w:200,h:56,t:'Static Web App',s:'React bundle (Free)',cls:'az',d:'Serves only static files (HTML/JS/CSS). It never sees the image: the browser calls the API directly. CSP header limits where the page may connect.'},
+  api:{x:260,y:110,w:200,h:64,t:'Container App: api',s:'FastAPI · scale 0–2',cls:'az',d:'Reads the upload into memory, runs detector + policy, returns JSON, and the request object is garbage-collected. No volume mounted, <code>--no-access-log</code>, non-root user, logs contain only status + latency.'},
+  ram:{x:490,y:110,w:180,h:64,t:'Process memory',s:'image lives here ≤ 1 request',cls:'',d:'The only place the image ever exists in Azure. When the replica scales to zero, even the memory is gone.'},
+  id:{x:740,y:50,w:200,h:50,t:'Managed identity',s:'id-ppc-staging-api',cls:'az',d:'The API\'s own identity. Has AcrPull on the registry and Storage Blob Data Reader on the weights account. No keys or connection strings anywhere (shared-key access is disabled).'},
+  acr:{x:740,y:130,w:200,h:50,t:'Container Registry',s:'ppc-api:<sha>',cls:'az',d:'Holds API images tagged by commit SHA → every running version is traceable to one commit.'},
+  blob:{x:740,y:210,w:200,h:50,t:'Blob: models/',s:'weights only (read-only)',cls:'az',d:'Trained detector weights (from P2/P6). The API reads them at start-up. Public access disabled. <b>Never</b> receives uploads.'},
+  log:{x:740,y:290,w:200,h:50,t:'Log Analytics',s:'status · latency · errors',cls:'az',d:'30-day retention, 0.2 GB/day cap. Request bodies are not logged by the app, and Container Apps only ships stdout/stderr — which the app keeps free of payloads.'},
+  gh:{x:470,y:290,w:200,h:56,t:'GitHub Actions',s:'OIDC → deploy',cls:'gh',d:'The only writer to this resource group (plus you). See Diagram 3.'}
+ };
+ const E=[['user','api'],['user','swa'],['api','ram'],['id','acr'],['id','blob'],['api','log'],['gh','swa'],['gh','acr']];
+ const C=k=>({x:N[k].x+N[k].w/2,y:N[k].y+N[k].h/2});const edgeEls={};
+ E.forEach(([a,b])=>{const A=N[a],B=N[b];let d;
+  if(a==='user'&&b==='api')d=`M${A.x+A.w},${A.y+20} L${B.x},${B.y+B.h/2}`;
+  else if(a==='user')d=`M${A.x+A.w},${A.y+45} L${B.x},${B.y+B.h/2}`;
+  else if(a==='api'&&b==='ram')d=`M${A.x+A.w},${A.y+A.h/2} L${B.x},${B.y+B.h/2}`;
+  else if(a==='id')d=`M${A.x+A.w/2},${A.y+A.h} L${B.x+B.w/2},${B.y}`;
+  else if(a==='api'&&b==='log')d=`M${A.x+A.w/2},${A.y+A.h} L${A.x+A.w/2},250 L${B.x-30},250 L${B.x-30},${B.y+B.h/2} L${B.x},${B.y+B.h/2}`;
+  else if(a==='gh'&&b==='swa')d=`M${A.x},${A.y+A.h/2} L${B.x+B.w},${B.y+B.h/2}`;
+  else d=`M${A.x+A.w},${A.y+20} L${715},${A.y+20} L${715},${B.y+B.h/2} L${B.x},${B.y+B.h/2}`;
+  edgeEls[a+b]=el('path',{d,class:'edge','marker-end':ar},s)});
+ const nodes={};for(const k in N){const n=N[k];nodes[k]=box(s,n,g=>{select(s,g);P.innerHTML=`<h3>${n.t}</h3><p>${n.d}</p>`})}
+ const X=el('g',{opacity:0},s);[['blob',N.blob],['log',N.log],['swa',N.swa]].forEach(([k,n])=>{txt(X,n.x+n.w,n.y-5,'✕ no image','','end').setAttribute('style','fill:var(--bad);font-size:12px;font-weight:700')});
+ const steps=[
+  [['user'],[],'1 · The author presses "Check my post". Browser → API over HTTPS. The static site is not in the path.'],
+  [['user','api'],['userapi'],'2 · FastAPI receives the multipart upload and reads it into a bytes object in memory (no temp file for small uploads; size limit enforced).'],
+  [['api','ram'],['userapi','apiram'],'3 · Detector + policy run on the in-memory image. Only scores, action, reason and evidence boxes are produced.'],
+  [['api','user'],['userapi'],'4 · JSON response returns to the browser. The image reference is dropped and garbage-collected.'],
+  [['log'],['apilog'],'5 · The log line written: "POST /analyze 200 412ms". No caption, no image, no hash of the image.'],
+  [[],[],'Result: the image existed in Azure only inside one process for one request. Not in Blob, not in logs, not in the static site. This is the D-007 privacy argument.']
+ ];let k=-1,timer=null;
+ function reset(){k=-1;clearInterval(timer);Object.values(nodes).forEach(n=>n.classList.remove('hot','on'));Object.values(edgeEls).forEach(e=>e.classList.remove('hot'));X.setAttribute('opacity',0)}
+ function step(){k++;Object.values(nodes).forEach(n=>n.classList.remove('hot'));Object.values(edgeEls).forEach(e=>e.classList.remove('hot'));
+  const [ns,es,t]=steps[k];ns.forEach(n=>nodes[n].classList.add('hot'));es.forEach(e=>edgeEls[e]&&edgeEls[e].classList.add('hot'));
+  if(k===steps.length-1)X.setAttribute('opacity',1);P.innerHTML=`<h3>Follow one image</h3><p>${t}</p>`;if(k>=steps.length-1)clearInterval(timer)}
+ document.getElementById('follow').onclick=()=>{reset();step();timer=setInterval(step,2200)};document.getElementById('resetFollow').onclick=()=>{reset();P.innerHTML='<span class="muted">Select a resource or follow an image.</span>'}})();
+
+// ---------- tasks ----------
+const TASKS=[
+ ['W1','Read the plan again; write D-001…D-010 into docs/decisions.md (done in repo — review it)',1],
+ ['W1','Python env: uv sync, ruff, pytest green locally (scaffold done — run it on your laptop)',1],
+ ['W1','Web skeleton: cd web && npm ci && npm test && npm run dev',1],
+ ['W1','Docker: docker compose -f docker/compose.yaml up --build → web :8080 shows "API status: up"',2],
+ ['W1','Push branch; check the CI workflow is green on GitHub; enable branch protection on main',2],
+ ['W1','Azure: activate Azure for Students credit; install az + gh CLI',1],
+ ['W1','Run infra/bootstrap-azure.sh (OIDC, roles, env vars, budget alert)',2],
+ ['W2','Merge to main → Deploy to Azure workflow green; open web URL + API /docs',2],
+ ['W2','Verify /version shows the deployed commit SHA',0.5],
+ ['W2','Verify privacy claims: no volume on the Container App, no Blob container except models/, logs contain no payloads',1],
+ ['W2','Add required reviewer to the prod environment (prod deploy waits until P6)',0.5],
+ ['W2','Choose GPU compute (D-005); test a 10-minute GPU notebook on it',2],
+ ['W2','Ask a second annotator (D-008); ask supervisor for dates (D-010)',1],
+ ['W2','Supervisor meeting: confirm stack, thin app, Azure demo (D-007), English only (D-009)',2],
+ ['W2','Write week-1 and week-2 notes from docs/weekly/TEMPLATE.md',1],
+ ['W2','Tag v0-setup when every gate item below is ticked',0.5]
+];
+const GATE=['CI green on main (python, web, infra, docker)','Staging web URL loads and shows API status "up"','/version on staging returns the current commit SHA',
+ 'No client secret exists anywhere (GitHub uses OIDC, API uses managed identity)','Budget alert configured','D-005, D-007, D-009 decided and logged; D-006, D-008, D-010 have an owner and a date',
+ 'Supervisor has seen this page and the decisions log','Tag v0-setup pushed'];
+function checklist(id,items,key,render){const box=document.getElementById(id);const st=store.get(key,{});
+ items.forEach((it,i)=>{const l=document.createElement('label');const c=document.createElement('input');c.type='checkbox';c.checked=!!st[i];
+  l.appendChild(c);l.insertAdjacentHTML('beforeend',render(it));if(c.checked)l.classList.add('done');
+  c.onchange=()=>{st[i]=c.checked;store.set(key,st);l.classList.toggle('done',c.checked);updateProgress()};box.appendChild(l)})}
+checklist('taskList',TASKS,'p0-tasks',t=>`<span class="pill">${t[0]}</span><span class="t">${t[1]}</span><span class="h">${t[2]} h</span>`);
+checklist('gateList',GATE,'p0-gate',t=>`<span class="t">${t}</span>`);
+function updateProgress(){const all=document.querySelectorAll('.tasks input');const d=[...all].filter(c=>c.checked).length;
+ document.getElementById('pbar').style.width=(d/all.length*100)+'%';document.getElementById('ptext').textContent=`${d} of ${all.length} tasks and gate items done`}
+updateProgress();
+
+// ---------- defence questions ----------
+const Q=[
+ ['Engineering','Why did you build deployment and CI in week 1, before any model exists?','A walking skeleton retires integration and deployment risk early, when it is cheap to fix. Every later change is tested and deployed by the same pipeline, so in week 33 the only new thing is the model, not the plumbing. It also enforces the plan rule "every experiment reruns from one command".','Don\'t say "because it is best practice" — say which risk it removed.'],
+ ['Engineering','Why one repository for research code, policy, API and web app?','One commit identifies a consistent state of all four. The policy file is read by both the evaluation and the API, so a monorepo guarantees that the experiments test exactly what the app applies (no copy drifting between repos).',''],
+ ['Engineering','Why FastAPI and not Flask/Django?','Typed request/response models via pydantic (the same library validates the policy file), automatic OpenAPI docs that the front-end types are generated from, and the model runs in the same process. Django is far more than a one-endpoint API needs.',''],
+ ['Engineering','Why React + TypeScript rather than Streamlit/Gradio, which are faster for ML demos?','The app serves two audiences — an author checking a post and a researcher comparing detectors — and has accessibility requirements (colour never the only signal, reason before score). React gives that control, and it is my main stack, so it costs less time, capped at ~110 h (15%). Streamlit would be the fallback if the app budget overran.','Show you considered the cheaper option and capped the cost.'],
+ ['Reproducibility','How can the supervisor reproduce your environment exactly?','Python dependencies are pinned in uv.lock and installed with --frozen; Node in package-lock.json with npm ci; the API runs in a Docker image built in CI; Azure is defined in Bicep. docs/reproduce.md lists one command per thesis table, each tied to a Git tag.',''],
+ ['Reproducibility','What is a Git tag used for in your project, and why not just a commit hash?','Tags name frozen states: v0-setup, labels-v1, splits-v1, policy-v1.0, results-v1. They are human-readable, cited in the thesis, and they prove the order of events — e.g. that policy-v1.0 (thresholds) is older than the first test-set evaluation.','Link tags to the "freeze before you test" rule.'],
+ ['Reproducibility','What does the decisions log contribute scientifically?','It is the audit trail for every methodological choice with its reason and date. It feeds the methodology chapter and lets an examiner check that choices (e.g. thresholds, categories) were made before results were seen, not after.',''],
+ ['Reproducibility','What runs in CI, and what deliberately does not?','Lint, unit tests (later: one test per policy rule + golden scenarios), front-end tests, Bicep validation and a container smoke test. Training and evaluation do not run in CI: they need a GPU and data access. They are reproducible through Hydra configs, seeds and saved results instead.',''],
+ ['Engineering','How do you test the infrastructure code?','CI compiles the Bicep template (syntax and resource types) on every push. The deploy workflow is idempotent: it applies the same template each time and ends with a smoke test of /version, which proves the deployed SHA matches the commit.',''],
+ ['Engineering','What is the difference between your staging and prod environments?','Same template, same workflow, different resource group. Staging deploys automatically from main; prod deploys only from a v* tag after manual approval, and its OIDC credential only trusts jobs running in the prod GitHub environment.',''],
+ ['Azure & privacy','Your plan said "no cloud deployment so images never leave the machine". Why did you change it, and is that not a privacy contradiction?','The reason in the plan was protecting images. The Azure design keeps that property in a weaker but explicit form: images go only to a stateless process in the EU, are held in memory for one request, and are never written to storage or logs. In exchange, supervisor and examiners can use the demo anywhere and deployment risk is removed early. The change is logged as D-007, approved by the supervisor, and the local Docker Compose version remains for anyone who wants zero data transfer.','Admit the trade-off honestly; examiners punish denial more than trade-offs.'],
+ ['Azure & privacy','How do you prove the image is not stored?','By construction and by inspection: the container has no volume and runs as a non-root user with no write target; the only storage account holds weights and the API identity has read-only access; uvicorn access logs are off and the app logs only status and latency; the code reads the upload into memory. I verified these in the Azure portal at gate W2 and there is a test that checks the analyze handler writes nothing to disk (Phase 6).',''],
+ ['Azure & privacy','Is this GDPR-compliant?','The prototype processes personal data only transiently, in the EU (Sweden Central), for the user\'s own purpose, with no storage, no profiling and no third-party sharing. It is a research demo with a visible notice, not a production service, so I do not claim compliance — I claim data minimisation and storage limitation by design (GDPR Art. 5(1)(c),(e), Art. 25).','Never claim "it is GDPR-compliant"; claim the principles you implemented.'],
+ ['Azure & privacy','Why Sweden Central?','EU data residency, it supports Container Apps, and it is one of Microsoft\'s lowest-carbon regions. Static Web Apps is not offered there, so the static site is in West Europe — acceptable because it never receives user data.',''],
+ ['Azure & privacy','Do the Azure logs contain personal data?','The app logs no request bodies and no captions; uvicorn access logging is disabled. Container Apps collects only stdout/stderr, retained 30 days with a daily cap. IP addresses may appear in platform-level ingress metrics; that is noted as a residual risk.',''],
+ ['Cloud & security','Explain OIDC / workload identity federation in two sentences.','GitHub signs a short-lived token saying "this job runs in repo X, environment Y"; Entra ID verifies the signature and, if a federated credential matches that subject, issues a short-lived Azure token. No password or client secret is ever stored, so there is nothing to leak or rotate.',''],
+ ['Cloud & security','What permissions does the deployer have, and why not Owner?','Contributor plus Role Based Access Control Administrator, scoped to one resource group per environment. Contributor creates resources; RBAC Admin is needed only because Bicep assigns AcrPull and Blob Reader to the API identity. Owner on the subscription would violate least privilege.',''],
+ ['Cloud & security','Why a managed identity for the API?','The API needs to pull its image and read model weights. A managed identity gets Azure-issued tokens automatically, so there are no connection strings or keys in configuration; I even disabled shared-key access on the storage account.',''],
+ ['Cloud & security','What could an attacker do with your public API?','Send images and get risk scores — the same as any user. Risks: abuse/cost (mitigated by max 2 replicas and a budget alert), large uploads (size limit), and CORS only allows the static site. There is no data to steal because nothing is stored. Rate limiting is a stated limitation.',''],
+ ['Cost & operations','What does the deployment cost and why is that defensible for a thesis?','About €10–15 per month with both environments, dominated by the container registries; ≈ €0 for compute because the API scales to zero. It fits the student credit for the full thesis, and a budget alert fires at 80%.',''],
+ ['Cost & operations','Why Container Apps rather than App Service, AKS or Azure Functions?','Container Apps runs the same Docker image as local and CI, scales to zero (App Service does not), and is far simpler than AKS — the plan explicitly excludes Kubernetes operations. Functions would need a different packaging and has tight memory/cold-start limits for a model.',''],
+ ['Cost & operations','Scale-to-zero means cold starts. What if the demo is slow during the defence?','Cold start is ~10–30 s (longer once the model is loaded). Before the defence I call /health to warm it, or temporarily set minReplicas to 1 for the day. The fallback is the Docker Compose version on my laptop plus a recorded video.',''],
+ ['Scope','Doesn\'t the Azure work take time away from the science?','About 6 extra hours now and ~10 in Phase 6, inside the app budget. The science rules are unchanged: training and evaluation run offline from configs, and the app remains a thin view of the results. If time runs short, prod is the last thing cut; staging + local stay.',''],
+ ['Scope','Why is there no language model in the decision path?','The thesis argument (Ch. 1) is that models follow written privacy rules poorly and inconsistently. So the decision is made by a deterministic rule engine over calibrated scores; the same input always yields the same action and reason text, which is testable — a precondition for RQ3.','This is a core thesis claim; answer crisply.']
+];
+(function(){const list=document.getElementById('qList');const rates=store.get('p0-rates',{});const cats=['All',...new Set(Q.map(q=>q[0]))];let filter='All';
+ const f=document.getElementById('filters');cats.forEach(c=>{const b=document.createElement('button');b.className='btn';b.textContent=c;b.setAttribute('aria-pressed',c==='All');
+  b.onclick=()=>{filter=c;f.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()};f.appendChild(b)});
+ function card(q,i){const d=document.createElement('details');d.className='q';if(rates[i])d.dataset.rate=rates[i];
+  d.innerHTML=`<summary><span class="n">Q${i+1}</span><span>${q[1]}</span><span class="pill cat">${q[0]}</span></summary>
+   <div class="a"><p>${q[2]}</p>${q[3]?`<p class="trap">⚠ Trap: ${q[3]}</p>`:''}
+   <div class="row rate"><span class="muted">How well did you answer?</span><button class="btn" data-r="ok">✓ Confident</button><button class="btn" data-r="shaky">~ Shaky</button><button class="btn" data-r="">Clear</button></div></div>`;
+  d.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=b.dataset.r;if(r)rates[i]=r;else delete rates[i];store.set('p0-rates',rates);
+   if(r)d.dataset.rate=r;else delete d.dataset.rate;summary()});return d}
+ function render(){list.innerHTML='';Q.forEach((q,i)=>{if(filter==='All'||q[0]===filter)list.appendChild(card(q,i))})}
+ function summary(){const v=Object.values(rates);document.getElementById('rateSummary').textContent=`${v.filter(x=>x==='ok').length} confident · ${v.filter(x=>x==='shaky').length} shaky · ${Q.length-v.length} not yet rated`}
+ document.getElementById('drillBtn').onclick=()=>{const pool=Q.map((q,i)=>i).filter(i=>rates[i]!=='ok');const pick=pool.length?pool:Q.map((q,i)=>i);
+  const i=pick[Math.floor(Math.random()*pick.length)];const D=document.getElementById('drill');D.style.display='block';D.innerHTML='';
+  D.insertAdjacentHTML('beforeend','<p class="muted" style="margin-top:0">Random question (prefers ones not yet rated confident). Answer aloud, then open it.</p>');
+  const c=card(Q[i],i);D.appendChild(c)};
+ render();summary()})();
+</script>
+</body>
+</html>
