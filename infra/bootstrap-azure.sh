@@ -11,6 +11,8 @@ REPO="${1:?usage: bootstrap-azure.sh <owner/repo> [budget-email]}"
 BUDGET_EMAIL="${2:-}"
 LOCATION="swedencentral"
 APP_NAME="gh-ppc-deployer"
+command -v gh >/dev/null || { echo "ERROR: GitHub CLI 'gh' not found. Install it (winget install GitHub.cli), reopen the terminal, run 'gh auth login', then re-run this script (it is idempotent)."; exit 1; }
+gh auth status >/dev/null 2>&1 || { echo "ERROR: run 'gh auth login' first."; exit 1; }
 SUB_ID="$(az account show --query id -o tsv)"
 TENANT_ID="$(az account show --query tenantId -o tsv)"
 
@@ -60,5 +62,11 @@ if [[ -n "$BUDGET_EMAIL" ]]; then
     --notifications "{\"Actual_80\":{\"enabled\":true,\"operator\":\"GreaterThan\",\"threshold\":80,\"contactEmails\":[\"$BUDGET_EMAIL\"]}}" \
     >/dev/null || echo "budget: create it in the portal (Cost Management) if this CLI call is unsupported"
 fi
+
+# Create the Azure resources now (idempotent) so you need not wait for CI. Staging only;
+# prod is created by the deploy workflow on the first v* tag.
+echo "Deploying infra/main.bicep to rg-ppc-staging (a few minutes)..."
+az deployment group create -g rg-ppc-staging -f "$(dirname "$0")/main.bicep" -p env=staging -o none
+az resource list -g rg-ppc-staging --query "[].{name:name,type:type}" -o table
 
 echo "Done. Add a required reviewer to the 'prod' environment in GitHub → Settings → Environments."
