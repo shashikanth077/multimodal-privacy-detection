@@ -127,6 +127,6 @@ class MappingTable:
 
 def write_template(path: str | Path, rows: Iterable[dict[str, str]] = ()) -> None:
     with Path(path).open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=FIELDS)
+        w = csv.DictWriter(f, fieldnames=FIELDS, lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
