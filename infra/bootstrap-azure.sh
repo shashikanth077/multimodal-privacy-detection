@@ -11,6 +11,10 @@ REPO="${1:?usage: bootstrap-azure.sh <owner/repo> [budget-email]}"
 BUDGET_EMAIL="${2:-}"
 LOCATION="swedencentral"
 APP_NAME="gh-ppc-deployer"
+# On Windows, gh may be installed but missing from this shell's PATH (e.g. WSL/Git Bash started before install).
+for GH_DIR in "/c/Program Files/GitHub CLI" "/mnt/c/Program Files/GitHub CLI" "$LOCALAPPDATA/Programs/GitHub CLI"; do
+  [[ -x "$GH_DIR/gh.exe" ]] && export PATH="$PATH:$GH_DIR"
+done
 command -v gh >/dev/null || { echo "ERROR: GitHub CLI 'gh' not found. Install it (winget install GitHub.cli), reopen the terminal, run 'gh auth login', then re-run this script (it is idempotent)."; exit 1; }
 gh auth status >/dev/null 2>&1 || { echo "ERROR: run 'gh auth login' first."; exit 1; }
 SUB_ID="$(az account show --query id -o tsv)"
