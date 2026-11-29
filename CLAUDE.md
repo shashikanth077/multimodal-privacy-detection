@@ -45,6 +45,8 @@ uv run ruff check . && uv run ruff format --check .
 uv run pytest                             # includes the phase-docs consistency test
 uv run python scripts/check_phase_docs.py # README ↔ roadmap ↔ phase pages agree
 uv run uvicorn ppc.api.main:app --reload  # API on :8000
+uv run python -m ppc.data.finevip build <dir> data/manifests/finevip_raw.parquet  # FineViP loader
+uv run python -m ppc.data.prism inspect <dir>     # then fill configs/data/prism.yaml, then `build`
 uv run python -m ppc.data.links <manifest> results/p1/<ds>_links.json   # link audit (own machine)
 uv run python -m ppc.data.split <in> <out> --seed 20261130             # group split + hash
 uv run python -m ppc.labels.agreement a.csv b.csv results/p1/agreement.json

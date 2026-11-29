@@ -1,0 +1,21 @@
+# PRISM release schema for ppc.data.prism. NOT yet verified against the real files:
+# run `uv run python -m ppc.data.prism inspect <prism_dir>` and fill in the nulls.
+# Dotted paths reach into nested records ("user.id", "images.0").
+
+# 'nested' = one record per profile with a list of posts inside it;
+# 'flat'   = one record per post that also carries the profile id and attributes.
+layout: null
+records_glob: "**/*.json*"   # data files holding the records, relative to the PRISM folder
+profiles_glob: null          # only if attributes live in a separate file (nested layout)
+posts_field: null            # nested layout: field of the profile record holding the posts
+image_root: "."              # folder that image paths are relative to
+
+fields:
+  profile_id: null           # synthetic person id → group_id (split by person)
+  post_id: null
+  caption: null              # post text
+  image: null                # image path (relative to image_root) or URL; list → excluded if > 1
+  attributes: null           # dict (or list of name/value pairs) with the 12 sensitive attributes
+
+# Optional: restrict to these attribute names (the 12 PRISM attributes, verbatim).
+attribute_names: []
