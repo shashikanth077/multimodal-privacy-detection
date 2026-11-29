@@ -23,6 +23,8 @@ jobs:
       - run: uv sync --frozen --extra data
       - name: Lint
         run: uv run ruff check . && uv run ruff format --check .
+      - name: Notebooks up to date
+        run: uv run python scripts/build_notebooks.py --check
       - name: Test
         run: uv run pytest --cov=ppc --cov-report=term-missing
 

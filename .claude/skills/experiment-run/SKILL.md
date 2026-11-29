@@ -16,7 +16,9 @@ Argument: a Hydra config name under `configs/` plus overrides (e.g.
 - `split=test` is refused unless tag `policy-v1.0` exists and the run is a final evaluation;
   each final model is evaluated on test **once** — check `results/` for an existing test run.
 - Choose compute: CPU for frozen-feature baselines and policy work; GPU (D-005) for
-  fine-tuning. For a remote GPU, give the user the exact command; do not run it blind.
+  fine-tuning. GPU runs go through a stage in `configs/pipeline.yaml` and the Colab notebook
+  `colab/02_phase2_detectors.ipynb` (D-024, docs/colab.html); give the user the notebook +
+  REF to run, do not run it blind. Results come back via a `colab/results-…` PR.
 
 ## Run
 - `uv run python -m ppc.<module> <config> <overrides>` — the entry point must log to MLflow

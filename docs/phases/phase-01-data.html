@@ -178,7 +178,7 @@ details.q[data-rate="ok"]{border-left:4px solid var(--ok)}details.q[data-rate="s
     <tr><td><code>src/ppc/labels/agreement.py</code></td><td>Cohen's κ per category on shared items; undefined κ reported as null, not 0</td><td><code>uv run python -m ppc.labels.agreement a.csv b.csv results/p1/agreement.json</code></td></tr>
     <tr><td><code>data/label_mapping.csv</code>, <code>docs/annotation-guide.md</code>, <code>configs/data/splits.yaml</code></td><td>Header-only template, draft guide, split config — filled in W5–W8</td><td>—</td></tr>
   </table>
-  <p class="muted" style="margin:8px 0 0">Tests: <code>tests/test_data_manifest_split.py</code>, <code>tests/test_labels.py</code>, <code>tests/test_loaders.py</code> (run in CI with <code>uv sync --extra data</code>).</p></div>
+  <p class="muted" style="margin:8px 0 0">Tests: <code>tests/test_data_manifest_split.py</code>, <code>tests/test_labels.py</code>, <code>tests/test_loaders.py</code>, <code>tests/test_runtime_pipeline.py</code>. All Phase 1 steps are also stages of <code>configs/pipeline.yaml</code>: run them on the laptop with <code>python scripts/run_pipeline.py --phase 1</code> or on Colab with <code>colab/01_phase1_data.ipynb</code> (<a href="../colab.html">Colab guide</a>) (run in CI with <code>uv sync --extra data</code>).</p></div>
 
   <h2 id="tasks">Tasks (tick as you go — saved in this browser)</h2>
   <div class="card tasks" id="taskList"></div>

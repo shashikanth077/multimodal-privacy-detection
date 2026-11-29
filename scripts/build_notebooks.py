@@ -1,0 +1,291 @@
+"""Generate the Colab notebooks in colab/ from one spec, so their setup stays identical.
+
+Notebooks are thin: every real step is a repository command (pipeline stage or module),
+so results do not depend on where they ran. Edit THIS file, then run:
+
+  uv run python scripts/build_notebooks.py          # write colab/*.ipynb
+  uv run python scripts/build_notebooks.py --check  # fail if notebooks are out of date (CI)
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+OUT = REPO / "colab"
+SLUG = "shashikanth077/multimodal-privacy-detection"
+
+
+def md(text: str) -> dict:
+    return {"cell_type": "markdown", "metadata": {}, "source": text.strip("\n").splitlines(True)}
+
+
+def code(text: str) -> dict:
+    return {
+        "cell_type": "code",
+        "execution_count": None,
+        "metadata": {},
+        "outputs": [],
+        "source": text.strip("\n").splitlines(True),
+    }
+
+
+def badge(name: str) -> str:
+    url = f"https://colab.research.google.com/github/{SLUG}/blob/master/colab/{name}"
+    return f"[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)]({url})"
+
+
+def bootstrap(extras: str, need_gpu: bool) -> list[dict]:
+    gpu_check = (
+        "assert torch_ok, 'Runtime → Change runtime type → T4 GPU, then rerun this cell'"
+        if need_gpu
+        else "print('GPU not required for this notebook' if not torch_ok else '')"
+    )
+    return [
+        md(
+            """
+## 1 · Set up the session (run every time a runtime starts)
+Colab VMs are wiped after a disconnect. These cells mount Google Drive (persistent
+storage), clone the repository at `REF`, install the **locked** dependency versions and
+link Drive folders into the repo. Re-running them is safe.
+
+One-time: add `GH_TOKEN` (fine-grained token, *Contents: read & write* on this repo only)
+and, for PRISM, `HF_TOKEN` in the 🔑 **Secrets** panel and enable notebook access.
+"""
+        ),
+        code(
+            f"""
+import subprocess
+torch_ok = subprocess.run(["nvidia-smi"], capture_output=True).returncode == 0
+print(subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True).stdout or "no GPU")
+{gpu_check}
+"""
+        ),
+        code(
+            """
+from google.colab import drive
+drive.mount("/content/drive")
+"""
+        ),
+        code(
+            f"""
+import os, pathlib, subprocess
+from google.colab import userdata
+REPO = "{SLUG}"
+REF = "master"          # branch, tag (e.g. splits-v1) or commit to run
+EXTRAS = "{extras}"     # data (Phase 1) · research (Phase 2+)
+DIR = pathlib.Path("/content/multimodal-privacy-detection")
+
+
+def secret(name):
+    try:
+        return userdata.get(name)
+    except Exception:
+        return ""
+token = secret("GH_TOKEN")
+os.environ["GH_TOKEN"] = token
+os.environ["HF_TOKEN"] = secret("HF_TOKEN")
+os.environ["PPC_STORAGE"] = "/content/drive/MyDrive/ppc"
+
+def git(*args):
+    r = subprocess.run(["git", *args], capture_output=True, text=True)
+    if r.returncode:  # never print the token
+        raise RuntimeError((r.stderr or r.stdout).replace(token, "***") if token else r.stderr)
+    return r.stdout
+
+url = f"https://x-access-token:{{token}}@github.com/{{REPO}}.git" if token else f"https://github.com/{{REPO}}.git"
+if not (DIR / ".git").exists():
+    git("clone", "-q", url, str(DIR))
+    git("-C", str(DIR), "remote", "set-url", "origin", f"https://github.com/{{REPO}}.git")
+git("-C", str(DIR), "fetch", "-q", url, REF)
+git("-C", str(DIR), "checkout", "-q", "FETCH_HEAD")
+os.chdir(DIR)
+print("running", git("log", "-1", "--format=%h %s"))
+"""
+        ),
+        code(
+            """
+!bash colab/setup.sh $EXTRAS
+"""
+        ),
+    ]
+
+
+def push_cells(msg: str) -> list[dict]:
+    return [
+        md(
+            """
+## Save results back to GitHub
+Commits `results/`, `data/manifests/` and `configs/data/prism.yaml` to a **new branch**
+`colab/results-<time>` and pushes it. Open the printed link to create a pull request; CI
+checks it before it reaches `master`. Images and weights are refused by the script.
+Large artefacts (images, features, checkpoints, MLflow) stay on Drive in `MyDrive/ppc/`.
+"""
+        ),
+        code(f'!bash colab/push_results.sh "{msg}"'),
+    ]
+
+
+NOTEBOOKS: dict[str, list[dict]] = {
+    "00_setup_check.ipynb": [
+        md(
+            f"""
+# 00 · Setup check — Privacy Post-Check on Colab
+{badge("00_setup_check.ipynb")}
+
+Run this once on a new Google account or after changing dependencies. It proves the Colab
+environment runs the same code as your laptop and CI: the full test suite must pass.
+Docs: `docs/colab.html` in the repository.
+"""
+        ),
+        *bootstrap("data", need_gpu=False),
+        md("## 2 · What is where"),
+        code(
+            """
+!python -m ppc.runtime info
+!ls -la data/ | grep -- '->'
+!python scripts/run_pipeline.py --list
+"""
+        ),
+    ],
+    "01_phase1_data.ipynb": [
+        md(
+            f"""
+# 01 · Phase 1 — data: FineViP, PRISM, link audit, image cache
+{badge("01_phase1_data.ipynb")}
+
+CPU is enough (choose a GPU runtime only if you continue with Phase 2 afterwards). Every
+step is a stage of `configs/pipeline.yaml`; finished stages are skipped, so after a
+disconnect just run all cells again. Raw files and the image cache live on Drive.
+"""
+        ),
+        *bootstrap("data", need_gpu=False),
+        md(
+            """
+## 2 · FineViP: download, manifest, label inventory, link audit, image cache
+`finevip.images` downloads ~17k images to `MyDrive/ppc/images` — the longest step. It is
+resumable: rerun the cell if the session ends.
+"""
+        ),
+        code(
+            "!python scripts/run_pipeline.py --stages"
+            " finevip.download finevip.build finevip.inventory"
+        ),
+        code("!python scripts/run_pipeline.py --stages finevip.links"),
+        code("!python scripts/run_pipeline.py --stages finevip.images"),
+        md(
+            """
+## 3 · PRISM: download and inspect, then fill the config
+After `prism.inspect`, read the structure below, open `configs/data/prism.yaml` in the
+Colab file browser (left), fill in `layout` and the `fields`, save, then run the build.
+"""
+        ),
+        code("!python scripts/run_pipeline.py --stages prism.download prism.inspect"),
+        code(
+            """
+import json
+print(json.dumps(json.load(open("results/p1/prism_inspect.json")), indent=1)[:6000])
+"""
+        ),
+        code("!python scripts/run_pipeline.py --stages prism.build"),
+        md("## 4 · Summary of generated results"),
+        code(
+            """
+import json, pathlib
+for p in sorted(pathlib.Path("results/p1").glob("*.json")):
+    print("==", p)
+    print(p.read_text()[:800])
+"""
+        ),
+        *push_cells("P1 data loading (Colab)"),
+    ],
+    "02_phase2_detectors.ipynb": [
+        md(
+            f"""
+# 02 · Phase 2 — four detectors on GPU (M1 image, M2 text, M3 late, M4 early)
+{badge("02_phase2_detectors.ipynb")}
+
+**Needs a GPU runtime** (T4 is enough for ViT-B / DeBERTa-base). Stages become active as
+their modules are built in Phase 2; until then they are listed as *planned*.
+Checkpoints and features are written to Drive, so a disconnect loses at most one epoch.
+Colab limits: free sessions end after ~12 h or ~90 min idle — keep the tab active, and
+prefer Kaggle (≈30 GPU h/week) for long multi-seed runs (D-005).
+"""
+        ),
+        *bootstrap("research", need_gpu=True),
+        md("## 2 · Run the Phase 2 stages"),
+        code("!python scripts/run_pipeline.py --phase 2"),
+        md(
+            """
+## 3 · Check reproducibility facts
+Every results JSON must carry config, seed, commit and GPU (`/experiment-run` rules).
+"""
+        ),
+        code("!python -m ppc.runtime info"),
+        *push_cells("P2 detector runs (Colab)"),
+    ],
+    "99_end_to_end.ipynb": [
+        md(
+            f"""
+# 99 · End to end — every stage of the thesis pipeline
+{badge("99_end_to_end.ipynb")}
+
+Runs `configs/pipeline.yaml` from the data download to the thesis tables. Finished stages
+are skipped; stages of later phases show as *planned* until built. The final test-set
+evaluation refuses to run unless tag `policy-v1.0` exists (CLAUDE.md rule 1).
+Use a GPU runtime.
+"""
+        ),
+        *bootstrap("research", need_gpu=True),
+        md("## 2 · Plan, then run"),
+        code("!python scripts/run_pipeline.py --all --dry-run"),
+        code("!python scripts/run_pipeline.py --all"),
+        *push_cells("end-to-end run (Colab)"),
+    ],
+}
+
+
+def notebook(cells: list[dict]) -> dict:
+    return {
+        "cells": cells,
+        "metadata": {
+            "accelerator": "GPU",
+            "colab": {"provenance": [], "gpuType": "T4"},
+            "kernelspec": {"display_name": "Python 3", "name": "python3"},
+            "language_info": {"name": "python"},
+        },
+        "nbformat": 4,
+        "nbformat_minor": 0,
+    }
+
+
+def render() -> dict[str, str]:
+    return {
+        name: json.dumps(notebook(cells), indent=1, ensure_ascii=False) + "\n"
+        for name, cells in NOTEBOOKS.items()
+    }
+
+
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--check", action="store_true")
+    a = ap.parse_args(argv)
+    stale = []
+    for name, text in render().items():
+        path = OUT / name
+        if a.check:
+            if not path.exists() or path.read_text(encoding="utf-8") != text:
+                stale.append(name)
+        else:
+            path.write_text(text, encoding="utf-8")
+            print(f"wrote {path.relative_to(REPO)}")
+    if stale:
+        print(f"out of date: {stale} — run scripts/build_notebooks.py", file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
