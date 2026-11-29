@@ -143,3 +143,14 @@ highlights → Dou et al. text-only → research dashboard → Azure prod (stagi
 - Commits: imperative subject, scoped (`data:`, `models:`, `policy:`, `eval:`, `api:`, `web:`,
   `infra:`, `docs:`). Never commit secrets, `.env`, data or weights.
 - Keep the app thin. Do not add features the thesis does not measure.
+
+## Git branches and pushes
+- Every new branch is named `feature/<short-meaningful-name>` in lowercase kebab-case, e.g.
+  `feature/prism-loader-config`, `feature/phase-1-data-audit`. Never push to `master` directly
+  (except the deploy-triggering merges the user explicitly asks for); bugfixes use `fix/<name>`,
+  docs-only work uses `docs/<name>`.
+- Before the first push of a branch, the commit messages must say what changed and why (imperative
+  subject, scope prefix from above, and a body for non-trivial changes). Vague messages such as
+  "update" or "fix stuff" are not allowed.
+- Push with upstream tracking: `git push -u origin feature/<name>`.
+- Commit and push only when the user asks for it.
