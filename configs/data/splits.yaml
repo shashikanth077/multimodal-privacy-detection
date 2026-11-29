@@ -1,0 +1,7 @@
+# Phase 1 split configuration (frozen with tag splits-v1). Ratios are over groups.
+seed: 20261130
+ratios: [0.70, 0.15, 0.15]
+group_by:
+  prism: person        # all posts of one synthetic person in one split
+  finevip: image       # one image = one group
+  scenarios: scenario  # each written scenario is its own group; used for RQ3 only
