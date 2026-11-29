@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -160,12 +161,27 @@ def inventory(root: str | Path) -> pd.DataFrame:
     return out
 
 
+def source_version(root: str | Path) -> dict:
+    """Which FineViP release was read: upstream commit if cloned with git, else file hashes."""
+    root = Path(root)
+    sha = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True
+    )
+    files = ("annotations.csv", "urls.csv", "splits/all_splits.csv")
+    return {
+        "repository": "https://github.com/aiprivacygroup-member1/FineViP",
+        "commit": sha.stdout.strip() if sha.returncode == 0 else None,
+        "files_sha256": {f: manifest.file_sha256(root / f) for f in files if (root / f).exists()},
+    }
+
+
 def build(root: str | Path, out: str | Path, report_path: str | Path | None = None) -> dict:
     ann, urls, splits = load_tables(root)
     sha = manifest.write(to_manifest(ann, urls, splits), out)
     manifest.record_hash(out)
     rep = {
         "provenance": runtime.provenance(),
+        "source": source_version(root),
         "manifest": str(out),
         "sha256": sha,
         **quality_report(ann, urls, splits),
