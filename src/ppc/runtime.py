@@ -128,6 +128,12 @@ def metadata() -> dict:
     }
 
 
+def provenance() -> dict:
+    """Short provenance block for every generated results file."""
+    m = metadata()
+    return {k: m[k] for k in ("timestamp_utc", "environment", "git_sha", "git_dirty")}
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("cmd", choices=["info", "link"])

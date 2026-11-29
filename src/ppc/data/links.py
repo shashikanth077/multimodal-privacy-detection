@@ -20,6 +20,7 @@ from pathlib import Path
 
 import httpx
 
+from ppc import runtime
 from ppc.data import manifest
 
 USER_AGENT = "ppc-research-link-audit/0.1"
@@ -84,7 +85,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     a = ap.parse_args(argv)
     df = manifest.read(a.manifest_path)
     results = asyncio.run(check(df["image_url"].dropna(), a.concurrency))
-    out = {"manifest": a.manifest_path, **report(results)}
+    out = {"provenance": runtime.provenance(), "manifest": a.manifest_path, **report(results)}
     Path(a.out_json).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out_json).write_text(json.dumps(out, indent=2) + "\n")
     print(json.dumps(out, indent=2))

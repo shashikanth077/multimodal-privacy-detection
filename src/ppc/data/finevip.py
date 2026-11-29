@@ -31,6 +31,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from ppc import runtime
 from ppc.data import manifest
 
 CATEGORIES = [
@@ -163,7 +164,12 @@ def build(root: str | Path, out: str | Path, report_path: str | Path | None = No
     ann, urls, splits = load_tables(root)
     sha = manifest.write(to_manifest(ann, urls, splits), out)
     manifest.record_hash(out)
-    rep = {"manifest": str(out), "sha256": sha, **quality_report(ann, urls, splits)}
+    rep = {
+        "provenance": runtime.provenance(),
+        "manifest": str(out),
+        "sha256": sha,
+        **quality_report(ann, urls, splits),
+    }
     if report_path:
         Path(report_path).parent.mkdir(parents=True, exist_ok=True)
         Path(report_path).write_text(json.dumps(rep, indent=2) + "\n")

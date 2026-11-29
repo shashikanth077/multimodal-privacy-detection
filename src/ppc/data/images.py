@@ -26,6 +26,7 @@ from pathlib import Path
 import httpx
 import pandas as pd
 
+from ppc import runtime
 from ppc.data import manifest
 from ppc.data.links import USER_AGENT
 
@@ -139,7 +140,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     out, rep = apply(df, index)
     sha = manifest.write(out, a.manifest_out)
     manifest.record_hash(a.manifest_out)
-    rep = {"manifest": a.manifest_out, "sha256": sha, **rep}
+    rep = {"provenance": runtime.provenance(), "manifest": a.manifest_out, "sha256": sha, **rep}
     Path(a.report).parent.mkdir(parents=True, exist_ok=True)
     Path(a.report).write_text(json.dumps(rep, indent=2) + "\n")
     print(json.dumps(rep, indent=2))
