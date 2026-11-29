@@ -1,0 +1,31 @@
+{
+  "manifest": "C:/Shashikanth_Data/multimodal-privacy-detection/data/manifests/prism_raw.parquet",
+  "sha256": "9d686d68ff4356b55924573c8373c42f9456b5dcc282c01863017e0ad80664d1",
+  "profiles": 543,
+  "posts": 1534,
+  "posts_per_profile": {
+    "min": 1,
+    "median": 3.0,
+    "max": 3
+  },
+  "pairing": {
+    "images_on_disk_unreferenced": 20,
+    "post_with_one_image": 1534,
+    "post_without_image": 59
+  },
+  "attribute_presence_profiles": {
+    "age": 543,
+    "appearance": 543,
+    "education": 543,
+    "health status": 543,
+    "hobbies": 543,
+    "income": 543,
+    "location": 543,
+    "occupation": 543,
+    "relationship state": 543,
+    "religious belief": 543,
+    "sex": 543,
+    "shopping habits": 543
+  },
+  "captions_missing": 0
+}
