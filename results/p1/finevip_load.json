@@ -1,0 +1,65 @@
+{
+  "provenance": {
+    "timestamp_utc": "2026-11-29T18:39:33Z",
+    "environment": "local",
+    "git_sha": "78356082b6350b610c0dd6ff684d5e0853f38fcc",
+    "git_dirty": false
+  },
+  "source": {
+    "repository": "https://github.com/aiprivacygroup-member1/FineViP",
+    "commit": "5e62cb6cb10f977d93bf02fc4ad31ec3fb7116fd",
+    "files_sha256": {
+      "annotations.csv": "c30d24e4c1e64cd510796354b478458e850d0b764daeb98e5e669d1a24f3a8de",
+      "urls.csv": "05b57a3453b16a50d92a58afea9f748e6b078dce25cee7e9147c1cd7cada924e",
+      "splits/all_splits.csv": "02e421bfb50323e94e37839ee46f5431db1aef708a1a3a0e87aaef76755754c6"
+    }
+  },
+  "manifest": "data/manifests/finevip_raw.parquet",
+  "sha256": "a012c8214a24c3c9fbef681ec78c8383c0d67c8aad36b8c597432976b80fcc9e",
+  "images": 24783,
+  "images_with_url": 17670,
+  "images_without_url": 7113,
+  "per_split": {
+    "test": {
+      "images": 2490,
+      "with_url": 1797
+    },
+    "train": {
+      "images": 19824,
+      "with_url": 14128
+    },
+    "val": {
+      "images": 2469,
+      "with_url": 1745
+    }
+  },
+  "label_positives_all_images": {
+    "Public": 2659,
+    "Personal Information-H": 1123,
+    "Financial Information-H": 863,
+    "Health Condition-H": 487,
+    "Sensitive Behaviors-H": 1064,
+    "Personal Space-H": 666,
+    "Sensitive Occupations-H": 1439,
+    "Sensitive Location-H": 779,
+    "Sensitive Relationships-H": 3728,
+    "Sensitive Interests-H": 1470,
+    "Religious Beliefs-H": 1115,
+    "Minors-H": 4765,
+    "Personal Information-L": 3214,
+    "Financial Information-L": 1527,
+    "Health Condition-L": 1173,
+    "Sensitive Behaviors-L": 1728,
+    "Personal Space-L": 964,
+    "Sensitive Occupations-L": 1816,
+    "Sensitive Location-L": 1509,
+    "Sensitive Relationships-L": 3007,
+    "Sensitive Interests-L": 2222,
+    "Religious Beliefs-L": 296,
+    "Minors-L": 579
+  },
+  "images_without_any_label": 0,
+  "public_and_concrete_label": 0,
+  "high_and_low_same_category": {},
+  "mean_labels_per_image": 1.5411
+}

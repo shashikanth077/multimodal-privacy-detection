@@ -60,6 +60,11 @@ def test_finevip_build(fv, tmp_path) -> None:
     assert a["group_id"] == "a.jpg" and a["split"] == "train"
     assert df.set_index("item_id").loc["finevip:c.jpg", "image_url"] is pd.NA
     assert rep["images_without_url"] == 2
+    assert set(rep["source"]["files_sha256"]) == {
+        "annotations.csv",
+        "urls.csv",
+        "splits/all_splits.csv",
+    }
     assert rep["per_split"]["test"] == {"images": 1, "with_url": 0}
     assert rep["public_and_concrete_label"] == 1
     assert rep["high_and_low_same_category"] == {"Minors": 1}

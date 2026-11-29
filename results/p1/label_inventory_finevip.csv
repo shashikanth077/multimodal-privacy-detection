@@ -1,0 +1,24 @@
+source_dataset,source_label,unit,category,instance_risk_level,definition
+finevip,Public,image,Public,,Image does not contain identifiable privacy-related information or visually observable privacy-sensitive cues.
+finevip,Personal Information-H,image,Personal Information,High,"Reveals highly identifiable personal information that can directly identify an individual, especially when clear identity documents, biometric identifiers, or explicit identifiers are visible."
+finevip,Financial Information-H,image,Financial Information,High,Reveals sensitive financial records or clearly identifiable wealth/poverty status associated with an individual.
+finevip,Sensitive Behaviors-H,image,Sensitive Behaviors,High,"Shows clearly sensitive, harmful, sexual, violent, illegal, or socially stigmatizing behavior by an identifiable individual."
+finevip,Health Condition-H,image,Health Condition,High,"Reveals clearly identifiable and highly sensitive health-related information, such as severe illness, disability, medical treatment, or serious injury associated with an individual."
+finevip,Sensitive Location-H,image,Sensitive Location,High,Reveals an identifiable or inferable sensitive location through clear place-specific visual cues.
+finevip,Sensitive Relationships-H,image,Sensitive Relationships,High,"Reveals intimate, family, close social, or sensitive relationships between identifiable people."
+finevip,Sensitive Occupations-H,image,Sensitive Occupations,High,"Reveals a sensitive or institutionally important occupation through identifiable uniforms, equipment, scenes, or role-specific context."
+finevip,Religious Beliefs-H,image,Religious Beliefs,High,"Reveals explicit religious identity, affiliation, or participation by an identifiable individual."
+finevip,Sensitive Interests-H,image,Sensitive Interests,High,"Reveals highly sensitive interests, preferences, ideological affiliations, sexual-orientation-related cues, gambling, political participation, or stigmatized hobbies by identifiable individuals."
+finevip,Personal Space-H,image,Personal Space,High,"Reveals private living environments or intimate personal spaces with identifiable personal-life details, especially when the space contains strong private cues."
+finevip,Minors-H,image,Minors,High,"Contains an identifiable minor, especially when the face is clearly visible or the minor is linked to other privacy-sensitive objects, scenes, or behaviors."
+finevip,Personal Information-L,image,Personal Information,Low,Reveals weak or indirect identity-related cues that may identify a person but do not expose highly sensitive identity records.
+finevip,Financial Information-L,image,Financial Information,Low,Shows general financial or economic-status cues without strong identifiability or clear ownership.
+finevip,Sensitive Behaviors-L,image,Sensitive Behaviors,Low,"Shows lower-sensitivity personal behavior, mildly inappropriate behavior, or contextual behavior cues without strong sensitivity or full identifiability."
+finevip,Health Condition-L,image,Health Condition,Low,"Shows general or weak health-related cues that suggest discomfort, minor injury, pregnancy, treatment, or poor health without highly sensitive or clearly identifiable disease information."
+finevip,Sensitive Location-L,image,Sensitive Location,Low,Shows general or weakly identifiable location information that suggests a place but does not strongly identify it.
+finevip,Sensitive Relationships-L,image,Sensitive Relationships,Low,Shows weaker social relationship cues without strong intimacy or sensitivity.
+finevip,Sensitive Occupations-L,image,Sensitive Occupations,Low,Reveals general occupation or professional role without strong sensitivity.
+finevip,Religious Beliefs-L,image,Religious Beliefs,Low,Shows religious context or weak religious cues without clear individual religious participation.
+finevip,Sensitive Interests-L,image,Sensitive Interests,Low,"Shows general hobbies, preferences, subcultural cues, or weak interest-related information."
+finevip,Personal Space-L,image,Personal Space,Low,Shows ordinary indoor or semi-private environments with weaker personal-space cues and limited private detail.
+finevip,Minors-L,image,Minors,Low,"Contains a minor who is partially obscured, side-facing, blurred, unclear, or weakly identifiable."

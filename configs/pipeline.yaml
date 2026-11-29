@@ -1,0 +1,107 @@
+# End-to-end pipeline, identical on laptop, Colab and Kaggle (scripts/run_pipeline.py).
+# A stage is skipped when all its outputs exist (resume after a disconnect; --force reruns).
+# A stage whose `module` does not exist yet is reported as planned for its phase.
+# Paths are repo-relative; data/raw, data/images, data/features, checkpoints and mlruns are
+# symlinks into persistent storage (`python -m ppc.runtime link`).
+
+stages:
+  # ---------------------------------------------------------------- Phase 1 · data
+  - name: finevip.download
+    phase: 1
+    run: >-
+      git clone --depth 1 https://github.com/aiprivacygroup-member1/FineViP data/raw/FineViP
+    outputs: [data/raw/FineViP/annotations.csv]
+
+  - name: finevip.build
+    phase: 1
+    module: ppc.data.finevip
+    run: >-
+      python -m ppc.data.finevip build data/raw/FineViP data/manifests/finevip_raw.parquet
+      --report results/p1/finevip_load.json
+    outputs: [data/manifests/finevip_raw.parquet, results/p1/finevip_load.json]
+
+  - name: finevip.inventory
+    phase: 1
+    module: ppc.data.finevip
+    run: >-
+      python -m ppc.data.finevip inventory data/raw/FineViP
+      results/p1/label_inventory_finevip.csv
+    outputs: [results/p1/label_inventory_finevip.csv]
+
+  - name: finevip.links
+    phase: 1
+    module: ppc.data.links
+    run: >-
+      python -m ppc.data.links data/manifests/finevip_raw.parquet
+      results/p1/finevip_links.json --concurrency 16
+    outputs: [results/p1/finevip_links.json]
+
+  - name: finevip.images
+    phase: 1
+    module: ppc.data.images
+    run: >-
+      python -m ppc.data.images fetch data/manifests/finevip_raw.parquet
+      data/manifests/finevip_fetched.parquet --report results/p1/finevip_images.json
+    outputs: [data/manifests/finevip_fetched.parquet, results/p1/finevip_images.json]
+
+  - name: prism.download
+    phase: 1
+    run: >-
+      python -c "from huggingface_hub import snapshot_download as s;
+      s('xaddh/multimodal-privacy', repo_type='dataset', local_dir='data/raw/PRISM')"
+    outputs: [data/raw/PRISM]
+
+  - name: prism.inspect
+    phase: 1
+    module: ppc.data.prism
+    run: python -m ppc.data.prism inspect data/raw/PRISM > results/p1/prism_inspect.json
+    outputs: [results/p1/prism_inspect.json]
+
+  - name: prism.build      # needs configs/data/prism.yaml filled from prism.inspect
+    phase: 1
+    module: ppc.data.prism
+    run: >-
+      python -m ppc.data.prism build data/raw/PRISM data/manifests/prism_raw.parquet
+      --report results/p1/prism_load.json
+    outputs: [data/manifests/prism_raw.parquet, results/p1/prism_load.json]
+
+  # ---------------------------------------------------------------- Phase 2 · detectors (GPU)
+  - name: features.extract
+    phase: 2
+    gpu: true
+    module: ppc.features.extract
+    run: python -m ppc.features.extract
+    outputs: [data/features/DONE]
+
+  - name: models.train
+    phase: 2
+    gpu: true
+    module: ppc.models.train
+    run: python -m ppc.models.train -m model=m1_image,m2_text,m3_late,m4_early seed=0,1,2
+    outputs: [results/p2/train/DONE]
+
+  - name: models.calibrate
+    phase: 2
+    module: ppc.models.calibrate
+    run: python -m ppc.models.calibrate split=val
+    outputs: [results/p2/calibration/DONE]
+
+  # ---------------------------------------------------------------- Phase 4–5 · policy, evaluation
+  - name: policy.sweep
+    phase: 4
+    module: ppc.evaluation.sweep
+    run: python -m ppc.evaluation.sweep split=val
+    outputs: [results/p4/sweep.json]
+
+  - name: evaluation.test      # refuses to run without tag policy-v1.0 (CLAUDE.md rule 1)
+    phase: 5
+    gpu: true
+    module: ppc.evaluation.run
+    run: python -m ppc.evaluation.run split=test
+    outputs: [results/p5/test/DONE]
+
+  - name: tables.build
+    phase: 5
+    module: ppc.evaluation.tables
+    run: python -m ppc.evaluation.tables
+    outputs: [results/p5/tables/DONE]

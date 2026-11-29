@@ -34,6 +34,7 @@ from typing import Any
 import pandas as pd
 import yaml
 
+from ppc import runtime
 from ppc.data import manifest
 
 DATA_SUFFIXES = {".json", ".jsonl", ".parquet", ".csv"}
@@ -279,6 +280,7 @@ def build(root: str | Path, config: str | Path, out: str | Path, profiles_out: s
     attr_counts = Counter(a for v in profiles.values() for a in v)
     posts_per_profile = df.groupby("group_id").size()
     return {
+        "provenance": runtime.provenance(),
         "manifest": str(out),
         "sha256": sha,
         "profiles": len(profiles),

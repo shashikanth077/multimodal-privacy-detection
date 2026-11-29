@@ -50,6 +50,9 @@ uv run python -m ppc.data.prism inspect <dir>     # then fill configs/data/prism
 uv run python -m ppc.data.links <manifest> results/p1/<ds>_links.json   # link audit (own machine)
 uv run python -m ppc.data.split <in> <out> --seed 20261130             # group split + hash
 uv run python -m ppc.labels.agreement a.csv b.csv results/p1/agreement.json
+python scripts/run_pipeline.py --list | --phase N | --stages a b | --all [--dry-run]  # end-to-end pipeline
+uv run python -m ppc.runtime info|link    # run metadata · link persistent storage (Drive on Colab)
+uv run python scripts/build_notebooks.py  # regenerate colab/*.ipynb (CI checks with --check)
 cd web && npm ci && npm test && npm run typecheck && npm run build
 cd web && npm run dev                     # web on :5173
 docker compose -f docker/compose.yaml up --build   # offline demo: web :8080, API :8000
@@ -70,8 +73,19 @@ policy/    rules.yaml, schema, golden scenarios      results/   metrics JSON + f
 src/ppc/   data labels features models policy evaluation explain api
 web/       React 18 + TS + Vite + Tailwind + TanStack Query (no Redux)
 tests/     pytest   docker/  Dockerfiles + compose   infra/  Bicep + bootstrap
-scripts/   checks and table/figure builders          docs/   phases/ decisions.md reproduce.md weekly/
+scripts/   checks, pipeline runner, notebook builder docs/   phases/ colab.html decisions.md reproduce.md weekly/
+colab/     generated Colab notebooks + setup.sh + push_results.sh (GPU runs, D-024)
 ```
+
+## GPU work (Colab / Kaggle) — see docs/colab.html
+
+- No GPU locally. GPU stages run on Colab/Kaggle via `colab/` notebooks, which only call
+  pipeline stages. Never put logic in a notebook; edit `scripts/build_notebooks.py`, not the .ipynb.
+- Every new stage goes into `configs/pipeline.yaml` (name, phase, gpu, module, run, outputs)
+  **and** the STAGES list of `docs/colab.html` (a test checks they match).
+- Large artefacts (raw data, image cache, features, checkpoints, mlruns) live in the storage
+  root (Drive on Colab) via `ppc.runtime link`; never commit them.
+- Results come back only through `colab/push_results.sh` → `colab/results-…` branch → PR.
 
 ## Phases (42 weeks, ~18 h/week)
 

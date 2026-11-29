@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Colab GPU Guide</title>
+<style>
+:root{
+  --bg:#f7f7f5;--surface:#ffffff;--surface-2:#f0efeb;--text:#1d1d1b;--muted:#64625c;--line:#dcdad3;
+  --accent:#2f6fde;--accent-soft:#e3ecfb;--ok:#1f8a5b;--ok-soft:#e0f3ea;--warn:#b26a00;--warn-soft:#fbf0dc;
+  --bad:#c23b3b;--bad-soft:#f9e3e3;--azure:#0a74c9;--azure-soft:#dcedfa;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#151514;--surface:#1e1e1c;--surface-2:#262624;--text:#ecebe7;--muted:#a19f98;--line:#3a3935;
+  --accent:#6ea0ff;--accent-soft:#1e2b44;--ok:#4fc28d;--ok-soft:#173327;--warn:#e0a54a;--warn-soft:#3a2c14;
+  --bad:#ef7676;--bad-soft:#3d1d1d;--azure:#55a8ec;--azure-soft:#15293a;}}
+:root[data-theme="dark"]{
+  --bg:#151514;--surface:#1e1e1c;--surface-2:#262624;--text:#ecebe7;--muted:#a19f98;--line:#3a3935;
+  --accent:#6ea0ff;--accent-soft:#1e2b44;--ok:#4fc28d;--ok-soft:#173327;--warn:#e0a54a;--warn-soft:#3a2c14;
+  --bad:#ef7676;--bad-soft:#3d1d1d;--azure:#55a8ec;--azure-soft:#15293a;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 16px 80px}
+h1{font-size:30px;margin:4px 0;letter-spacing:-.01em}
+h2{font-size:21px;margin:46px 0 10px;scroll-margin-top:60px}
+h3{font-size:16px;margin:16px 0 6px}
+p{margin:6px 0 10px}
+a{color:var(--accent)}
+.muted{color:var(--muted)}
+.lede{font-size:16px;color:var(--muted);max-width:780px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.g4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.pill{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.pill.az{background:var(--azure-soft);color:var(--azure);border-color:transparent}
+.pill.gate{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.pill.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.stat b{display:block;font-size:24px}.stat span{color:var(--muted);font-size:13px}
+.note{border-left:3px solid var(--warn);background:var(--warn-soft);padding:10px 14px;border-radius:6px;margin:12px 0}
+.tip{border-left:3px solid var(--ok);background:var(--ok-soft);padding:10px 14px;border-radius:6px;margin:12px 0}
+nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 16px;display:flex;gap:14px;overflow-x:auto;white-space:nowrap;font-size:13px}
+nav.toc a{color:var(--muted);text-decoration:none}nav.toc a:hover{color:var(--accent)}
+.progress{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin:10px 0 2px}
+.progress>div{height:100%;background:var(--ok);width:0;transition:width .3s}
+.svgwrap{overflow-x:auto}
+svg text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--text)}
+.node{cursor:pointer}
+.node rect{fill:var(--surface);stroke:var(--line);stroke-width:1.2;transition:.15s}
+.node:hover rect,.node.on rect{stroke:var(--accent);stroke-width:2;fill:var(--accent-soft)}
+.node.az rect{stroke:var(--azure)}.node.gh rect{stroke:var(--muted)}
+.node.hot rect{stroke:var(--ok);stroke-width:2.5;fill:var(--ok-soft)}
+.edge{stroke:var(--muted);stroke-width:1.3;fill:none}
+.edge.hot{stroke:var(--ok);stroke-width:2.5}
+.lbl{font-size:12px;fill:var(--muted)}
+.zone{fill:none;stroke:var(--line);stroke-dasharray:4 4}
+.zone.az{fill:var(--azure-soft);fill-opacity:.35;stroke:var(--azure)}
+.panel{background:var(--surface-2);border-radius:10px;padding:12px 14px;margin-top:12px;min-height:70px}
+.panel h3{margin-top:0}
+.btn{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;font-size:14px}
+.btn:hover{border-color:var(--accent)}.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+code{font-family:var(--mono);font-size:13px;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+pre{font-family:var(--mono);font-size:12.5px;background:var(--surface-2);padding:12px;border-radius:8px;overflow-x:auto;margin:8px 0}
+.tasks label{display:flex;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line);cursor:pointer;align-items:flex-start}
+.tasks input{margin-top:4px;accent-color:var(--ok)}
+.tasks label.done span.t{text-decoration:line-through;color:var(--muted)}
+.tasks .h{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap}
+details.q{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:0}
+details.q summary{cursor:pointer;padding:12px 14px;list-style:none;display:flex;gap:10px;align-items:flex-start}
+details.q summary::-webkit-details-marker{display:none}
+details.q summary .n{color:var(--muted);font-variant-numeric:tabular-nums;min-width:28px}
+details.q summary .cat{margin-left:auto;flex-shrink:0}
+details.q .a{padding:0 14px 14px 52px}
+details.q .a .trap{color:var(--bad);font-size:13.5px}
+details.q[data-rate="ok"]{border-left:4px solid var(--ok)}details.q[data-rate="shaky"]{border-left:4px solid var(--warn)}
+.rate{margin-top:8px}
+#drill{display:none}
+.toggle{position:fixed;bottom:14px;right:14px;z-index:9;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px}
+@media (max-width:600px){h1{font-size:24px}details.q .a{padding-left:14px}}
+.outcome a,.outcome code{overflow-wrap:anywhere}
+.scrollx{overflow-x:auto}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:99px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
+.chip:hover,.chip.on{border-color:var(--accent);background:var(--accent-soft)}
+.chip.planned{color:var(--muted);border-style:dashed}
+.chip .g{font-size:11px;color:var(--azure);margin-left:6px;font-weight:600}
+.scrollx{overflow-x:auto}
+</style>
+</head>
+<body data-guide="colab">
+<nav class="toc">
+  <a href="phases/index.html">← Roadmap</a><a href="#why">Why</a><a href="#where">Where things live</a><a href="#session">Session</a>
+  <a href="#pipeline">Pipeline</a><a href="#notebooks">Notebooks</a><a href="#setup">One-time setup</a><a href="#limits">Limits</a>
+  <a href="#repro">Reproducibility</a><a href="#defence">Defence Q&A</a>
+</nav>
+<button class="toggle" id="themeBtn">◐ Theme</button>
+<main>
+  <span class="pill">Compute guide</span> <span class="pill az">Google Colab · Kaggle</span> <span class="pill">GPU for Phases 2 &amp; 5</span> <span class="pill">D-005 · D-024 · D-025</span>
+  <h1>Running the project on Google Colab</h1>
+  <p class="lede">Your laptop has no GPU, so fine-tuning (Phase 2) and the final evaluation (Phase 5) run on a Colab or Kaggle GPU.
+    The rule that keeps this scientifically clean: <b>notebooks are thin</b>. Every real step is a repository command — a stage of
+    <code>configs/pipeline.yaml</code> — so the same code runs on the laptop, in CI and on the GPU, and a result never depends on
+    where it was produced.</p>
+  <div class="progress" aria-label="Setup progress"><div id="pbar"></div></div>
+  <div class="muted" id="ptext" style="font-size:13px">0 of 0 setup steps done</div>
+
+  <h2 id="why">Why this design</h2>
+  <div class="grid g4">
+    <div class="card stat"><b>1 code path</b><span>laptop, CI, Colab and Kaggle run the same modules and the same pipeline stages</span></div>
+    <div class="card stat"><b>Locked deps</b><span>our packages pinned from <code>uv.lock</code>; Colab's own PyTorch/CUDA kept and recorded per run</span></div>
+    <div class="card stat"><b>Resumable</b><span>finished stages are skipped; image cache and checkpoints live on Drive</span></div>
+    <div class="card stat"><b>Results via PR</b><span>a session pushes a <code>colab/results-…</code> branch; CI checks it before <code>master</code></span></div>
+  </div>
+
+  <h2 id="where">Diagram 1 · Where things live</h2>
+  <p class="muted">Click a box. The Colab VM is disposable; Google Drive is the persistent disk; GitHub is the record of truth.</p>
+  <div class="card svgwrap">
+    <svg id="whereSvg" viewBox="0 0 980 400" width="100%" role="img" aria-label="Storage locations"></svg>
+    <div class="panel" id="wherePanel"><span class="muted">Select a box.</span></div>
+  </div>
+
+  <h2 id="session">Diagram 2 · One Colab session, step by step</h2>
+  <div class="card svgwrap">
+    <svg id="sessSvg" viewBox="0 0 980 170" width="100%" role="img" aria-label="Session lifecycle"></svg>
+    <div class="row" style="margin-top:10px"><button class="btn" id="sPrev">← Back</button><button class="btn primary" id="sNext">Next step →</button><span class="muted" id="sStep"></span></div>
+    <div class="panel" id="sessPanel"></div>
+  </div>
+
+  <h2 id="pipeline">Diagram 3 · The end-to-end pipeline</h2>
+  <p class="muted">All stages of <code>configs/pipeline.yaml</code>. Solid = built; dashed = planned for a later phase (shown as <i>planned</i> by the runner);
+    <span style="color:var(--azure);font-weight:600">GPU</span> = needs a GPU runtime. Click a stage.</p>
+  <div class="card">
+    <div id="stageChips"></div>
+    <div class="panel" id="stagePanel"><span class="muted">Select a stage.</span></div>
+<pre>python scripts/run_pipeline.py --list            # status of every stage
+python scripts/run_pipeline.py --phase 1         # one phase, in order (skips finished stages)
+python scripts/run_pipeline.py --stages finevip.links
+python scripts/run_pipeline.py --all --dry-run   # what would run</pre>
+  </div>
+
+  <h2 id="notebooks">Notebooks (<code>colab/</code>)</h2>
+  <div class="card scrollx"><table>
+    <tr><th>Notebook</th><th>Runtime</th><th>What it does</th></tr>
+    <tr><td><a href="https://colab.research.google.com/github/shashikanth077/multimodal-privacy-detection/blob/master/colab/00_setup_check.ipynb">00_setup_check</a></td><td>CPU</td><td>Mount Drive, clone at <code>REF</code>, install locked deps, link storage, run the full test suite, print run metadata and pipeline status</td></tr>
+    <tr><td><a href="https://colab.research.google.com/github/shashikanth077/multimodal-privacy-detection/blob/master/colab/01_phase1_data.ipynb">01_phase1_data</a></td><td>CPU</td><td>FineViP download → manifest → inventory → link audit → image cache on Drive; PRISM download → inspect → (fill config) → build; push results</td></tr>
+    <tr><td><a href="https://colab.research.google.com/github/shashikanth077/multimodal-privacy-detection/blob/master/colab/02_phase2_detectors.ipynb">02_phase2_detectors</a></td><td><b>T4 GPU</b></td><td>Feature extraction, training M1–M4 × 3 seeds, calibration — stages activate as Phase 2 builds them</td></tr>
+    <tr><td><a href="https://colab.research.google.com/github/shashikanth077/multimodal-privacy-detection/blob/master/colab/99_end_to_end.ipynb">99_end_to_end</a></td><td><b>T4 GPU</b></td><td>Every stage from download to thesis tables; test evaluation refuses to run before tag <code>policy-v1.0</code></td></tr>
+  </table>
+  <p class="muted" style="margin:8px 0 0">Notebooks are generated by <code>scripts/build_notebooks.py</code> (edit there, not in Colab); CI fails if they are out of date.
+    Opening a private repository in Colab asks you to authorise GitHub once.</p></div>
+
+  <h2 id="setup">One-time setup (tick as you go — saved in this browser)</h2>
+  <div class="card tasks" id="taskList"></div>
+  <div class="note"><b>Tokens:</b> use a <b>fine-grained</b> GitHub token limited to this one repository with <i>Contents: read and write</i> and an expiry date.
+    It lives only in Colab's 🔑 Secrets panel, is never printed (the notebook masks it in errors) and is not stored in the clone's <code>.git/config</code>.
+    <code>push_results.sh</code> pushes only to a new <code>colab/results-…</code> branch, so nothing reaches <code>master</code> without a pull request.</div>
+
+  <h2 id="limits">Limits and troubleshooting</h2>
+  <div class="card scrollx"><table>
+    <tr><th>Situation</th><th>What happens</th><th>What to do</th></tr>
+    <tr><td>Session ends (≈12 h max, ≈90 min idle on free tier)</td><td>VM and <code>/content</code> wiped; Drive kept</td><td>Rerun the notebook from the top: setup is idempotent, finished stages are skipped, the image index resumes</td></tr>
+    <tr><td>"GPU not available" / usage limit</td><td>Free GPU quota is dynamic</td><td>Use Kaggle (≈30 GPU h/week, D-005); same commands, storage under <code>/kaggle/working/ppc</code></td></tr>
+    <tr><td>Image fetching slow on Drive</td><td>Many small files are slow to write to Drive</td><td>Expected for ~17k images (one-off). Later phases read features, not images</td></tr>
+    <tr><td><code>git clone</code> fails</td><td>Missing or expired <code>GH_TOKEN</code></td><td>Renew the token; check notebook access to the secret is enabled</td></tr>
+    <tr><td>PRISM download 401/403</td><td>Gated dataset or missing <code>HF_TOKEN</code></td><td>Accept the dataset terms on Hugging Face; add <code>HF_TOKEN</code> (read)</td></tr>
+    <tr><td><code>prism.build</code> stops: "fill in fields"</td><td>Schema not yet configured</td><td>Read <code>results/p1/prism_inspect.json</code>, edit <code>configs/data/prism.yaml</code>, rerun</td></tr>
+    <tr><td>Tests fail in <code>setup.sh</code></td><td>Environment differs from CI</td><td>Stop: do not run experiments on a failing environment. Check <code>ppc.runtime info</code></td></tr>
+    <tr><td><code>symlink</code> error "non-empty folder"</td><td>A real folder exists where a link should go</td><td>Move its files to Drive <code>MyDrive/ppc/…</code>; the linker never deletes files</td></tr>
+  </table></div>
+
+  <h2 id="repro">Reproducibility on rented GPUs</h2>
+  <div class="card">
+    <ul>
+      <li><b>Same commit:</b> the notebook checks out an exact <code>REF</code> (branch, tag or SHA); <code>ppc.runtime info</code> records SHA and whether the tree was dirty.</li>
+      <li><b>Same packages:</b> our dependencies are installed from <code>uv.lock</code> (<code>uv export --frozen</code>); PyTorch/CUDA come from the runtime and their versions and GPU model are recorded (D-025).</li>
+      <li><b>Same code path:</b> tests run inside the session before anything else; a failing suite means no experiments.</li>
+      <li><b>GPU nondeterminism:</b> fixed seeds and deterministic cuDNN settings where available; remaining run-to-run variance is captured by ≥ 3 seeds and bootstrap intervals, and the GPU type is reported.</li>
+      <li><b>Provenance:</b> each pipeline run writes <code>MyDrive/ppc/runs/&lt;time&gt;-&lt;sha&gt;/pipeline.json</code>; results come back through a PR whose commit message names environment, GPU and source SHA.</li>
+    </ul>
+  </div>
+
+  <h2 id="defence">Defence question bank — compute &amp; reproducibility</h2>
+  <div class="row" id="filters"></div>
+  <div class="row" style="margin:10px 0"><button class="btn primary" id="drillBtn">🎲 Drill: random question</button><span class="muted" id="rateSummary"></span></div>
+  <div class="card" id="drill"></div>
+  <div id="qList"></div>
+</main>
+<script>
+// ---------- helpers ----------
+const NS='http://www.w3.org/2000/svg';
+function el(tag,a,p){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function txt(p,x,y,s,cls,anchor){const t=el('text',{x,y,class:cls||'','text-anchor':anchor||'start'},p);t.textContent=s;return t}
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+(function(){const b=document.getElementById('themeBtn');const t=store.get('theme',null);if(t)document.documentElement.dataset.theme=t;
+ b.onclick=()=>{const cur=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');const n=cur==='dark'?'light':'dark';document.documentElement.dataset.theme=n;store.set('theme',n)}})();
+function arrowDef(svg){const d=el('defs',{},svg);const m=el('marker',{id:svg.id+'-ar',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},d);el('path',{d:'M0,0 L10,5 L0,10 z',fill:'var(--muted)'},m);return `url(#${svg.id}-ar)`}
+function box(svg,{x,y,w,h,t,s,cls},onClick){const g=el('g',{class:'node '+(cls||''),tabindex:0,role:'button','aria-label':t},svg);
+ el('rect',{x,y,width:w,height:h,rx:9},g);txt(g,x+w/2,y+(s?h/2-3:h/2+5),t,'','middle').setAttribute('style','font-size:13.5px;font-weight:600');
+ if(s)txt(g,x+w/2,y+h/2+14,s,'lbl','middle');
+ if(onClick){g.addEventListener('click',()=>onClick(g));g.addEventListener('keydown',e=>{if(e.key==='Enter')onClick(g)})}return g}
+function select(svg,g){svg.querySelectorAll('.node').forEach(n=>n.classList.remove('on'));g.classList.add('on')}
+
+// ---------- where things live ----------
+(function(){const s=document.getElementById('whereSvg');const P=document.getElementById('wherePanel');const ar=arrowDef(s);
+ el('rect',{x:10,y:10,width:290,height:380,rx:12,class:'zone'},s);txt(s,24,32,'GITHUB · record of truth','lbl');
+ el('rect',{x:345,y:10,width:290,height:380,rx:12,class:'zone'},s);txt(s,359,32,'COLAB VM · disposable, has the GPU','lbl');
+ el('rect',{x:680,y:10,width:290,height:380,rx:12,class:'zone az'},s);txt(s,694,32,'GOOGLE DRIVE · MyDrive/ppc (persistent)','lbl').setAttribute('style','fill:var(--azure)');
+ const N={
+  code:{x:30,y:50,w:250,h:50,t:'Code + configs',s:'src/ppc · configs · pipeline.yaml',d:'Everything that decides a result. Cloned into the VM at an exact REF each session.'},
+  man:{x:30,y:120,w:250,h:50,t:'Manifests + small results',s:'data/manifests · results/*.json',d:'Text and Parquet only: the inputs and outputs that the thesis cites. Come back from Colab through <code>colab/push_results.sh</code> → branch → PR → CI.'},
+  pr:{x:30,y:190,w:250,h:50,t:'colab/results-… branch',s:'pull request → CI → master',d:'A session never pushes to master. The PR shows exactly which files a GPU run changed, and CI (tests, notebook check) must pass.'},
+  az:{x:30,y:300,w:250,h:56,t:'Azure Blob models/ (P6)',s:'final weights for the demo',d:'Only the chosen, frozen weights go to Azure in Phase 6. Training checkpoints stay on Drive.',cls:'az'},
+  clone:{x:365,y:50,w:250,h:50,t:'/content/<repo> @ REF',s:'fresh clone every session',d:'Detached checkout of the requested branch, tag or commit. The token used to clone is not stored in <code>.git/config</code>.'},
+  setup:{x:365,y:120,w:250,h:50,t:'colab/setup.sh',s:'locked deps · links · tests',d:'Installs our packages from <code>uv.lock</code> on top of Colab\'s PyTorch/CUDA, links Drive folders into the repo, runs the test suite, prints run metadata.'},
+  run:{x:365,y:190,w:250,h:50,t:'run_pipeline.py',s:'stages · skip done · GPU',d:'Runs stages in order; skips stages whose outputs exist; stops at the first failure; logs to Drive.'},
+  gpu:{x:365,y:300,w:250,h:56,t:'GPU (T4)',s:'features · training · test eval',d:'Used by stages marked gpu: feature extraction, fine-tuning M1–M4, the final test evaluation.'},
+  raw:{x:700,y:50,w:250,h:44,t:'raw/',s:'FineViP CSVs · PRISM files',d:'Downloaded releases, linked as <code>data/raw</code>. Never committed.',cls:'az'},
+  img:{x:700,y:104,w:250,h:44,t:'images/',s:'cache by SHA-256 + index',d:'Fetched images, linked as <code>data/images</code>. The index makes fetching resumable.',cls:'az'},
+  feat:{x:700,y:158,w:250,h:44,t:'features/ · checkpoints/',s:'embeddings · weights',d:'Phase 2: cached encoder outputs and training checkpoints. A disconnect loses at most one epoch.',cls:'az'},
+  ml:{x:700,y:212,w:250,h:44,t:'mlruns/',s:'MLflow tracking',d:'Local MLflow file store, linked as <code>mlruns</code>. Open it later on the laptop with <code>mlflow ui</code> after syncing Drive.',cls:'az'},
+  log:{x:700,y:266,w:250,h:44,t:'runs/<time>-<sha>/',s:'pipeline.json logs',d:'Which stages ran, how long, exit codes, plus environment, GPU and commit.',cls:'az'}
+ };
+ const E=[['code','clone'],['clone','setup'],['setup','run'],['run','gpu'],['run','man'],['man','pr'],['run','img'],['run','feat'],['run','ml'],['run','log'],['setup','raw']];
+ E.forEach(([a,b])=>{const A=N[a],B=N[b];let d;
+  if(A.x===B.x)d=`M${A.x+A.w/2},${A.y+A.h} L${B.x+B.w/2},${B.y}`;
+  else if(B.x<A.x)d=`M${A.x},${A.y+A.h/2} C${A.x-40},${A.y+A.h/2} ${B.x+B.w+40},${B.y+B.h/2} ${B.x+B.w},${B.y+B.h/2}`;
+  else d=`M${A.x+A.w},${A.y+A.h/2} C${A.x+A.w+35},${A.y+A.h/2} ${B.x-35},${B.y+B.h/2} ${B.x},${B.y+B.h/2}`;
+  el('path',{d,class:'edge','marker-end':ar},s)});
+ for(const k in N){const n=N[k];box(s,n,g=>{select(s,g);P.innerHTML=`<h3>${n.t}</h3><p>${n.d}</p>`})}})();
+
+// ---------- session step-through ----------
+(function(){const s=document.getElementById('sessSvg');const P=document.getElementById('sessPanel');const ar=arrowDef(s);
+ const S=[['Open notebook','badge / Colab','Open a notebook from <code>colab/</code> via its Open-in-Colab link. For a GPU notebook: Runtime → Change runtime type → T4 GPU.'],
+  ['Mount Drive','MyDrive/ppc','The persistent disk. Everything large and git-ignored lives here and survives the session.'],
+  ['Clone @ REF','branch · tag · SHA','The notebook clones the repository with your <code>GH_TOKEN</code> secret and checks out <code>REF</code> — e.g. <code>splits-v1</code> to run against frozen splits.'],
+  ['setup.sh','deps · links · tests','Locked dependencies, Drive symlinks, then the full test suite. If tests fail, stop: the environment is not the one CI verified.'],
+  ['Run stages','resumable','<code>run_pipeline.py</code> runs the chosen stages; finished ones are skipped. After a disconnect, run all cells again.'],
+  ['Push results','new branch','<code>push_results.sh</code> commits <code>results/</code> and manifests to <code>colab/results-&lt;time&gt;</code> and prints the pull-request link.'],
+  ['PR → CI → merge','review · merge','Review the diff, let CI pass, merge. Only now do the numbers become part of the thesis record.']];
+ const W=125,gap=13;const nodes=[];
+ S.forEach((st,i)=>{const x=10+i*(W+gap);if(i)el('line',{x1:x-gap,x2:x-2,y1:60,y2:60,class:'edge','marker-end':ar},s);
+  nodes.push(box(s,{x,y:30,w:W,h:60,t:st[0],s:st[1]},g=>{k=i;draw()}))});
+ txt(s,10,130,'After a disconnect: steps 1–5 again (fast: setup is idempotent, finished stages are skipped).','lbl');
+ let k=0;function draw(){nodes.forEach((n,i)=>{n.classList.toggle('hot',i===k);n.classList.remove('on')});P.innerHTML=`<h3>${k+1}. ${S[k][0]}</h3><p>${S[k][2]}</p>`;document.getElementById('sStep').textContent=`Step ${k+1} of ${S.length}`}
+ document.getElementById('sNext').onclick=()=>{k=Math.min(S.length-1,k+1);draw()};document.getElementById('sPrev').onclick=()=>{k=Math.max(0,k-1);draw()};draw()})();
+
+// ---------- pipeline stages (mirrors configs/pipeline.yaml; checked by tests) ----------
+const STAGES=[
+ ['finevip.download',1,false,true,'git clone of the public FineViP release into data/raw/FineViP','data/raw/FineViP/annotations.csv'],
+ ['finevip.build',1,false,true,'ppc.data.finevip build → raw image manifest (official split) + load report','data/manifests/finevip_raw.parquet, results/p1/finevip_load.json'],
+ ['finevip.inventory',1,false,true,'Label inventory from label_definition.csv (start of W5)','results/p1/label_inventory_finevip.csv'],
+ ['finevip.links',1,false,true,'Polite link audit of the 17,670 released URLs','results/p1/finevip_links.json'],
+ ['finevip.images',1,false,true,'Fetch open images to the Drive cache by SHA-256; exact duplicates across splits flagged','data/manifests/finevip_fetched.parquet, results/p1/finevip_images.json'],
+ ['prism.download',1,false,true,'Download the PRISM dataset from Hugging Face (needs HF_TOKEN if gated)','data/raw/PRISM'],
+ ['prism.inspect',1,false,true,'Describe files and record structure without assuming a schema','results/p1/prism_inspect.json'],
+ ['prism.build',1,false,true,'Config-driven build after configs/data/prism.yaml is filled','data/manifests/prism_raw.parquet, results/p1/prism_load.json'],
+ ['features.extract',2,true,false,'Encoder embeddings for images and captions (frozen-feature baselines + cache)','data/features/DONE'],
+ ['models.train',2,true,false,'M1–M4 × 3 seeds, fine-tuned and frozen-feature runs','results/p2/train/DONE'],
+ ['models.calibrate',2,false,false,'Temperature / isotonic calibration on validation','results/p2/calibration/DONE'],
+ ['policy.sweep',4,false,false,'Threshold sweep on validation for RQ4; thresholds then frozen (policy-v1.0)','results/p4/sweep.json'],
+ ['evaluation.test',5,true,false,'Single test-set run with frozen thresholds — refuses without tag policy-v1.0','results/p5/test/DONE'],
+ ['tables.build',5,false,false,'Every thesis table and figure generated from results/','results/p5/tables/DONE']
+];
+(function(){const C=document.getElementById('stageChips');const P=document.getElementById('stagePanel');
+ [1,2,4,5].forEach(ph=>{C.insertAdjacentHTML('beforeend',`<div class="muted" style="font-size:13px;margin-top:6px">Phase ${ph}</div>`);
+  const row=document.createElement('div');row.className='chips';
+  STAGES.filter(s=>s[1]===ph).forEach(s=>{const b=document.createElement('button');b.className='chip'+(s[3]?'':' planned');
+   b.innerHTML=s[0]+(s[2]?'<span class="g">GPU</span>':'');
+   b.onclick=()=>{C.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+    P.innerHTML=`<h3>${s[0]} <span class="pill">Phase ${s[1]}</span> ${s[2]?'<span class="pill az">GPU</span>':''} ${s[3]?'<span class="pill ok">built</span>':'<span class="pill">planned</span>'}</h3><p>${s[4]}</p><p class="muted">Outputs: <code>${s[5]}</code></p>`};
+   row.appendChild(b)});C.appendChild(row)})})();
+
+// ---------- one-time setup ----------
+const TASKS=[
+ ['Once','Google account with Drive space (~5 GB for the image cache; features and checkpoints later)',0],
+ ['Once','GitHub → Settings → Developer settings → Fine-grained token: only this repo, Contents read & write, expiry ≤ 90 days',0],
+ ['Once','Colab 🔑 Secrets: add GH_TOKEN, enable notebook access',0],
+ ['Once','Hugging Face: account, accept the PRISM dataset terms if asked, read token → Colab secret HF_TOKEN',0],
+ ['Once','Open 00_setup_check via its badge; authorise GitHub for the private repo',0],
+ ['Once','Run 00_setup_check: tests pass, ppc.runtime info shows environment colab',0],
+ ['Phase 1','Run 01_phase1_data; push results; open and merge the PR',0],
+ ['Phase 2','Kaggle as second GPU source: same commands, storage /kaggle/working/ppc (D-005)',0]
+];
+const GATE=[];
+function checklist(id,items,key,render){const box=document.getElementById(id);const st=store.get(key,{});
+ items.forEach((it,i)=>{const l=document.createElement('label');const c=document.createElement('input');c.type='checkbox';c.checked=!!st[i];
+  l.appendChild(c);l.insertAdjacentHTML('beforeend',render(it));if(c.checked)l.classList.add('done');
+  c.onchange=()=>{st[i]=c.checked;store.set(key,st);l.classList.toggle('done',c.checked);updateProgress()};box.appendChild(l)})}
+checklist('taskList',TASKS,'colab-setup',t=>`<span class="pill">${t[0]}</span><span class="t">${t[1]}</span>`);
+checklist('gateList',GATE,'colab-gate',t=>`<span class="t">${t}</span>`);
+function updateProgress(){const all=document.querySelectorAll('.tasks input');const d=[...all].filter(c=>c.checked).length;
+ document.getElementById('pbar').style.width=(d/all.length*100)+'%';document.getElementById('ptext').textContent=`${d} of ${all.length} setup steps done`}
+updateProgress();
+
+// ---------- defence questions ----------
+const Q=[
+ ['Reproducibility','Your experiments ran on Colab GPUs, not on a fixed machine. How can they be reproduced?','Nothing about a result depends on the notebook: it runs repository commands at an exact commit or tag, with our packages installed from the lockfile, and the test suite must pass first. Each results file records the commit, seed, config, PyTorch/CUDA version and GPU model. Anyone can rerun the same stage on any GPU, and the remaining hardware variance is covered by three seeds and bootstrap intervals.','Don\'t say "Colab is reproducible"; say what you pinned and what you recorded.'],
+ ['Reproducibility','Why not just put the code in the notebooks?','Notebook code is hard to test, review and reuse, and it drifts between copies. Keeping notebooks thin means the same tested modules run in CI, on the laptop and on the GPU, and the notebooks themselves are generated from one script with a CI check that they are up to date.',''],
+ ['Reproducibility','You don\'t pin PyTorch on Colab. Isn\'t that a gap?','It is a deliberate trade-off: Colab ships a PyTorch build matched to its CUDA driver, and forcing another build often breaks the GPU stack. I pin everything else from the lockfile and record the exact PyTorch, CUDA and cuDNN versions with every run (D-025). If results ever depended on the version, the record would show it.','Name the trade-off and the mitigation.'],
+ ['Reproducibility','GPUs are not deterministic. How does that affect your comparisons?','Some cuDNN kernels are nondeterministic, so two runs with the same seed can differ slightly. I fix seeds and use deterministic settings where available, run at least three seeds per model, and compare models with paired bootstrap intervals, so a difference must be larger than this run-to-run noise to count.',''],
+ ['Engineering','What happens when a Colab session disconnects in the middle of a run?','The VM is wiped but Drive is not. The image fetcher saves its index in batches with an atomic write, training writes checkpoints to Drive, and the pipeline skips stages whose outputs exist. Rerunning the notebook from the top resumes where it stopped.',''],
+ ['Engineering','How do results get from Colab into the thesis record?','A script commits only results JSON, manifests and the PRISM config to a new branch and pushes it; images and weights are refused. I open a pull request, CI runs, and only after merging are the numbers part of the repository that the thesis tables are generated from.',''],
+ ['Security','You use a GitHub token inside Colab. Is that safe?','It is a fine-grained token limited to this one repository with contents access and an expiry date, stored in Colab\'s secrets panel. The notebook never prints it and masks it in error messages, the clone\'s remote URL does not contain it, and pushes go to a new branch, so even a misuse cannot change master without a reviewed pull request.','Mention scope, expiry and the branch-only push.'],
+ ['Data & ethics','Doesn\'t caching images on Google Drive conflict with your data rules?','The rule is that images never enter Git or Azure; the plan always allowed a private local cache for feature extraction (D-018). On Colab, Drive is that private cache, under my account, for research use under the datasets\' access conditions. Nothing is shared or published from it, and only hashes and URLs appear in the repository.',''],
+ ['Methodology','Why Kaggle as well as Colab?','Free Colab GPU time is dynamic and sessions end after about twelve hours; Kaggle gives roughly thirty GPU hours a week. Because the pipeline and runtime detection work the same on both, multi-seed training can move between them without changing any code (D-005).',''],
+ ['Methodology','Could running different seeds on different GPU types bias the comparison of M1–M4?','Yes, slightly, which is why all models of one comparison run with the same seeds on the same GPU type where possible, and the GPU type is recorded per run. If a model\'s runs had to be split across GPU types, I would report it and check that seed variance dominates.','Show you thought about confounding by hardware.'],
+ ['Engineering','How do you prevent the test set from being run early from a notebook?','The test evaluation stage itself refuses to run unless the tag policy-v1.0 exists, and the rule lives in code, not in the notebook. The end-to-end notebook only calls that stage; it cannot bypass the check.',''],
+ ['Limitations','What are the limitations of free cloud GPUs for this thesis?','Limited and variable GPU time, session limits, slow writes of many small files to Drive, and a runtime environment I do not fully control. I limit the impact with resumable stages, cached features, a lockfile, recorded versions and Kaggle as a second source; model sizes (ViT-B, DeBERTa-base) were chosen to fit a T4.','']
+];
+(function(){const list=document.getElementById('qList');const rates=store.get('colab-rates',{});const cats=['All',...new Set(Q.map(q=>q[0]))];let filter='All';
+ const f=document.getElementById('filters');cats.forEach(c=>{const b=document.createElement('button');b.className='btn';b.textContent=c;b.setAttribute('aria-pressed',c==='All');
+  b.onclick=()=>{filter=c;f.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()};f.appendChild(b)});
+ function card(q,i){const d=document.createElement('details');d.className='q';if(rates[i])d.dataset.rate=rates[i];
+  d.innerHTML=`<summary><span class="n">Q${i+1}</span><span>${q[1]}</span><span class="pill cat">${q[0]}</span></summary>
+   <div class="a"><p>${q[2]}</p>${q[3]?`<p class="trap">⚠ Trap: ${q[3]}</p>`:''}
+   <div class="row rate"><span class="muted">How well did you answer?</span><button class="btn" data-r="ok">✓ Confident</button><button class="btn" data-r="shaky">~ Shaky</button><button class="btn" data-r="">Clear</button></div></div>`;
+  d.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=b.dataset.r;if(r)rates[i]=r;else delete rates[i];store.set('colab-rates',rates);
+   if(r)d.dataset.rate=r;else delete d.dataset.rate;summary()});return d}
+ function render(){list.innerHTML='';Q.forEach((q,i)=>{if(filter==='All'||q[0]===filter)list.appendChild(card(q,i))})}
+ function summary(){const v=Object.values(rates);document.getElementById('rateSummary').textContent=`${v.filter(x=>x==='ok').length} confident · ${v.filter(x=>x==='shaky').length} shaky · ${Q.length-v.length} not yet rated`}
+ document.getElementById('drillBtn').onclick=()=>{const pool=Q.map((q,i)=>i).filter(i=>rates[i]!=='ok');const pick=pool.length?pool:Q.map((q,i)=>i);
+  const i=pick[Math.floor(Math.random()*pick.length)];const D=document.getElementById('drill');D.style.display='block';D.innerHTML='';
+  D.insertAdjacentHTML('beforeend','<p class="muted" style="margin-top:0">Random question (prefers ones not yet rated confident). Answer aloud, then open it.</p>');
+  const c=card(Q[i],i);D.appendChild(c)};
+ render();summary()})();
+</script>
+</body>
+</html>

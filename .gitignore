@@ -6,15 +6,18 @@ __pycache__/
 .ruff_cache/
 .coverage
 # ML artefacts stay out of Git (weights go to Azure Blob, data stays as manifests)
-mlruns/
+mlruns
 outputs/
 multirun/
-data/raw/
-data/images/
+data/raw
+data/images
 *.pt
 *.pth
 *.onnx
 *.safetensors
+# storage symlinks (ppc.runtime link) — no trailing slash so links are ignored too
+data/features
+checkpoints
 # Web
 web/node_modules/
 web/dist/
