@@ -16,8 +16,9 @@ Argument: the phase number `N` (0–8). Phase names, weeks, hours and gates are 
   anyway is allowed only if the user says so; record it as a decision (D-xxx) with the reason.
 
 ## 2. Branch
-- Create `phase/N-<slug>` from up-to-date `master`. If the session mandates a specific
-  development branch, use that branch instead and say so.
+- Create `feature/phase-N-<slug>` from up-to-date `master` (CLAUDE.md "Git branches").
+  Commit and push only when the user asks. If the session cannot push that branch, push the
+  same commits to the session's development branch and say so.
 
 ## 3. Plan the phase concretely
 - Re-read the thesis plan sections for this phase (see the PHASES description, `CLAUDE.md`,

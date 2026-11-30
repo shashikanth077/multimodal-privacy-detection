@@ -51,6 +51,8 @@ def status(stage: dict, repo: Path = REPO) -> str:
             return "planned"
     if all((repo / o).exists() for o in stage["outputs"]):
         return "done"
+    if any(not (repo / n).exists() for n in stage.get("needs", [])):
+        return "waiting"
     return "todo"
 
 
@@ -74,6 +76,9 @@ def run(stages: list[dict], dry_run: bool, force: bool, repo: Path = REPO) -> li
         entry = {"stage": s["name"], "phase": s["phase"], "before": st}
         if st == "planned":
             print(f"· {s['name']:<20} planned (Phase {s['phase']}: {s['module']} not built yet)")
+        elif st == "waiting":
+            missing = [n for n in s["needs"] if not (repo / n).exists()]
+            print(f"… {s['name']:<20} waiting for {', '.join(missing)} (human step)")
         elif st == "done" and not force:
             print(f"✓ {s['name']:<20} done (outputs exist; --force to rerun)")
         elif dry_run:
@@ -83,11 +88,15 @@ def run(stages: list[dict], dry_run: bool, force: bool, repo: Path = REPO) -> li
                 print(f"! {s['name']:<20} expects a GPU; none found (it will be slow or fail)")
             print(f"▶ {s['name']:<20} {s['run']}", flush=True)
             t0 = time.time()
+            existed = {o for o in s["outputs"] if (repo / o).exists()}
             for o in s["outputs"]:
                 (repo / o).parent.mkdir(parents=True, exist_ok=True)
             rc = subprocess.run(s["run"], shell=True, cwd=repo).returncode
             entry.update(returncode=rc, seconds=round(time.time() - t0, 1))
             if rc != 0:
+                for o in set(s["outputs"]) - existed:  # never leave a half-written "done" output
+                    if (repo / o).is_file():
+                        (repo / o).unlink()
                 log.append(entry)
                 print(f"✗ {s['name']} failed (exit {rc}); later stages not run")
                 _write_log(meta, log, dry_run)

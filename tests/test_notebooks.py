@@ -63,3 +63,16 @@ def test_colab_guide_lists_every_pipeline_stage() -> None:
     html = (REPO / "docs" / "colab.html").read_text(encoding="utf-8")
     listed = re.findall(r"^ \['([a-z0-9_.]+)',\d,", html, flags=re.M)
     assert listed == stages, "docs/colab.html STAGES must mirror configs/pipeline.yaml"
+
+
+def test_built_phase_pages_match_sources() -> None:
+    spec = importlib.util.spec_from_file_location("bd", REPO / "scripts" / "build_docs.py")
+    bd = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bd)
+    pages = bd.render()
+    assert pages, "no page sources in docs/phases/_src"
+    for name, text in pages.items():
+        assert (REPO / "docs" / "phases" / name).read_text(encoding="utf-8") == text, (
+            f"docs/phases/{name} is out of date: run `uv run python scripts/build_docs.py`"
+        )
+        assert "/*KIT:" not in text

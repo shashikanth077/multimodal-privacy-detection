@@ -109,7 +109,7 @@ def prism_release(root, layout):
     (root / "images").mkdir(parents=True)
     for name in ("p1_a.jpg", "p1_b.jpg", "p2_a.jpg", "orphan.jpg"):
         (root / "images" / name).write_bytes(name.encode())
-    attrs1 = {"occupation": "nurse", "location": "coastal city", "religion": ""}
+    attrs1 = {"occupation": "nurse", "location": {"city": "coastal"}, "religion": ""}
     attrs2 = {"occupation": "teacher"}
     posts1 = [
         {"id": "a", "text": "night shift again", "img": "images/p1_a.jpg"},
@@ -179,7 +179,7 @@ def test_prism_build(tmp_path, layout) -> None:
     assert rep["profiles"] == 2 and rep["attribute_presence_profiles"]["occupation"] == 2
     prof = pd.read_parquet(tmp_path / "profiles.parquet").set_index("profile_id")
     assert json.loads(prof.loc["P1", "attributes_json"]) == {
-        "location": "coastal city",
+        "location": '{"city": "coastal"}',
         "occupation": "nurse",
     }  # empty religion dropped
 

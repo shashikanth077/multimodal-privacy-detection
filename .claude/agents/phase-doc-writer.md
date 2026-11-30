@@ -10,8 +10,11 @@ file, so they must be **self-contained** (inline CSS/JS, no external requests).
 
 Before writing:
 1. Read `CLAUDE.md` ("HTML documentation conventions" and "Definition of done").
-2. Read `docs/phases/phase-00-setup.html` and reuse its CSS tokens (light + dark), helpers
-   (`el`, `txt`, `box`, `arrowDef`, `store` with try/catch), checklist and question-bank code.
+2. Read `docs/phases/_src/kit.css`, `_src/kit.js` and `_src/phase-01-data.src.html` (the
+   reference page). Write `_src/phase-0N-<slug>.src.html` with `/*KIT:CSS*/` and `/*KIT:JS*/`
+   markers and content as data: `STAGES` (numbered steps with goal, why, before, do — commands
+   via `{cmd, where}` —, expect, checks, pitfalls, decisions, optional diagram), `DIAGRAMS`,
+   gate list and `Q`; then run `uv run python scripts/build_docs.py`. Never edit the built file.
 3. Read `docs/phases/index.html` (PHASES entry for this phase), `docs/decisions.md`, the code
    built in this phase, and `results/` if relevant. Describe what **actually exists**; mark
    anything planned but not yet built as "planned".

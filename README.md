@@ -51,6 +51,7 @@ results/   saved metrics (JSON) and figures
 web/       React + TypeScript app
 tests/     pytest
 colab/     generated Colab notebooks, setup.sh, push_results.sh
+tools/     annotator.html — offline annotation tool (blind, keyboard-driven)
 docker/    Dockerfiles, compose file
 infra/     Azure Bicep + one-time OIDC bootstrap
 docs/      phases/, decisions.md, reproduce.md, weekly/
@@ -68,6 +69,13 @@ docker compose -f docker/compose.yaml up --build
 
 Deployment: one-time `infra/bootstrap-azure.sh <owner/repo>` (see the Phase 0 page → "Azure bootstrap");
 then every push to `master` deploys staging, and a `v*` tag deploys prod after approval.
+
+### Phase documentation workflow
+
+Phase pages from Phase 1 on are step-by-step manuals generated from `docs/phases/_src/`
+(shared kit + one source per phase): `uv run python scripts/build_docs.py`. CI fails if a built
+page is stale. [Phase 1](docs/phases/phase-01-data.html) (current) has 22 steps;
+[Phase 2](docs/phases/phase-02-detectors.html) is available as a preview.
 
 ## Running on Google Colab (GPU)
 

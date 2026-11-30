@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 2 Detectors</title>
+<style>
+/*KIT:CSS*/
+.models{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+</style>
+</head>
+<body data-phase="2" data-phase-status="planned">
+<nav class="toc">
+  <a href="index.html">← Roadmap</a><a href="#overview">Architectures</a><a href="#guard">Split guard</a><a href="#guide">Step-by-step</a>
+  <a href="#gate">Gate</a><a href="#decisions">Decisions</a><a href="#risks">Risks</a><a href="#defence">Defence Q&amp;A</a>
+</nav>
+<button class="toggle" id="themeBtn">◐ Theme</button>
+<main>
+  <span class="pill">Phase 2 of 8</span> <span class="pill">Weeks 9–15</span> <span class="pill">≈ 130 h</span>
+  <span class="pill gate">Gate W15 · tag models-v1</span> <span class="pill gpu">Colab / Kaggle GPU</span> <span class="pill">Objective 3 · RQ1 · RQ2</span>
+  <h1>Four detectors on the same posts</h1>
+  <div class="note"><b>Preview — not started.</b> This phase starts with <code>/phase-start 2</code> once tags <code>labels-v1</code> and <code>splits-v1</code> exist.
+    Steps, commands and module names describe the plan; they become real as the code is written.</div>
+  <p class="lede">Train <b>M1 image-only</b>, <b>M2 text-only</b>, <b>M3 late fusion</b> and <b>M4 early fusion</b> (plus a CLIP joint-embedding reference)
+    on <b>the same frozen splits, posts and features</b>, so any difference comes from the modality or the fusion type alone (RQ1, RQ2).
+    Every model gets a frozen-feature baseline and a fine-tuned run, three seeds each, and calibrated scores — the policy layer in Phase 4 reads confidences.</p>
+  <div class="progress" aria-label="Phase progress"><div id="pbar"></div></div>
+  <div class="muted" id="ptext" style="font-size:13px">0 steps done</div>
+
+  <h2 id="overview">Architecture explorer · M1–M4 and the reference</h2>
+  <p class="muted">Pick a model to see its data path. Toggle <b>frozen / fine-tuned</b> to see which blocks learn. Click a block for details.</p>
+  <div class="card svgwrap">
+    <div class="models" id="modelBtns"></div>
+    <div class="row" style="margin-bottom:6px"><button class="btn" id="ftBtn" aria-pressed="false">Encoders: frozen</button></div>
+    <svg id="archSvg" viewBox="0 0 980 330" width="100%" role="img" aria-label="Detector architectures"></svg>
+    <div class="panel" id="archPanel"></div>
+  </div>
+
+  <h2 id="guard">Split guard · which data each step may touch</h2>
+  <div class="card svgwrap">
+    <svg id="guardSvg" viewBox="0 0 980 210" width="100%" role="img" aria-label="Split usage"></svg>
+    <div class="panel" id="guardPanel"><span class="muted">Click a split.</span></div>
+  </div>
+
+  <h2 id="guide">Step-by-step guide</h2>
+  <p class="muted">Each step: goal → why → before you start → commands → expected result → done-when checks → pitfalls.
+    <span class="pill gpu">GPU</span> steps run in <code>colab/02_phase2_detectors.ipynb</code> (or Kaggle) — see the <a href="../colab.html">Colab guide</a>.</p>
+  <div class="layout2">
+    <nav class="rail" id="rail" aria-label="Steps"></nav>
+    <div id="steps"></div>
+  </div>
+
+  <h2 id="gate">Gate W15 · tag <code>models-v1</code></h2>
+  <div class="card tasks" id="gateList"></div>
+
+  <h2 id="decisions">Decisions in this phase</h2>
+  <div class="card scrollx"><table>
+    <tr><th>ID</th><th>Decision</th><th>When</th></tr>
+    <tr><td>D-030</td><td>Image encoder (CLIP vs SigLIP, ViT-B) and text encoder (DeBERTa-v3-base vs sentence-transformers) from the pilot</td><td>W9</td></tr>
+    <tr><td>D-031</td><td>Feature cache key = encoder id + manifest hash + preprocessing version</td><td>W10</td></tr>
+    <tr><td>D-032</td><td>Loss weighting for rare categories (pos_weight from train counts) and its cap</td><td>W11</td></tr>
+    <tr><td>D-033</td><td>Late-fusion weighting learned on train, selected on val; early fusion = concatenation (cross-attention only if time)</td><td>W12</td></tr>
+    <tr><td>D-034</td><td>Fine-tuning depth (last N blocks) and learning rates</td><td>W13</td></tr>
+    <tr><td>D-035</td><td>Calibration method per model (temperature vs isotonic) chosen by validation ECE</td><td>W14</td></tr>
+  </table></div>
+
+  <h2 id="risks">Risks and fallbacks</h2>
+  <div class="card scrollx"><table>
+    <tr><th>Risk</th><th>Signal</th><th>Fallback</th></tr>
+    <tr><td>Not enough GPU time</td><td>budget planner (step 2.1)</td><td>Kaggle + Colab; frozen-feature runs on CPU; fine-tune only the last blocks; smaller encoders</td></tr>
+    <tr><td>Colab disconnects mid-training</td><td>session ends</td><td>Checkpoints every epoch on Drive; stages resume</td></tr>
+    <tr><td>Few PRISM posts per category</td><td>splits_report positives</td><td>Pre-train heads on FineViP images; report per-category intervals honestly</td></tr>
+    <tr><td>Fine-tuning overfits</td><td>val loss rises early</td><td>Early stopping on val; frozen-feature run stays as baseline</td></tr>
+    <tr><td>Fusion no better than single modality</td><td>val macro-F1</td><td>That is a result (RQ1/RQ2), not a failure — report it with intervals</td></tr>
+  </table></div>
+
+  <h2 id="defence">Defence question bank — Phase 2</h2>
+  <div class="row" id="filters"></div>
+  <div class="row" style="margin:10px 0"><button class="btn primary" id="drillBtn">🎲 Drill: random question</button><span class="muted" id="rateSummary"></span></div>
+  <div class="card" id="drill" style="display:none"></div>
+  <div id="qList"></div>
+  <p class="muted" style="margin-top:40px">Previous: <a href="phase-01-data.html">Phase 1</a> · Compute: <a href="../colab.html">Colab guide</a></p>
+</main>
+<script>
+/*KIT:JS*/
+
+// ======================================================================= architecture explorer
+(function(){const s=document.getElementById('archSvg');const P=document.getElementById('archPanel');const ar=arrowDef(s);
+ const B={
+  img:{x:10,y:40,w:120,h:46,t:'Image',s:'post photo',d:'Resized and normalised exactly as the chosen encoder expects; the same preprocessing for every model.'},
+  cap:{x:10,y:220,w:120,h:46,t:'Caption',s:'post text',d:'English text (D-009), truncated to the encoder\'s maximum length.'},
+  ie:{x:180,y:40,w:160,h:46,t:'Image encoder',s:'CLIP / SigLIP ViT-B',d:'Chosen in the pilot (D-030). Frozen: features cached once. Fine-tuned: last N blocks learn with a low learning rate (D-034).',enc:1},
+  te:{x:180,y:220,w:160,h:46,t:'Text encoder',s:'DeBERTa-v3 / SBERT',d:'Chosen in the pilot (D-030). Same frozen vs fine-tuned protocol as the image side.',enc:1},
+  je:{x:180,y:130,w:160,h:46,t:'CLIP joint',s:'image + text space',d:'Reference model: CLIP image and text embeddings from one jointly trained model, concatenated, same head as M4 (thesis Section 1.4).',enc:1},
+  hi:{x:400,y:40,w:150,h:46,t:'Head (image)',s:'multi-label MLP',d:'One sigmoid output per target category; weighted BCE for rare categories (D-032).'},
+  ht:{x:400,y:220,w:150,h:46,t:'Head (text)',s:'multi-label MLP',d:'Same head design as the image side, so only the input modality differs.'},
+  cat:{x:400,y:130,w:150,h:46,t:'Concatenate',s:'[img ; txt]',d:'Early fusion: embeddings joined before one head, so the head can learn interactions between image and caption.'},
+  hj:{x:600,y:130,w:150,h:46,t:'Head (joint)',s:'multi-label MLP',d:'One head over the joined embedding (M4, reference).'},
+  lf:{x:600,y:40,w:150,h:46,t:'Late fusion',s:'average → weighted',d:'M3 combines the two heads\' scores after prediction: plain average first, then per-category weights learned on train and selected on val (D-033).'},
+  cal:{x:800,y:130,w:160,h:46,t:'Calibration',s:'temperature / isotonic',d:'Fitted on validation only (D-035). The policy reads these calibrated scores.'}
+ };
+ const M={
+  M1:{n:['img','ie','hi','cal'],e:[['img','ie'],['ie','hi'],['hi','cal']],d:'<b>M1 image-only</b> — RQ1 baseline: what the picture alone reveals.'},
+  M2:{n:['cap','te','ht','cal'],e:[['cap','te'],['te','ht'],['ht','cal']],d:'<b>M2 text-only</b> — RQ1 baseline: what the caption alone reveals.'},
+  M3:{n:['img','ie','hi','cap','te','ht','lf','cal'],e:[['img','ie'],['ie','hi'],['cap','te'],['te','ht'],['hi','lf'],['ht','lf'],['lf','cal']],d:'<b>M3 late fusion</b> — RQ1 + RQ2: two independent detectors, scores combined after prediction. Cannot learn image–caption interactions.'},
+  M4:{n:['img','ie','cap','te','cat','hj','cal'],e:[['img','ie'],['cap','te'],['ie','cat'],['te','cat'],['cat','hj'],['hj','cal']],d:'<b>M4 early fusion</b> — RQ1 + RQ2: embeddings joined before one head, which can learn interactions (a harmless photo + a revealing caption).'},
+  REF:{n:['img','cap','je','hj','cal'],e:[['img','je'],['cap','je'],['je','hj'],['hj','cal']],d:'<b>Reference</b> — a joint vision-language encoder (CLIP) with the same head: is a jointly trained space better than separate encoders?'}
+ };
+ const ends=(a,b)=>{const A=B[a],C=B[b];return `M${A.x+A.w},${A.y+A.h/2} C${A.x+A.w+30},${A.y+A.h/2} ${C.x-30},${C.y+C.h/2} ${C.x},${C.y+C.h/2}`};
+ const edgeEls={};const all=new Set();Object.values(M).forEach(m=>m.e.forEach(([a,b])=>all.add(a+'>'+b)));
+ all.forEach(k=>{const [a,b]=k.split('>');edgeEls[k]=el('path',{d:ends(a,b),class:'edge','marker-end':ar,opacity:.15},s)});
+ const nodes={};for(const k in B){const n=B[k];nodes[k]=box(s,n,g=>{select(s,g);P.innerHTML=`<h3>${n.t}</h3><p>${n.d}</p>`})}
+ const ftTag={};['ie','te','je'].forEach(k=>{const n=B[k];ftTag[k]=el('rect',{x:n.x+n.w-50,y:n.y+n.h+3,width:46,height:7,rx:3,fill:'var(--ok)',opacity:0},s)});
+ txt(s,180,305,'green bar = last blocks fine-tuned (low learning rate); frozen-feature run of every model is kept as a baseline','lbl');
+ let cur='M4',ft=false;
+ function draw(){const m=M[cur];for(const k in nodes){nodes[k].style.opacity=m.n.includes(k)?1:.25;nodes[k].classList.toggle('hot',m.n.includes(k)&&k==='cal')}
+  for(const k in edgeEls){const on=m.e.some(([a,b])=>a+'>'+b===k);edgeEls[k].setAttribute('opacity',on?1:.08);edgeEls[k].classList.toggle('hot',on)}
+  for(const k in ftTag)ftTag[k].setAttribute('opacity',ft&&m.n.includes(k)?1:0);
+  P.innerHTML=`<p>${m.d}</p><p class="muted">${ft?'Fine-tuned: the last encoder blocks and the head learn on train; early stopping on val.':'Frozen: encoders fixed, features cached once on Drive, only the head learns — fast, CPU-friendly baseline.'}</p>`;
+  document.querySelectorAll('#modelBtns button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===cur));
+  const f=document.getElementById('ftBtn');f.textContent=ft?'Encoders: fine-tuned (last blocks)':'Encoders: frozen';f.setAttribute('aria-pressed',ft)}
+ const MB=document.getElementById('modelBtns');Object.keys(M).forEach(k=>{const b=document.createElement('button');b.className='btn';b.dataset.m=k;b.textContent=k==='REF'?'Reference (CLIP joint)':k+' '+({M1:'image',M2:'text',M3:'late fusion',M4:'early fusion'})[k];b.onclick=()=>{cur=k;draw()};MB.appendChild(b)});
+ document.getElementById('ftBtn').onclick=()=>{ft=!ft;draw()};draw()})();
+
+// ======================================================================= split guard
+(function(){const s=document.getElementById('guardSvg');const P=document.getElementById('guardPanel');
+ const S=[['train',10,'var(--accent)','Train','fit heads · fine-tune · learn late-fusion weights','Weights are learned only here. pos_weight for rare categories comes from train counts.'],
+  ['val',340,'var(--warn)','Validation','choose encoder · hyperparameters · early stopping · calibration','Every choice is made here: the pilot, learning rates, epochs, late-fusion selection, temperature / isotonic fit. Thresholds come later (Phase 4), also on val.'],
+  ['test',670,'var(--bad)','Test 🔒','locked until tag policy-v1.0','Phase 2 never reads test labels. The evaluation stage refuses split=test without the tag; the results JSON records the split, so a test number in Phase 2 would be visible in review.']];
+ S.forEach(([k,x,col,t,sub,d])=>{const g=el('g',{class:'node',tabindex:0,role:'button'},s);el('rect',{x,y:30,width:300,height:120,rx:12,fill:col,'fill-opacity':.15,stroke:col},g);
+  txt(g,x+150,80,t,'','middle').setAttribute('style','font-size:18px;font-weight:700');txt(g,x+150,108,sub,'lbl','middle');
+  const show=()=>{P.innerHTML=`<h3>${t}</h3><p>${d}</p>`};g.addEventListener('click',show);g.addEventListener('keydown',e=>{if(e.key==='Enter')show()})});
+ txt(s,10,185,'Same frozen splits (splits-v1) and the same posts for M1–M4 and the reference — differences come only from modality / fusion (CLAUDE.md rule 2).','lbl')})();
+
+// ======================================================================= step diagrams
+const DIAGRAMS={
+ budget(c){c.innerHTML=`<div class="grid g2"><div>
+   <label>Models (M1–M4 + reference): <b id="bm">5</b><input type="range" min="4" max="5" value="5" id="rm"></label>
+   <label>Variants (frozen, fine-tuned): <b id="bv">2</b><input type="range" min="1" max="2" value="2" id="rv"></label>
+   <label>Seeds per run: <b id="bs">3</b><input type="range" min="3" max="5" value="3" id="rs"></label>
+   <label>GPU minutes per fine-tuned run: <b id="bt">60</b><input type="range" min="15" max="180" step="15" value="60" id="rt"></label>
+   <label>Debug / failed-run overhead: <b id="bo">40</b> %<input type="range" min="0" max="100" step="10" value="40" id="ro"></label>
+  </div><div id="bout"></div></div>`;
+  const v=id=>+c.querySelector('#'+id).value;
+  const calc=()=>{['m','v','s','t','o'].forEach(k=>c.querySelector('#b'+k).textContent=v('r'+k));
+   const ftRuns=v('rm')*(v('rv')===2?1:0)*v('rs');const frozenRuns=v('rm')*v('rs');
+   const h=(ftRuns*v('rt')+frozenRuns*5)/60*(1+v('ro')/100)+2;
+   const weeks=h/30;c.querySelector('#bout').innerHTML=`<div style="font-size:28px;font-weight:700">${h.toFixed(1)} GPU hours</div>
+   <p>${ftRuns} fine-tuned runs + ${frozenRuns} frozen-feature runs (≈ 5 min each) + feature extraction (≈ 2 h).</p>
+   <p>≈ <b>${weeks.toFixed(1)} weeks</b> of Kaggle's ≈ 30 GPU h/week (D-005). ${weeks>1.5?'<span style="color:var(--bad)">Too tight: fine-tune fewer blocks, shorter runs, or drop the reference fine-tune.</span>':'<span style="color:var(--ok)">Fits W12–W14.</span>'}</p>`};
+  c.querySelectorAll('input').forEach(i=>i.addEventListener('input',calc));calc()},
+ fusion(c){c.innerHTML=`<div class="grid g2"><div>
+   <label>Image detector score p<sub>img</sub>: <b id="fi">0.30</b><input type="range" min="0" max="100" value="30" id="ri"></label>
+   <label>Caption detector score p<sub>txt</sub>: <b id="ft">0.40</b><input type="range" min="0" max="100" value="40" id="rt2"></label>
+   <label>Late-fusion weight w (image): <b id="fw">0.50</b><input type="range" min="0" max="100" value="50" id="rw"></label>
+  </div><div id="fout"></div></div><p class="muted" style="margin:6px 0 0">Example post: photo of a front door (house number visible, low risk alone) + caption "keys are under the mat, back Monday" (low risk alone). Together: a home address and an empty house.</p>`;
+  const calc=()=>{const pi=+c.querySelector('#ri').value/100,pt=+c.querySelector('#rt2').value/100,w=+c.querySelector('#rw').value/100;
+   c.querySelector('#fi').textContent=pi.toFixed(2);c.querySelector('#ft').textContent=pt.toFixed(2);c.querySelector('#fw').textContent=w.toFixed(2);
+   const late=w*pi+(1-w)*pt;const inter=1/(1+Math.exp(-(3*pi+3*pt+14*pi*pt-4)));const mx=Math.max(pi,pt);
+   c.querySelector('#fout').innerHTML=`<p><b>M3 late fusion</b>: w·p<sub>img</sub> + (1−w)·p<sub>txt</sub> = <b>${late.toFixed(2)}</b> — never above the larger single score.</p>
+   <p><b>M4 early fusion</b> (toy head with an interaction term): <b>${inter.toFixed(2)}</b> — ${inter>mx?'<b>above both single scores</b>: the head reacts to the combination of cues, which late fusion cannot do.':'not above the single scores here: the interaction only matters when both cues are present. Raise both sliders.'}</p>
+   <p class="muted">Whether M4 actually learns such interactions on this data is exactly RQ2; the caption–image disagreement subset (D-019) is where to look.</p>`};
+  c.querySelectorAll('input').forEach(i=>i.addEventListener('input',calc));calc()},
+ calib(c){c.innerHTML=`<label>Temperature T: <b id="tv">1.00</b><input type="range" min="50" max="300" value="100" id="tr"></label>`;
+  const s=el('svg',{viewBox:'0 0 520 300',width:'100%',role:'img','aria-label':'Reliability diagram'},c);const out=document.createElement('div');c.appendChild(out);
+  const rnd=i=>{const x=Math.sin(i*12.9898+78.233)*43758.5453;return x-Math.floor(x)};
+  const data=[...Array(2000)].map((_,i)=>{const z=(rnd(i)-0.5)*8;const p=1/(1+Math.exp(-z/1.8));return {z,y:rnd(i+7777)<p?1:0}});
+  function draw(){const T=+c.querySelector('#tr').value/100;c.querySelector('#tv').textContent=T.toFixed(2);while(s.lastChild)s.removeChild(s.lastChild);
+   const X=v=>40+v*440,Y=v=>260-v*230;el('line',{x1:X(0),y1:Y(0),x2:X(1),y2:Y(1),stroke:'var(--line)','stroke-dasharray':'4 4'},s);
+   el('line',{x1:X(0),y1:Y(0),x2:X(1),y2:Y(0),stroke:'var(--muted)'},s);el('line',{x1:X(0),y1:Y(0),x2:X(0),y2:Y(1),stroke:'var(--muted)'},s);
+   txt(s,X(0.5),292,'predicted confidence','lbl','middle');txt(s,6,Y(1)-8,'observed frequency','lbl');
+   let ece=0;for(let b=0;b<10;b++){const bin=data.filter(d=>{const p=1/(1+Math.exp(-d.z/T));return p>=b/10&&p<(b+1)/10});if(!bin.length)continue;
+    const conf=bin.reduce((a,d)=>a+1/(1+Math.exp(-d.z/T)),0)/bin.length,acc=bin.reduce((a,d)=>a+d.y,0)/bin.length;ece+=bin.length/data.length*Math.abs(conf-acc);
+    el('rect',{x:X(b/10)+2,y:Y(acc),width:40,height:Y(0)-Y(acc),fill:'var(--accent)','fill-opacity':.6},s);el('circle',{cx:X(conf),cy:Y(conf),r:3,fill:'var(--warn)'},s)}
+   out.innerHTML=`<p><b>ECE = ${ece.toFixed(3)}</b> · Toy scores were generated over-confident (true T ≈ 1.8). Move T until the bars meet the diagonal: that is temperature scaling, fitted on <b>validation</b> only. The policy compares calibrated scores with thresholds, so miscalibration would move every decision.</p>`}
+  c.querySelector('#tr').addEventListener('input',draw);draw()}
+};
+
+// ======================================================================= the 17 steps
+const C=(cmd,where)=>({cmd,where});
+const STAGES=[
+{id:'stA',title:'A · Prepare',sub:'Week 9 · ≈ 20 h · gate check, GPU plan, encoder pilot',steps:[
+ {n:'2.1',title:'Check the Phase 1 gate and plan GPU time',week:'W9',hours:2,who:['you'],diagram:'budget',
+  goal:'Confirm the frozen inputs exist and that the run plan fits the GPU budget.',
+  why:'Training on unfrozen splits would break rule 2; running out of GPU in W14 would cut the fine-tuned runs.',
+  do:[C('git tag -l "labels-v1" "splits-v1"\nuv run python scripts/freeze.py verify data/frozen/splits-v1.sha256','laptop'),'Use the planner above; write the plan (runs × minutes) into the week-9 note.'],
+  checks:['Both tags exist and verify prints "all files match"','GPU plan fits in about 1.5 weeks of Kaggle time'],decisions:['D-005']},
+ {n:'2.2',title:'Training code skeleton and configs',week:'W9',hours:8,who:['laptop'],
+  goal:'ppc.features, ppc.models with Hydra configs per model; unit tests on tiny random tensors.',
+  why:'One code path for all models is what makes the comparison fair; tests catch shape and label-order bugs before GPU time is spent.',
+  do:['Create <code>configs/model/{m1_image,m2_text,m3_late,m4_early,ref_clip}.yaml</code> and <code>configs/train.yaml</code> (seed, lr, epochs, split).','Implement dataset (reads *_final.parquet, verifies hash), heads, losses; add the stages to <code>configs/pipeline.yaml</code> and <code>docs/colab.html</code>.',C('uv run pytest tests/test_models.py','laptop')],
+  checks:['Every model trains one step on random data in the tests','Label order comes from the mapping table, not hard-coded'],
+  pitfalls:['Never copy category names or thresholds into code (rule 4).']},
+ {n:'2.3',title:'Encoder pilot on FineViP validation',week:'W9',hours:10,who:['Colab'],tags:['GPU'],
+  goal:'Choose the image encoder (CLIP vs SigLIP, ViT-B) and text encoder (DeBERTa-v3-base vs a sentence-transformers model).',
+  why:'The plan fixes the size (ViT-B) but leaves the family open; the pilot makes the choice data-driven and cheap.',
+  do:['Frozen features + linear head for each candidate, FineViP train → FineViP val (images) and PRISM val (captions).',C('python scripts/run_pipeline.py --stages pilot.encoders','Colab'),'Compare val macro-F1, high-risk recall, GPU memory and time; record D-030.'],
+  expect:{pre:'results/p2/pilot.json: {"clip-vit-b": {"val_macro_f1": …}, "siglip-b": {…}, ...}',src:'validation only — no test split'},
+  checks:['D-030 written with the table that justified it'],
+  pitfalls:['Do not pick by test, and do not re-run the pilot after seeing final results.']}
+]},
+{id:'stB',title:'B · Features and single-modality baselines',sub:'Weeks 10–11 · ≈ 26 h',steps:[
+ {n:'2.4',title:'Extract and cache features',week:'W10',hours:6,who:['Colab'],tags:['GPU'],
+  goal:'Embeddings for every image and caption of the final manifests, cached on Drive.',
+  why:'Frozen-feature runs then take minutes on CPU, and all models read identical features (rule 2).',
+  do:[C('python scripts/run_pipeline.py --stages features.extract','Colab'),'Cache key = encoder id + manifest hash + preprocessing version (D-031).'],
+  checks:['Feature files exist for train, val and test rows (extraction reads images, never labels)','Cache key recorded in results/p2/features.json'],decisions:['D-031']},
+ {n:'2.5',title:'M1 and M2 frozen-feature baselines',week:'W10',hours:8,who:['laptop'],
+  goal:'Image-only and text-only heads on cached features, 3 seeds, validation metrics.',
+  why:'The quick baseline for RQ1 and the fallback if fine-tuning fails.',
+  do:[C('python -m ppc.models.train -m model=m1_image,m2_text variant=frozen seed=0,1,2','laptop')],
+  expect:{pre:'results/p2/train/m1_image-frozen-s0/metrics.json: {"split": "val", "macro_f1": …, "per_category": {…}}',src:'each file has config, seed, commit, GPU / CPU info'},
+  checks:['3 seeds per model','Every metrics.json says split: val']},
+ {n:'2.6',title:'Weighted loss for rare categories',week:'W11',hours:4,who:['laptop'],
+  goal:'pos_weight per category from train counts, with a cap; compared against unweighted on val.',
+  why:'Rare high-risk categories would otherwise be ignored by the loss — the plan requires a weighted loss.',
+  do:['Compute pos_weight = negatives / positives on train; cap it (e.g. 20) to avoid instability; record D-032.'],
+  checks:['Weights come from train only and are saved with the run']},
+ {n:'2.7',title:'Error check of the baselines',week:'W11',hours:8,who:['you'],
+  goal:'Look at false positives and negatives per category on val before building fusion.',
+  why:'Catching label-mapping or preprocessing bugs now saves every later run.',
+  do:['Open 20 errors per model; note patterns (dark images, sarcasm, non-English text).'],
+  checks:['A short error note in docs/weekly; bugs fixed before W12']}
+]},
+{id:'stC',title:'C · Fusion models',sub:'Week 12 · ≈ 22 h · RQ2',steps:[
+ {n:'2.8',title:'M3 late fusion',week:'W12',hours:6,who:['laptop'],diagram:'fusion',
+  goal:'Combine M1 and M2 scores: plain average, then per-category weights.',
+  why:'The simplest fusion: if it already matches M4, early fusion adds no value (RQ2).',
+  do:[C('python -m ppc.models.train -m model=m3_late variant=frozen seed=0,1,2','laptop'),'Weights learned on train predictions; average vs weighted selected on val (D-033).'],
+  checks:['Same M1/M2 checkpoints as their own runs (same seed)']},
+ {n:'2.9',title:'M4 early fusion',week:'W12',hours:8,who:['laptop','Colab'],
+  goal:'Concatenate image and text embeddings, one multi-label head.',
+  why:'The only model that can learn image–caption interactions.',
+  do:[C('python -m ppc.models.train -m model=m4_early variant=frozen seed=0,1,2','laptop')],
+  checks:['Head size comparable to M3\'s two heads combined (fair capacity)'],
+  pitfalls:['A much bigger head would confound "fusion type" with "model size".']},
+ {n:'2.10',title:'Reference: CLIP joint embedding',week:'W12',hours:4,who:['laptop'],
+  goal:'CLIP image + text embeddings from one joint model, same head as M4.',
+  why:'Answers whether a jointly trained space beats separate encoders (thesis Section 1.4).',
+  do:[C('python -m ppc.models.train -m model=ref_clip variant=frozen seed=0,1,2','laptop')],checks:['3 seeds, val only']},
+ {n:'2.11',title:'Optional: cross-attention fusion',week:'W12',hours:4,who:['Colab'],tags:['GPU'],
+  goal:'A small cross-attention block before the M4 head — only if time allows.',
+  why:'Second in the cut order; the thesis stands without it.',
+  do:['Skip if W12 is late; record the cut in decisions.md.'],checks:['Either done with 3 seeds or explicitly cut']}
+]},
+{id:'stD',title:'D · Fine-tuning and seeds',sub:'Weeks 13–14 · ≈ 36 h · GPU',steps:[
+ {n:'2.12',title:'Fine-tune the last encoder blocks',week:'W13',hours:14,who:['Colab / Kaggle'],tags:['GPU'],
+  goal:'Fine-tuned M1, M2, M4 and reference with a low learning rate; M3 reuses fine-tuned M1/M2.',
+  why:'The plan\'s main setting; frozen runs stay as baselines.',
+  do:[C('python scripts/run_pipeline.py --stages models.train','Colab / Kaggle'),'Checkpoint every epoch to Drive; early stopping on val loss.'],
+  checks:['All runs finished for 3 seeds','Each run records GPU, PyTorch, CUDA (D-025)'],
+  pitfalls:['Run all models of one comparison on the same GPU type where possible; note any exception.'],decisions:['D-034']},
+ {n:'2.13',title:'Hyperparameter search on validation',week:'W13',hours:8,who:['Colab / Kaggle'],tags:['GPU'],
+  goal:'A small, recorded grid (lr, epochs, blocks) per model family.',
+  why:'Equal tuning effort for each model keeps the comparison fair.',
+  do:['Same grid size for every model; every tried setting stays in results/ (no silent discarding).'],
+  checks:['Grid and chosen setting documented per model']},
+ {n:'2.14',title:'Three seeds per final configuration',week:'W14',hours:14,who:['Colab / Kaggle'],tags:['GPU'],
+  goal:'≥ 3 seeds for every final model × variant.',
+  why:'Run-to-run variance (incl. GPU nondeterminism) must be smaller than the differences you claim.',
+  do:[C('python -m ppc.models.train -m model=m1_image,m2_text,m3_late,m4_early,ref_clip variant=finetuned seed=0,1,2','Colab / Kaggle')],
+  checks:['15 fine-tuned + 15 frozen runs present','Seed spread recorded in a summary JSON']}
+]},
+{id:'stE',title:'E · Calibrate, check, freeze',sub:'Weeks 14–15 · ≈ 26 h · gate',steps:[
+ {n:'2.15',title:'Calibrate scores on validation',week:'W14',hours:8,who:['laptop'],diagram:'calib',
+  goal:'Temperature scaling and isotonic regression per model; ECE before and after.',
+  why:'The policy layer compares scores with thresholds; uncalibrated scores move every decision.',
+  do:[C('python scripts/run_pipeline.py --stages models.calibrate','laptop'),'Choose the method per model by val ECE (D-035).'],
+  expect:{pre:'results/p2/calibration/m4_early-finetuned.json: {"ece_before": …, "ece_after": …, "method": "temperature"}',src:'fitted on val; test untouched'},
+  checks:['Reliability diagrams generated for every model','Calibrators saved next to the checkpoints']},
+ {n:'2.16',title:'Validation results table (no test)',week:'W15',hours:6,who:['laptop'],
+  goal:'Generated val tables per model and category with seed spread.',
+  why:'Shows the models work before Phase 4; the final RQ1/RQ2 numbers come from test in Phase 5.',
+  do:['Table builder in scripts/ from results/p2; listed in docs/reproduce.md.'],
+  checks:['No test numbers anywhere in results/p2']},
+ {n:'2.17',title:'Reviews, freeze models-v1, close the phase',week:'W15',hours:12,who:['Claude','you'],tags:['gate'],
+  goal:'Hashes of the chosen checkpoints and calibrators; tag models-v1; README + pages updated.',
+  why:'The policy thresholds (Phase 4) must be fitted on fixed models.',
+  do:['Ask Claude to run the methodology-reviewer on Phase 2.',C('uv run python scripts/freeze.py freeze models v1 results/p2/models_manifest.json','laptop'),'Weights stay on Drive (hash list in the manifest); the API weights go to Azure Blob in Phase 6.','Ask Claude: "complete phase 2".'],
+  checks:['Reviewer: no blockers','Tag models-v1 pushed','README and roadmap say done']}
+]}];
+Kit.steps(STAGES,'p2v2',DIAGRAMS);
+
+Kit.checklist('gateList',[
+ 'labels-v1 and splits-v1 verified before training (2.1)',
+ 'Encoders chosen by a validation pilot; D-030 recorded (2.3)',
+ 'Features cached with a recorded cache key; all models read the same features (2.4)',
+ 'M1, M2, M3, M4 and the reference trained on the same splits, frozen and fine-tuned, ≥ 3 seeds each (2.5–2.14)',
+ 'Equal tuning effort per model; every tried setting kept (2.13)',
+ 'Calibration fitted on validation; ECE before/after reported (2.15)',
+ 'No test-split labels read anywhere in Phase 2 (2.16)',
+ 'methodology-reviewer: no blockers; models-v1 frozen and tagged (2.17)',
+ 'README, roadmap and this page updated via /phase-complete 2'],'p2v2-gate');
+
+const Q=[
+ ['Methodology','How do you make sure differences between M1–M4 come only from the modality or fusion type?','All models read the same frozen splits, the same posts and the same cached features, use the same head design and loss, get the same tuning budget and the same seeds. The only thing that changes is which inputs reach the head and where they are combined.','List the controlled factors; examiners look for one you forgot (e.g. head size).'],
+ ['Methodology','Why late fusion and early fusion, and what is the difference?','Late fusion trains two detectors and combines their scores after prediction; it cannot learn interactions between image and caption. Early fusion joins the embeddings before one head, so it can learn that a harmless photo plus a revealing caption is risky. RQ2 asks whether that capability matters on this data.',''],
+ ['Methodology','Why also a CLIP joint-embedding reference?','CLIP\'s image and text encoders were trained together into one space, unlike two separately chosen encoders. The reference tells whether a joint space helps, independent of the fusion head — the comparison promised in Section 1.4.',''],
+ ['Methodology','Why pretrained encoders with trained heads, not prompting a vision-language model?','The thesis argument is that models follow written rules poorly and inconsistently; a deterministic policy over calibrated scores is testable. Trained heads give calibrated, per-category scores the policy can read; prompting gives free text. A zero-shot prompt baseline is optional and first in the cut order.',''],
+ ['Methodology','How did you choose the encoders?','In a one-week pilot on validation data: frozen features plus a linear head for each candidate, compared on macro-F1, high-risk recall, memory and time. The choice and its table are recorded (D-030); the test split was not used.',''],
+ ['Methodology','Why keep frozen-feature runs if you fine-tune anyway?','They are a cheap, stable baseline, they show how much fine-tuning adds, and they are the fallback if GPU time runs out. Both variants are reported.',''],
+ ['Statistics','Why three seeds?','Training has randomness (initialisation, data order, GPU kernels). Three seeds show whether a difference is larger than run-to-run noise; Phase 5 adds bootstrap intervals over posts on top.','Three is the plan\'s minimum; say so, don\'t claim it is "enough" universally.'],
+ ['Statistics','How do you handle rare categories in training?','Weighted binary cross-entropy with pos_weight from train counts, capped to avoid instability (D-032), and per-category metrics so a rare category cannot hide behind the macro average.',''],
+ ['Statistics','What is calibration and why does your system need it?','A calibrated score of 0.8 means the category is present about 80% of the time. The policy compares scores with fixed thresholds, so an over-confident model would trigger warnings it should not. I fit temperature scaling or isotonic regression on validation and report ECE before and after.',''],
+ ['Statistics','Temperature scaling or isotonic regression — which and why?','Temperature has one parameter per model and cannot overfit much; isotonic is more flexible but needs more data. I choose per model by validation ECE (D-035); with few positives, temperature is the safer default.',''],
+ ['Reproducibility','How can someone rerun your training?','Each run is a Hydra config plus seed at a tagged commit; the results JSON stores config, seed, commit, GPU and library versions; features are cached under a key that includes the manifest hash; the pipeline stage reruns it on any GPU.',''],
+ ['Reproducibility','You trained on free cloud GPUs. Could results depend on the hardware?','Slightly, because some GPU kernels are nondeterministic. I record the GPU model per run, run comparisons on the same GPU type where possible and rely on three seeds plus bootstrap intervals, so a claimed difference must exceed that noise.',''],
+ ['Engineering','How do you survive a Colab disconnect in the middle of training?','Checkpoints are written to Drive every epoch, features are cached, and the pipeline skips finished stages; rerunning the notebook resumes from the last checkpoint.',''],
+ ['Engineering','Why cache features?','Frozen-feature runs then take minutes on a CPU, every model reads byte-identical inputs, and GPU time is spent only on fine-tuning. The cache key includes the encoder, manifest hash and preprocessing version so stale features cannot be reused.',''],
+ ['Validity','How do you prevent tuning on the test set in this phase?','Every choice — encoder, learning rate, epochs, fusion weights, calibration — is made on validation. The evaluation code refuses split=test until the policy-v1.0 tag exists, and every metrics file records its split, so a test number would be visible in review.','Name the code guard, not just the intention.'],
+ ['Validity','Is a bigger early-fusion head an unfair advantage?','It could be: then "fusion type" and "model size" are confounded. I keep M4\'s head comparable in parameters to M3\'s two heads and report the sizes.',''],
+ ['Validity','Your PRISM posts are synthetic. What does a good PRISM score mean?','That the model detects the cues present in synthetic posts. FineViP real-image results are reported separately; claims about real social media are limited to what the real data supports.','Never generalise synthetic results to real platforms.'],
+ ['Results','What if early fusion is not better than late fusion?','That is a valid answer to RQ2: on this data, interactions between image and caption add little beyond combining scores. I would report it with intervals and look at the disagreement subset where interactions should matter most.','Treat a null result as a result.'],
+ ['Results','What if the text-only model beats the image-only model?','Plausible for PRISM, whose captions are written to carry clues. It would say where privacy cues live in this data, not that images do not matter in general — FineViP image-only results show the visual side.',''],
+ ['Engineering','Why Hydra configs?','One file fully describes a run, overrides are recorded, and multi-runs over seeds and models are one command. This keeps the comparison systematic rather than ad hoc.',''],
+ ['Limitations','What are the main limitations of this phase?','Synthetic post data, limited GPU time (ViT-B size, last-block fine-tuning), English captions only, and few positives for some categories. Each is stated, and per-category intervals make the uncertainty visible.',''],
+ ['What if','What if you ran out of GPU time in week 14?','The frozen-feature runs of all models already answer RQ1 and RQ2 at a lower level; I would drop the reference fine-tune and the optional cross-attention first, as the cut order says.','']
+];
+Kit.qbank(Q,'p2v2-rates');
+</script>
+</body>
+</html>

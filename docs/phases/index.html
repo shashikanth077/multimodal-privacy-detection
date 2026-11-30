@@ -161,7 +161,7 @@ const PHASES=[
   d:'Repo layout, uv/Python 3.11, ruff+pytest, React/Vite skeleton, Docker Compose, CI workflow, Azure via Bicep + OIDC, a "hello" API and web app deployed to staging. Decisions log D-001…D-007.'},
  {id:1,status:'current',name:'P1 Data & label scheme',s:3,e:8,h:110,file:'phase-01-data.html',gate:'W8 · labels-v1, splits-v1',
   d:'FineViP link audit, PRISM post–image pairing, scenario set, label mapping table (unit: image/post/profile), risk tiers (Tsaprazlis 2026), second annotator + Cohen κ, frozen hashed manifests.'},
- {id:2,status:'planned',name:'P2 Four detectors',s:9,e:15,h:130,file:'phase-02-detectors.html',gate:'W15 · models-v1',
+ {id:2,status:'planned',preview:true,name:'P2 Four detectors',s:9,e:15,h:130,file:'phase-02-detectors.html',gate:'W15 · models-v1',
   d:'Encoder pilot (CLIP vs SigLIP, DeBERTa vs SBERT), M1 image, M2 text, M3 late fusion, M4 early fusion, CLIP joint reference; frozen + fine-tuned; 3 seeds; temperature/isotonic calibration; Hydra + MLflow.'},
  {id:3,status:'planned',name:'P3 App on a mock API',s:16,e:18,h:40,file:'phase-03-mock-app.html',gate:'W18 · demo on mock',
   d:'API contract (pydantic + TS types), mock server, Check-a-post + Result screens, accessibility rules, Vitest; deploy web to the storage static website (staging).'},
@@ -188,13 +188,13 @@ const PHASES=[
   const gx=sx(p.e+1);el('path',{d:`M${gx},${y+2} l9,9 l-9,9 l-9,-9z`,fill:'var(--warn)'},grp);
   const h=el('text',{x:gx+14,y:y+15,class:'lbl'},grp);h.textContent=p.h+' h';
   const show=()=>{document.querySelectorAll('.bar').forEach(b=>b.classList.remove('on'));grp.classList.add('on');
-   document.getElementById('phaseDetail').innerHTML=`<h3>${p.name} <span class="pill">W${p.s}–W${p.e}</span> <span class="pill gate">Gate ${p.gate}</span></h3><p>${p.d}</p>${p.status==='planned'?'<span class="muted">Phase page is created when the phase starts.</span>':`<a href="${p.file}">Open phase page →</a>`}`};
+   document.getElementById('phaseDetail').innerHTML=`<h3>${p.name} <span class="pill">W${p.s}–W${p.e}</span> <span class="pill gate">Gate ${p.gate}</span></h3><p>${p.d}</p>${p.status==='planned'&&!p.preview?'<span class="muted">Phase page is created when the phase starts.</span>':`<a href="${p.file}">${p.preview?'Open preview →':'Open phase page →'}</a>`}`};
   grp.addEventListener('click',show);grp.addEventListener('keydown',e=>{if(e.key==='Enter')show()});
  });
  const links=document.getElementById('phaseLinks');
  PHASES.forEach(p=>{const a=document.createElement('a');a.className='card phase-link';a.href=p.file;
-  const lab={done:'✓ Complete',current:'● Current',planned:'Planned'}[p.status];
-  if(p.status==='planned'){a.removeAttribute('href');a.style.cursor='default'}
+  const lab=p.status==='planned'&&p.preview?'Preview →':{done:'✓ Complete',current:'● Current',planned:'Planned'}[p.status];
+  if(p.status==='planned'&&!p.preview){a.removeAttribute('href');a.style.cursor='default'}
   a.innerHTML=`<span><b>${p.name}</b><br><span class="muted">W${p.s}–W${p.e} · ${p.h} h</span></span><span class="status ${p.status}">${lab}</span>`;links.appendChild(a)});
 })();
 
