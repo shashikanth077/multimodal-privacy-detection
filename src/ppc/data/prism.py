@@ -185,7 +185,7 @@ def _attributes(raw: Any, names: list[str] | None) -> dict[str, str]:
     if not isinstance(raw, dict):
         return {}
     out = {
-        str(k): str(v)
+        str(k): v if isinstance(v, str) else json.dumps(v, ensure_ascii=False, sort_keys=True)
         for k, v in raw.items()
         if v not in (None, "", [], {}) and str(v).strip().lower() not in {"none", "null", "n/a"}
     }
