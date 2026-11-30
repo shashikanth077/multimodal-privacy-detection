@@ -50,6 +50,12 @@ uv run python -m ppc.data.prism inspect <dir>     # then fill configs/data/prism
 uv run python -m ppc.data.links <manifest> results/p1/<ds>_links.json   # link audit (own machine)
 uv run python -m ppc.data.split <in> <out> --seed 20261130             # group split + hash
 uv run python -m ppc.labels.agreement a.csv b.csv results/p1/agreement.json
+uv run python -m ppc.data.audit <manifests…> --out results/p1/audit.json   # dataset audit
+uv run python -m ppc.labels.mapping scaffold|check <manifests…>   # mapping rows · W5 gate check
+uv run python -m ppc.labels.annotate sheet|validate|sample|reference …  # annotation workflow
+uv run python -m ppc.data.finalize        # final manifests + split report (W8)
+uv run python scripts/freeze.py freeze|verify …   # hash + record a frozen artefact
+# tools/annotator.html — offline annotation tool (open in a browser)
 python scripts/run_pipeline.py --list | --phase N | --stages a b | --all [--dry-run]  # end-to-end pipeline
 uv run python -m ppc.runtime info|link    # run metadata · link persistent storage (Drive on Colab)
 uv run python scripts/build_notebooks.py  # regenerate colab/*.ipynb (CI checks with --check)
@@ -75,6 +81,7 @@ web/       React 18 + TS + Vite + Tailwind + TanStack Query (no Redux)
 tests/     pytest   docker/  Dockerfiles + compose   infra/  Bicep + bootstrap
 scripts/   checks, pipeline runner, notebook builder docs/   phases/ colab.html decisions.md reproduce.md weekly/
 colab/     generated Colab notebooks + setup.sh + push_results.sh (GPU runs, D-024)
+tools/     offline research tools (annotator.html)   data/annotations/  annotation sheets (synthetic posts)
 ```
 
 ## GPU work (Colab / Kaggle) — see docs/colab.html
@@ -99,7 +106,7 @@ highlights → Dou et al. text-only → research dashboard → Azure prod (stagi
 
 ## Phase workflow (use the project skills)
 
-- Start a phase: `/phase-start <n>` — branch `phase/<n>-<slug>`, phase page, status `current`.
+- Start a phase: `/phase-start <n>` — branch `feature/phase-<n>-<slug>` (see "Git branches"), phase page, status `current`.
 - During a phase: record every methodological choice in `docs/decisions.md` (D-xxx, date,
   reason, status). Use `/experiment-run`, `/freeze-artifact`, `/weekly-note`.
 - Before closing: run the `methodology-reviewer` agent (and `privacy-reviewer` for anything
@@ -123,9 +130,13 @@ highlights → Dou et al. text-only → research dashboard → Azure prod (stagi
 
 ## HTML documentation conventions
 
-- One self-contained file per phase: `docs/phases/phase-0N-<slug>.html`. No external
-  scripts/CSS (opens offline, from a file, in the defence room). Copy the structure, CSS
-  tokens and JS helpers from `docs/phases/phase-00-setup.html`.
+- From Phase 1 on, pages are **generated**: edit `docs/phases/_src/phase-0N-<slug>.src.html`
+  (content: STAGES of numbered steps, DIAGRAMS, Q) and the shared kit `_src/kit.{css,js}`, then
+  `uv run python scripts/build_docs.py` (CI and a test fail if a built page is stale). The
+  built file is self-contained (opens offline in the defence room). Phase 0 is hand-written.
+- Each step has: goal, why it matters, before you start, exact commands with where to run
+  them (laptop / Colab), expected output (real numbers cited from results files), done-when
+  checks, pitfalls, decisions; diagrams sit inside the step they explain.
 - Required: `<body data-phase="N" data-phase-status="current|done">`, sticky TOC, header
   pills (phase, weeks, hours, gate), progress bar, ≥2 interactive SVG diagrams (click →
   detail panel; step-through or animation where a process is explained), task checklist and
