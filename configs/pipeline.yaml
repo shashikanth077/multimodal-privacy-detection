@@ -65,7 +65,75 @@ stages:
       --report results/p1/prism_load.json
     outputs: [data/manifests/prism_raw.parquet, results/p1/prism_load.json]
 
+  - name: data.audit
+    phase: 1
+    module: ppc.data.audit
+    needs: [data/manifests/finevip_raw.parquet, data/manifests/prism_raw.parquet]
+    run: >-
+      python -m ppc.data.audit data/manifests/finevip_raw.parquet
+      data/manifests/prism_raw.parquet --out results/p1/audit.json
+    outputs: [results/p1/audit.json]
+
+  - name: labels.check     # W5 gate: every source label has a valid mapping row (D-006)
+    phase: 1
+    module: ppc.labels.mapping
+    run: >-
+      python -m ppc.labels.mapping check data/manifests/finevip_raw.parquet
+      data/manifests/prism_raw.parquet > results/p1/mapping_check.json
+    outputs: [results/p1/mapping_check.json]
+
+  - name: annotate.sheet   # blank, blind, shuffled sheet for annotator A
+    phase: 1
+    module: ppc.labels.annotate
+    run: >-
+      python -m ppc.labels.annotate sheet data/manifests/prism_raw.parquet
+      data/annotations/sheet_a_blank.csv
+    outputs: [data/annotations/sheet_a_blank.csv]
+
+  - name: annotate.sample  # after A finished: stratified blind sample for annotator B
+    phase: 1
+    module: ppc.labels.annotate
+    needs: [data/annotations/a.csv]
+    run: >-
+      python -m ppc.labels.annotate sample data/annotations/a.csv
+      data/annotations/sheet_b_blank.csv --n 200
+    outputs: [data/annotations/sheet_b_blank.csv]
+
+  - name: labels.agreement
+    phase: 1
+    module: ppc.labels.agreement
+    needs: [data/annotations/a.csv, data/annotations/b.csv]
+    run: >-
+      python -m ppc.labels.agreement data/annotations/a.csv data/annotations/b.csv
+      results/p1/agreement.json
+    outputs: [results/p1/agreement.json]
+
+  - name: labels.reference # A's labels + adjudicated disagreements
+    phase: 1
+    module: ppc.labels.annotate
+    needs: [data/annotations/a.csv, data/annotations/b.csv, data/annotations/adjudication.csv]
+    run: >-
+      python -m ppc.labels.annotate reference data/annotations/a.csv data/annotations/b.csv
+      data/annotations/adjudication.csv data/annotations/reference.csv
+    outputs: [data/annotations/reference.csv]
+
+  - name: splits.finalize  # W8: final manifests + split report (D-020 check), then freeze
+    phase: 1
+    module: ppc.data.finalize
+    needs: [data/annotations/reference.csv, data/manifests/finevip_fetched.parquet]
+    run: python -m ppc.data.finalize --config configs/data/splits.yaml
+    outputs:
+      [data/manifests/finevip_final.parquet, data/manifests/prism_final.parquet,
+       results/p1/splits_report.json]
+
   # ---------------------------------------------------------------- Phase 2 · detectors (GPU)
+  - name: pilot.encoders   # W9: choose image/text encoders on validation (D-030)
+    phase: 2
+    gpu: true
+    module: ppc.models.pilot
+    run: python -m ppc.models.pilot split=val
+    outputs: [results/p2/pilot.json]
+
   - name: features.extract
     phase: 2
     gpu: true

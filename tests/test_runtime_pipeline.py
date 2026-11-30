@@ -136,3 +136,14 @@ def test_select_by_phase_and_name() -> None:
     assert p1 and all(s["phase"] == 1 for s in p1)
     with pytest.raises(SystemExit):
         rp.select(stages, Namespace(stages=["nope"], phase=None, all=False))
+
+
+def test_waiting_and_failed_outputs_removed(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("PPC_STORAGE", str(tmp_path / "store"))
+    w = {"name": "w", "phase": 1, "run": "true", "outputs": ["w.txt"], "needs": ["in.csv"]}
+    assert rp.status(w, tmp_path) == "waiting"
+    assert rp.run([w], dry_run=False, force=False, repo=tmp_path)[0]["before"] == "waiting"
+    half = {"name": "h", "phase": 1, "run": "echo partial > h.json; exit 1", "outputs": ["h.json"]}
+    with pytest.raises(SystemExit):
+        rp.run([half], dry_run=False, force=False, repo=tmp_path)
+    assert not (tmp_path / "h.json").exists()  # a failed stage never looks "done"
