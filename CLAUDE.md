@@ -14,7 +14,8 @@ Science comes first: the app is capped at ~15% of the hours (≈110 h of ≈760 
 1. **Freeze before you test.** Label scheme, splits and policy thresholds are frozen (hash +
    Git tag + decisions-log entry) _before_ the test split is used. Code must never read the
    test split unless the run config sets `split: test` and the tag `policy-v1.0` exists.
-   Hyperparameters and thresholds are tuned on **validation only**.
+   Hyperparameters and thresholds are tuned on **validation only**. Enforced in code by
+   `ppc.guard.assert_split_allowed` (D-038): every loader that reads labels or features calls it.
 2. **Same splits, same posts, same features** for M1–M4, so differences come only from
    modality / fusion. Splits: by person for PRISM, by image for FineViP.
 3. **Rules stay outside the model.** No language model in the decision path. The policy
@@ -57,6 +58,8 @@ uv run python -m ppc.data.finalize        # final manifests + split report (W8)
 uv run python scripts/freeze.py freeze|verify …   # hash + record a frozen artefact
 # tools/annotator.html — offline annotation tool (open in a browser)
 python scripts/run_pipeline.py --list | --phase N | --stages a b | --all [--dry-run]  # end-to-end pipeline
+uv run python -m ppc.features.extract --manifest … --encoders … --summary …  # feature cache (GPU)
+uv run python -m ppc.models.pilot --summary … --manifest … --out results/p2/pilot.json  # encoder pilot
 uv run python -m ppc.runtime info|link    # run metadata · link persistent storage (Drive on Colab)
 uv run python scripts/build_notebooks.py  # regenerate colab/*.ipynb (CI checks with --check)
 cd web && npm ci && npm test && npm run typecheck && npm run build

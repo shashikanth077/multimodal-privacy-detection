@@ -29,7 +29,7 @@ const Kit=(function(){
    st.steps.forEach(s=>{total++;const id='s'+s.n.replace('.','-');
     const meta=[`<span class="pill">${s.week}</span>`,`<span class="pill">${s.hours} h</span>`,
      ...(s.who||[]).map(w=>`<span class="pill ${/annotator|supervisor|you decide/i.test(w)?'human':'who'}">${w}</span>`),
-     ...(s.tags||[]).map(t=>`<span class="pill ${t==='GPU'?'gpu':t==='gate'?'gate':''}">${t}</span>`)].join(' ');
+     ...(s.tags||[]).map(t=>`<span class="pill ${t==='GPU'?'gpu':t==='gate'?'gate':/^after /.test(t)?'human':''}">${t==='after splits-v1'?'⏳ '+t:t}</span>`)].join(' ');
     let body='';
     if(s.goal)body+=`<h5>Goal</h5><p>${s.goal}</p>`;
     if(s.why)body+=`<h5>Why it matters</h5><p>${s.why}</p>`;
