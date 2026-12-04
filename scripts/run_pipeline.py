@@ -78,7 +78,15 @@ def run(stages: list[dict], dry_run: bool, force: bool, repo: Path = REPO) -> li
             print(f"· {s['name']:<20} planned (Phase {s['phase']}: {s['module']} not built yet)")
         elif st == "waiting":
             missing = [n for n in s["needs"] if not (repo / n).exists()]
-            print(f"… {s['name']:<20} waiting for {', '.join(missing)} (human step)")
+            every = (
+                load(repo / "configs" / "pipeline.yaml") if (repo / "configs").exists() else stages
+            )
+            makers = {o: t["name"] for t in every for o in t["outputs"]}
+            why = [
+                f"{n} (from stage {makers[n]})" if n in makers else f"{n} (human step)"
+                for n in missing
+            ]
+            print(f"… {s['name']:<20} waiting for {', '.join(why)}")
         elif st == "done" and not force:
             print(f"✓ {s['name']:<20} done (outputs exist; --force to rerun)")
         elif dry_run:
