@@ -1,1 +1,4 @@
-"""ppc.features — implemented in a later phase (see docs/phases/index.html)."""
+"""ppc.features: encoders and the feature cache (Phase 2).
+
+See docs/phases/phase-02-detectors.html.
+"""

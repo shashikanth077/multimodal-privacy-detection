@@ -215,8 +215,27 @@ Colab limits: free sessions end after ~12 h or ~90 min idle — keep the tab act
 prefer Kaggle (≈30 GPU h/week) for long multi-seed runs (D-005).
 """
         ),
-        *bootstrap("research", need_gpu=True),
-        md("## 2 · Run the Phase 2 stages"),
+        *bootstrap("data,gpu", need_gpu=True),
+        md(
+            """
+## 2 · Image-encoder pilot (runs in parallel to Phase 1, D-036)
+Needs `data/manifests/finevip_fetched.parquet` and the image cache on Drive (notebook 01,
+stage `finevip.images`). Extracts CLIP and SigLIP features for FineViP train + val, then
+trains one linear probe per category and encoder and compares them on validation.
+"""
+        ),
+        code("!python scripts/run_pipeline.py --stages features.finevip pilot.encoders"),
+        code(
+            """
+import json
+p = json.load(open("results/p2/pilot.json"))
+for name, e in p["encoders"].items():
+    ap, f1 = round(e["val_macro_ap"], 3), round(e["val_macro_f1"], 3)
+    print(name, "val macro-AP", ap, "macro-F1", f1)
+print("ranking:", p["ranking_by_val_macro_ap"])
+"""
+        ),
+        md("## 3 · All Phase 2 stages (later stages wait for splits-v1)"),
         code("!python scripts/run_pipeline.py --phase 2"),
         md(
             """
@@ -239,7 +258,7 @@ evaluation refuses to run unless tag `policy-v1.0` exists (CLAUDE.md rule 1).
 Use a GPU runtime.
 """
         ),
-        *bootstrap("research", need_gpu=True),
+        *bootstrap("data,gpu", need_gpu=True),
         md("## 2 · Plan, then run"),
         code("!python scripts/run_pipeline.py --all --dry-run"),
         code("!python scripts/run_pipeline.py --all"),

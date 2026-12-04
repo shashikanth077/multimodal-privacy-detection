@@ -127,19 +127,36 @@ stages:
        results/p1/splits_report.json]
 
   # ---------------------------------------------------------------- Phase 2 · detectors (GPU)
-  - name: pilot.encoders   # W9: choose image/text encoders on validation (D-030)
-    phase: 2
-    gpu: true
-    module: ppc.models.pilot
-    run: python -m ppc.models.pilot split=val
-    outputs: [results/p2/pilot.json]
-
-  - name: features.extract
+  - name: features.finevip # W9-10 (parallel to Phase 1, D-036): image features, FineViP train+val
     phase: 2
     gpu: true
     module: ppc.features.extract
-    run: python -m ppc.features.extract
-    outputs: [data/features/DONE]
+    needs: [data/manifests/finevip_fetched.parquet]
+    run: >-
+      python -m ppc.features.extract --manifest data/manifests/finevip_fetched.parquet
+      --encoders clip-vit-b-32 siglip-vit-b-16 --splits train val
+      --summary results/p2/features_finevip.json
+    outputs: [results/p2/features_finevip.json]
+
+  - name: pilot.encoders   # W9-10: linear probes on FineViP val → choose the image encoder (D-030)
+    phase: 2
+    module: ppc.models.pilot
+    needs: [results/p2/features_finevip.json]
+    run: >-
+      python -m ppc.models.pilot --summary results/p2/features_finevip.json
+      --manifest data/manifests/finevip_fetched.parquet --out results/p2/pilot.json
+    outputs: [results/p2/pilot.json]
+
+  - name: features.extract # after splits-v1 + D-030: features of the final manifests
+    phase: 2
+    gpu: true
+    module: ppc.features.extract
+    needs: [data/manifests/prism_final.parquet, configs/model/encoders.yaml]
+    run: >-
+      python -m ppc.features.extract --manifest data/manifests/prism_final.parquet
+      --encoders-config configs/model/encoders.yaml --image-root data/raw/PRISM
+      --splits train val --summary results/p2/features_prism.json
+    outputs: [results/p2/features_prism.json]
 
   - name: models.train
     phase: 2

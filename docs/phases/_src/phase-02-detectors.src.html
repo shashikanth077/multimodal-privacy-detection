@@ -9,7 +9,7 @@
 .models{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 </style>
 </head>
-<body data-phase="2" data-phase-status="planned">
+<body data-phase="2" data-phase-status="current">
 <nav class="toc">
   <a href="index.html">← Roadmap</a><a href="#overview">Architectures</a><a href="#guard">Split guard</a><a href="#guide">Step-by-step</a>
   <a href="#gate">Gate</a><a href="#decisions">Decisions</a><a href="#risks">Risks</a><a href="#defence">Defence Q&amp;A</a>
@@ -19,8 +19,9 @@
   <span class="pill">Phase 2 of 8</span> <span class="pill">Weeks 9–15</span> <span class="pill">≈ 130 h</span>
   <span class="pill gate">Gate W15 · tag models-v1</span> <span class="pill gpu">Colab / Kaggle GPU</span> <span class="pill">Objective 3 · RQ1 · RQ2</span>
   <h1>Four detectors on the same posts</h1>
-  <div class="note"><b>Preview — not started.</b> This phase starts with <code>/phase-start 2</code> once tags <code>labels-v1</code> and <code>splits-v1</code> exist.
-    Steps, commands and module names describe the plan; they become real as the code is written.</div>
+  <div class="note"><b>Parallel mode (D-036).</b> Phase 2 runs alongside Phase 1. Valid now: code, tests, FineViP image features and the
+    image-encoder pilot (FineViP's official split is already fixed). Steps marked <span class="pill">after splits-v1</span> wait for the
+    Phase 1 freeze; the test split stays locked in code until <code>policy-v1.0</code> (D-038).</div>
   <p class="lede">Train <b>M1 image-only</b>, <b>M2 text-only</b>, <b>M3 late fusion</b> and <b>M4 early fusion</b> (plus a CLIP joint-embedding reference)
     on <b>the same frozen splits, posts and features</b>, so any difference comes from the modality or the fusion type alone (RQ1, RQ2).
     Every model gets a frozen-feature baseline and a fine-tuned run, three seeds each, and calibrated scores — the policy layer in Phase 4 reads confidences.</p>
@@ -56,8 +57,11 @@
   <h2 id="decisions">Decisions in this phase</h2>
   <div class="card scrollx"><table>
     <tr><th>ID</th><th>Decision</th><th>When</th></tr>
+    <tr><td>D-036</td><td>Start Phase 2 in parallel with Phase 1: what may run before splits-v1</td><td>decided</td></tr>
+    <tr><td>D-037</td><td>Pilot design: FineViP 11 categories (H/L collapsed), identical class-balanced linear probes, val macro-AP</td><td>decided</td></tr>
+    <tr><td>D-038</td><td>Test-split guard in code (policy-v1.0)</td><td>decided</td></tr>
     <tr><td>D-030</td><td>Image encoder (CLIP vs SigLIP, ViT-B) and text encoder (DeBERTa-v3-base vs sentence-transformers) from the pilot</td><td>W9</td></tr>
-    <tr><td>D-031</td><td>Feature cache key = encoder id + manifest hash + preprocessing version</td><td>W10</td></tr>
+    <tr><td>D-031</td><td>Feature cache key = encoder + manifest hash + preprocessing version</td><td>decided</td></tr>
     <tr><td>D-032</td><td>Loss weighting for rare categories (pos_weight from train counts) and its cap</td><td>W11</td></tr>
     <tr><td>D-033</td><td>Late-fusion weighting learned on train, selected on val; early fusion = concatenation (cross-attention only if time)</td><td>W12</td></tr>
     <tr><td>D-034</td><td>Fine-tuning depth (last N blocks) and learning rates</td><td>W13</td></tr>
@@ -180,95 +184,100 @@ const DIAGRAMS={
 const C=(cmd,where)=>({cmd,where});
 const STAGES=[
 {id:'stA',title:'A · Prepare',sub:'Week 9 · ≈ 20 h · gate check, GPU plan, encoder pilot',steps:[
- {n:'2.1',title:'Check the Phase 1 gate and plan GPU time',week:'W9',hours:2,who:['you'],diagram:'budget',
-  goal:'Confirm the frozen inputs exist and that the run plan fits the GPU budget.',
-  why:'Training on unfrozen splits would break rule 2; running out of GPU in W14 would cut the fine-tuned runs.',
-  do:[C('git tag -l "labels-v1" "splits-v1"\nuv run python scripts/freeze.py verify data/frozen/splits-v1.sha256','laptop'),'Use the planner above; write the plan (runs × minutes) into the week-9 note.'],
-  checks:['Both tags exist and verify prints "all files match"','GPU plan fits in about 1.5 weeks of Kaggle time'],decisions:['D-005']},
- {n:'2.2',title:'Training code skeleton and configs',week:'W9',hours:8,who:['laptop'],
-  goal:'ppc.features, ppc.models with Hydra configs per model; unit tests on tiny random tensors.',
-  why:'One code path for all models is what makes the comparison fair; tests catch shape and label-order bugs before GPU time is spent.',
-  do:['Create <code>configs/model/{m1_image,m2_text,m3_late,m4_early,ref_clip}.yaml</code> and <code>configs/train.yaml</code> (seed, lr, epochs, split).','Implement dataset (reads *_final.parquet, verifies hash), heads, losses; add the stages to <code>configs/pipeline.yaml</code> and <code>docs/colab.html</code>.',C('uv run pytest tests/test_models.py','laptop')],
-  checks:['Every model trains one step on random data in the tests','Label order comes from the mapping table, not hard-coded'],
+ {n:'2.1',title:'Start in parallel: what may run before splits-v1',week:'W9 (started W2, D-036)',hours:2,who:['you'],diagram:'budget',
+  goal:'Know exactly which Phase 2 work is valid now and which waits for the Phase 1 freeze; plan GPU time.',
+  why:'Training M1–M4 on unfrozen splits would break rule 2; the parallel start is only safe because the allowed work uses FineViP\'s fixed official split.',
+  do:['Allowed now: code + tests (2.2), FineViP image features (2.4a) and the image-encoder pilot (2.3).','Waits for <code>labels-v1</code> / <code>splits-v1</code>: the text-encoder pilot, features of the final manifests (2.4b) and every step marked <span class="pill">after splits-v1</span>.',C('python scripts/run_pipeline.py --phase 2 --dry-run','laptop'),'Use the planner above for the GPU budget; note it in the weekly note.'],
+  expect:{pre:'… features.finevip     waiting for data/manifests/finevip_fetched.parquet (from stage finevip.images)\n… pilot.encoders       waiting for results/p2/features_finevip.json (from stage features.finevip)\n… features.extract     waiting for data/manifests/prism_final.parquet (from stage splits.finalize), configs/model/encoders.yaml (human step)',src:'real dry-run output on 2026-12-04'},
+  checks:['D-036 read and agreed','GPU plan fits in about 1.5 weeks of Kaggle time'],decisions:['D-005','D-036']},
+ {n:'2.2',title:'Code foundation: guard, metrics, encoders, cache, pilot',week:'W9',hours:8,who:['laptop'],
+  goal:'The shared code every model uses, with tests that run without a GPU.',
+  why:'One code path for all models makes the comparison fair; tests catch label-order and leakage bugs before GPU time is spent.',
+  do:['Built: <code>ppc.guard</code> (test split locked until policy-v1.0, D-038), <code>ppc.evaluation.metrics</code> (per-category P/R/F1, AP, macro/micro; undefined categories reported, not zeroed), <code>ppc.features.encoders</code> (pinned CLIP / SigLIP / DeBERTa / SBERT + a deterministic dummy), <code>ppc.features.cache</code> (D-031), <code>ppc.features.extract</code>, <code>ppc.models.pilot</code>.',C('uv run pytest tests/test_guard_metrics.py tests/test_features_pilot.py','laptop'),'Still to build after splits-v1: dataset over *_final.parquet, heads, M1–M4 training (<code>ppc.models.train</code>), calibration.'],
+  expect:{pre:'14 passed',src:'the dummy encoder runs extraction → cache → pilot end to end on CPU'},
+  checks:['Tests pass locally and in CI','Category order comes from the data / mapping table, never typed in code'],
   pitfalls:['Never copy category names or thresholds into code (rule 4).']},
- {n:'2.3',title:'Encoder pilot on FineViP validation',week:'W9',hours:10,who:['Colab'],tags:['GPU'],
-  goal:'Choose the image encoder (CLIP vs SigLIP, ViT-B) and text encoder (DeBERTa-v3-base vs a sentence-transformers model).',
-  why:'The plan fixes the size (ViT-B) but leaves the family open; the pilot makes the choice data-driven and cheap.',
-  do:['Frozen features + linear head for each candidate, FineViP train → FineViP val (images) and PRISM val (captions).',C('python scripts/run_pipeline.py --stages pilot.encoders','Colab'),'Compare val macro-F1, high-risk recall, GPU memory and time; record D-030.'],
-  expect:{pre:'results/p2/pilot.json: {"clip-vit-b": {"val_macro_f1": …}, "siglip-b": {…}, ...}',src:'validation only — no test split'},
-  checks:['D-030 written with the table that justified it'],
-  pitfalls:['Do not pick by test, and do not re-run the pilot after seeing final results.']}
+ {n:'2.3',title:'Image-encoder pilot on FineViP validation',week:'W9–10',hours:10,who:['Colab'],tags:['GPU'],
+  goal:'Choose the image encoder (CLIP ViT-B/32 vs SigLIP ViT-B/16) by a fair linear-probe comparison.',
+  why:'The plan fixes the size (ViT-B) but not the family; the pilot makes the choice data-driven, cheap and recorded.',
+  before:['finevip_fetched.parquet and the image cache on Drive (Phase 1 step 1.6)'],
+  do:['Open <code>colab/02_phase2_detectors.ipynb</code> with a T4 GPU and run the pilot cell:',C('python scripts/run_pipeline.py --stages features.finevip pilot.encoders','Colab'),
+      'Label space for the pilot only: the 11 FineViP categories, High/Low collapsed, Public excluded (D-037). One class-balanced logistic probe per category, identical for both encoders.',
+      'Compare val macro-AP (primary), macro-F1, extraction time and memory; write D-030 and <code>configs/model/encoders.yaml</code> (<code>image: &lt;name&gt;</code>).'],
+  expect:{pre:'results/p2/pilot.json\n{"encoders": {"clip-vit-b-32": {"val_macro_ap": …, "val_macro_f1": …, "n_train": …, "n_val": …},\n              "siglip-vit-b-16": {…}},\n "ranking_by_val_macro_ap": [...]}',src:'train + val only; the guard refuses the test split'},
+  checks:['pilot.json committed via a colab/results-… PR','D-030 written with the table that justified it','configs/model/encoders.yaml names the chosen image encoder'],
+  pitfalls:['The text-encoder half of the pilot needs annotated PRISM captions: it runs after labels-v1 (D-036).','Never re-run the pilot after seeing test results.'],decisions:['D-030','D-037']}
 ]},
 {id:'stB',title:'B · Features and single-modality baselines',sub:'Weeks 10–11 · ≈ 26 h',steps:[
  {n:'2.4',title:'Extract and cache features',week:'W10',hours:6,who:['Colab'],tags:['GPU'],
-  goal:'Embeddings for every image and caption of the final manifests, cached on Drive.',
-  why:'Frozen-feature runs then take minutes on CPU, and all models read identical features (rule 2).',
-  do:[C('python scripts/run_pipeline.py --stages features.extract','Colab'),'Cache key = encoder id + manifest hash + preprocessing version (D-031).'],
-  checks:['Feature files exist for train, val and test rows (extraction reads images, never labels)','Cache key recorded in results/p2/features.json'],decisions:['D-031']},
- {n:'2.5',title:'M1 and M2 frozen-feature baselines',week:'W10',hours:8,who:['laptop'],
+  goal:'(a) now: FineViP train/val image features for the pilot; (b) after splits-v1: features of the final manifests for M1–M4.',
+  why:'Frozen-feature runs then take minutes on CPU, and every model reads byte-identical features (rule 2).',
+  do:['(a) is part of 2.3 (stage <code>features.finevip</code>).',{text:'(b) after splits-v1 and D-030:',...C('python scripts/run_pipeline.py --stages features.extract','Colab')},'Cache key = encoder + manifest hash + preprocessing version (D-031); a changed manifest gives a new key and loading old features fails.'],
+  checks:['Train and val features cached; test features are extracted only in Phase 5, after policy-v1.0 (guard)','Summary JSON lists each cache key, item counts and missing images'],decisions:['D-031','D-038']},
+ {n:'2.5',title:'M1 and M2 frozen-feature baselines',week:'W10',hours:8,tags:['after splits-v1'],who:['laptop'],
   goal:'Image-only and text-only heads on cached features, 3 seeds, validation metrics.',
   why:'The quick baseline for RQ1 and the fallback if fine-tuning fails.',
   do:[C('python -m ppc.models.train -m model=m1_image,m2_text variant=frozen seed=0,1,2','laptop')],
   expect:{pre:'results/p2/train/m1_image-frozen-s0/metrics.json: {"split": "val", "macro_f1": …, "per_category": {…}}',src:'each file has config, seed, commit, GPU / CPU info'},
   checks:['3 seeds per model','Every metrics.json says split: val']},
- {n:'2.6',title:'Weighted loss for rare categories',week:'W11',hours:4,who:['laptop'],
+ {n:'2.6',title:'Weighted loss for rare categories',week:'W11',hours:4,tags:['after splits-v1'],who:['laptop'],
   goal:'pos_weight per category from train counts, with a cap; compared against unweighted on val.',
   why:'Rare high-risk categories would otherwise be ignored by the loss — the plan requires a weighted loss.',
   do:['Compute pos_weight = negatives / positives on train; cap it (e.g. 20) to avoid instability; record D-032.'],
   checks:['Weights come from train only and are saved with the run']},
- {n:'2.7',title:'Error check of the baselines',week:'W11',hours:8,who:['you'],
+ {n:'2.7',title:'Error check of the baselines',week:'W11',hours:8,tags:['after splits-v1'],who:['you'],
   goal:'Look at false positives and negatives per category on val before building fusion.',
   why:'Catching label-mapping or preprocessing bugs now saves every later run.',
   do:['Open 20 errors per model; note patterns (dark images, sarcasm, non-English text).'],
   checks:['A short error note in docs/weekly; bugs fixed before W12']}
 ]},
 {id:'stC',title:'C · Fusion models',sub:'Week 12 · ≈ 22 h · RQ2',steps:[
- {n:'2.8',title:'M3 late fusion',week:'W12',hours:6,who:['laptop'],diagram:'fusion',
+ {n:'2.8',title:'M3 late fusion',week:'W12',hours:6,tags:['after splits-v1'],who:['laptop'],diagram:'fusion',
   goal:'Combine M1 and M2 scores: plain average, then per-category weights.',
   why:'The simplest fusion: if it already matches M4, early fusion adds no value (RQ2).',
   do:[C('python -m ppc.models.train -m model=m3_late variant=frozen seed=0,1,2','laptop'),'Weights learned on train predictions; average vs weighted selected on val (D-033).'],
   checks:['Same M1/M2 checkpoints as their own runs (same seed)']},
- {n:'2.9',title:'M4 early fusion',week:'W12',hours:8,who:['laptop','Colab'],
+ {n:'2.9',title:'M4 early fusion',week:'W12',hours:8,tags:['after splits-v1'],who:['laptop','Colab'],
   goal:'Concatenate image and text embeddings, one multi-label head.',
   why:'The only model that can learn image–caption interactions.',
   do:[C('python -m ppc.models.train -m model=m4_early variant=frozen seed=0,1,2','laptop')],
   checks:['Head size comparable to M3\'s two heads combined (fair capacity)'],
   pitfalls:['A much bigger head would confound "fusion type" with "model size".']},
- {n:'2.10',title:'Reference: CLIP joint embedding',week:'W12',hours:4,who:['laptop'],
+ {n:'2.10',title:'Reference: CLIP joint embedding',week:'W12',hours:4,tags:['after splits-v1'],who:['laptop'],
   goal:'CLIP image + text embeddings from one joint model, same head as M4.',
   why:'Answers whether a jointly trained space beats separate encoders (thesis Section 1.4).',
   do:[C('python -m ppc.models.train -m model=ref_clip variant=frozen seed=0,1,2','laptop')],checks:['3 seeds, val only']},
- {n:'2.11',title:'Optional: cross-attention fusion',week:'W12',hours:4,who:['Colab'],tags:['GPU'],
+ {n:'2.11',title:'Optional: cross-attention fusion',week:'W12',hours:4,who:['Colab'],tags:['after splits-v1','GPU'],
   goal:'A small cross-attention block before the M4 head — only if time allows.',
   why:'Second in the cut order; the thesis stands without it.',
   do:['Skip if W12 is late; record the cut in decisions.md.'],checks:['Either done with 3 seeds or explicitly cut']}
 ]},
 {id:'stD',title:'D · Fine-tuning and seeds',sub:'Weeks 13–14 · ≈ 36 h · GPU',steps:[
- {n:'2.12',title:'Fine-tune the last encoder blocks',week:'W13',hours:14,who:['Colab / Kaggle'],tags:['GPU'],
+ {n:'2.12',title:'Fine-tune the last encoder blocks',week:'W13',hours:14,who:['Colab / Kaggle'],tags:['after splits-v1','GPU'],
   goal:'Fine-tuned M1, M2, M4 and reference with a low learning rate; M3 reuses fine-tuned M1/M2.',
   why:'The plan\'s main setting; frozen runs stay as baselines.',
   do:[C('python scripts/run_pipeline.py --stages models.train','Colab / Kaggle'),'Checkpoint every epoch to Drive; early stopping on val loss.'],
   checks:['All runs finished for 3 seeds','Each run records GPU, PyTorch, CUDA (D-025)'],
   pitfalls:['Run all models of one comparison on the same GPU type where possible; note any exception.'],decisions:['D-034']},
- {n:'2.13',title:'Hyperparameter search on validation',week:'W13',hours:8,who:['Colab / Kaggle'],tags:['GPU'],
+ {n:'2.13',title:'Hyperparameter search on validation',week:'W13',hours:8,who:['Colab / Kaggle'],tags:['after splits-v1','GPU'],
   goal:'A small, recorded grid (lr, epochs, blocks) per model family.',
   why:'Equal tuning effort for each model keeps the comparison fair.',
   do:['Same grid size for every model; every tried setting stays in results/ (no silent discarding).'],
   checks:['Grid and chosen setting documented per model']},
- {n:'2.14',title:'Three seeds per final configuration',week:'W14',hours:14,who:['Colab / Kaggle'],tags:['GPU'],
+ {n:'2.14',title:'Three seeds per final configuration',week:'W14',hours:14,who:['Colab / Kaggle'],tags:['after splits-v1','GPU'],
   goal:'≥ 3 seeds for every final model × variant.',
   why:'Run-to-run variance (incl. GPU nondeterminism) must be smaller than the differences you claim.',
   do:[C('python -m ppc.models.train -m model=m1_image,m2_text,m3_late,m4_early,ref_clip variant=finetuned seed=0,1,2','Colab / Kaggle')],
   checks:['15 fine-tuned + 15 frozen runs present','Seed spread recorded in a summary JSON']}
 ]},
 {id:'stE',title:'E · Calibrate, check, freeze',sub:'Weeks 14–15 · ≈ 26 h · gate',steps:[
- {n:'2.15',title:'Calibrate scores on validation',week:'W14',hours:8,who:['laptop'],diagram:'calib',
+ {n:'2.15',title:'Calibrate scores on validation',week:'W14',hours:8,tags:['after splits-v1'],who:['laptop'],diagram:'calib',
   goal:'Temperature scaling and isotonic regression per model; ECE before and after.',
   why:'The policy layer compares scores with thresholds; uncalibrated scores move every decision.',
   do:[C('python scripts/run_pipeline.py --stages models.calibrate','laptop'),'Choose the method per model by val ECE (D-035).'],
   expect:{pre:'results/p2/calibration/m4_early-finetuned.json: {"ece_before": …, "ece_after": …, "method": "temperature"}',src:'fitted on val; test untouched'},
   checks:['Reliability diagrams generated for every model','Calibrators saved next to the checkpoints']},
- {n:'2.16',title:'Validation results table (no test)',week:'W15',hours:6,who:['laptop'],
+ {n:'2.16',title:'Validation results table (no test)',week:'W15',hours:6,tags:['after splits-v1'],who:['laptop'],
   goal:'Generated val tables per model and category with seed spread.',
   why:'Shows the models work before Phase 4; the final RQ1/RQ2 numbers come from test in Phase 5.',
   do:['Table builder in scripts/ from results/p2; listed in docs/reproduce.md.'],
@@ -282,7 +291,8 @@ const STAGES=[
 Kit.steps(STAGES,'p2v2',DIAGRAMS);
 
 Kit.checklist('gateList',[
- 'labels-v1 and splits-v1 verified before training (2.1)',
+ 'Parallel start documented (D-036); labels-v1 and splits-v1 verified before any M1–M4 run (2.1)',
+ 'Test-split guard in place and tested (2.2, D-038)',
  'Encoders chosen by a validation pilot; D-030 recorded (2.3)',
  'Features cached with a recorded cache key; all models read the same features (2.4)',
  'M1, M2, M3, M4 and the reference trained on the same splits, frozen and fine-tuned, ≥ 3 seeds each (2.5–2.14)',
@@ -293,6 +303,12 @@ Kit.checklist('gateList',[
  'README, roadmap and this page updated via /phase-complete 2'],'p2v2-gate');
 
 const Q=[
+ ['Methodology','You started Phase 2 before your splits were frozen. Isn\'t that tuning before freezing?','Only work that cannot touch unfrozen data started early: code, tests, and the image-encoder pilot on FineViP\'s official train and validation split, which is fixed by the dataset authors and independent of my label scheme. Every M1–M4 run waits for splits-v1, and the test split is locked in code until policy-v1.0 (D-036, D-038).','Say precisely what ran early and why it cannot leak.'],
+ ['Validity','How is the test split protected in code?','Every loader that hands labels or features to a model calls assert_split_allowed; it refuses "test" unless the Git tag policy-v1.0 exists. A unit test asserts the tag does not exist yet, so the guard is visibly active, and feature extraction itself refuses test images before the freeze.',''],
+ ['Methodology','Why does the pilot use FineViP\'s own categories and not your target categories?','The target categories (D-006) are decided only in Phase 1. The pilot asks a narrower question — which frozen image features carry the most privacy signal — and FineViP\'s 11 categories with High/Low collapsed answer it without depending on D-006 (D-037).',''],
+ ['Statistics','Why average precision as the pilot metric?','AP is threshold-free: before calibration, a fixed 0.5 threshold would reward whichever encoder happens to be better calibrated rather than better at ranking. Macro-AP over the 11 categories treats rare categories equally; macro-F1 is reported as a secondary check.',''],
+ ['Methodology','Why a logistic-regression probe with fixed settings for both encoders?','A linear probe measures how much signal the frozen features carry; identical settings (class-balanced, C = 1.0) keep the comparison fair. Tuning each encoder separately would mix "better features" with "more tuning".',''],
+ ['Engineering','How do you prevent stale features from being reused?','The cache key contains the encoder name (pinned weights), the manifest hash and a preprocessing version; loading re-checks the full manifest hash. Any change produces a new key, and a test shows an edited manifest is rejected (D-031).',''],
  ['Methodology','How do you make sure differences between M1–M4 come only from the modality or fusion type?','All models read the same frozen splits, the same posts and the same cached features, use the same head design and loss, get the same tuning budget and the same seeds. The only thing that changes is which inputs reach the head and where they are combined.','List the controlled factors; examiners look for one you forgot (e.g. head size).'],
  ['Methodology','Why late fusion and early fusion, and what is the difference?','Late fusion trains two detectors and combines their scores after prediction; it cannot learn interactions between image and caption. Early fusion joins the embeddings before one head, so it can learn that a harmless photo plus a revealing caption is risky. RQ2 asks whether that capability matters on this data.',''],
  ['Methodology','Why also a CLIP joint-embedding reference?','CLIP\'s image and text encoders were trained together into one space, unlike two separately chosen encoders. The reference tells whether a joint space helps, independent of the fusion head — the comparison promised in Section 1.4.',''],
