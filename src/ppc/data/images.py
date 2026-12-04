@@ -148,3 +148,9 @@ def main(argv: Sequence[str] | None = None) -> None:
 
 if __name__ == "__main__":
     main()
+
+
+def cached_file(cache: Path, sha: str) -> Path | None:
+    """Path of a cached image by its SHA-256 (any extension), or None if not cached."""
+    hits = sorted((Path(cache) / sha[:2]).glob(f"{sha}.*"))
+    return hits[0] if hits else None
