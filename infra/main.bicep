@@ -17,6 +17,9 @@ param apiPort int = 80
 
 param gitSha string = 'bootstrap'
 
+@description('Object id of the GitHub deployer (GitHub variable AZURE_DEPLOYER_OBJECT_ID). When set, it gets\nStorage Blob Data Contributor on this storage account only, to upload the web build (D-012).')
+param deployerPrincipalId string = ''
+
 var prefix = 'ppc-${env}'
 var unique = uniqueString(resourceGroup().id)
 var tags = { project: 'privacy-post-check', env: env, purpose: 'master-thesis-demo' }
@@ -78,6 +81,7 @@ var webOrigin = substring(storage.properties.primaryEndpoints.web, 0, length(sto
 
 var acrPullRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7f951dda-4ed3-4680-a7ca-43fe172d538d')
 var blobReaderRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '2a2b9908-6ea1-4ae2-8e65-a410df84e7d1')
+var blobContributorRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'ba92f5b4-2d11-453d-a403-e96b0029c9fe')
 
 resource acrPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(acr.id, apiIdentity.id, acrPullRole)
@@ -89,12 +93,26 @@ resource acrPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   }
 }
 
+// D-012: the API identity reads model weights only — scoped to the models/ container, so it
+// cannot read the $web container or anything else in the account.
 resource blobRead 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(storage.id, apiIdentity.id, blobReaderRole)
-  scope: storage
+  name: guid(modelsContainer.id, apiIdentity.id, blobReaderRole)
+  scope: modelsContainer
   properties: {
     roleDefinitionId: blobReaderRole
     principalId: apiIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+// D-012: the deployer may write blobs in this storage account only (web build upload), not
+// across the resource group. Created only when the deployer's object id is passed.
+resource deployerWebWrite 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(deployerPrincipalId)) {
+  name: guid(storage.id, deployerPrincipalId, blobContributorRole)
+  scope: storage
+  properties: {
+    roleDefinitionId: blobContributorRole
+    principalId: deployerPrincipalId
     principalType: 'ServicePrincipal'
   }
 }
@@ -145,6 +163,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
           env: [
             { name: 'PPC_ENV', value: env }
             { name: 'PPC_GIT_SHA', value: gitSha }
+            { name: 'PPC_DETECTOR', value: 'mock' } // Phase 3 mock until the real detector (Phase 6)
             { name: 'PPC_CORS_ORIGINS', value: webOrigin }
             { name: 'PPC_MODEL_BLOB_URL', value: '${storage.properties.primaryEndpoints.blob}models' }
             { name: 'AZURE_CLIENT_ID', value: apiIdentity.properties.clientId }
