@@ -21,9 +21,10 @@
     "resolveJsonModule": true
   },
   "include": [
-    "src",
-    "vite.config.ts",
     "e2e",
-    "playwright.config.ts"
+    "playwright.config.ts",
+    "playwright.staging.config.ts",
+    "src",
+    "vite.config.ts"
   ]
 }
