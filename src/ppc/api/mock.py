@@ -5,9 +5,9 @@ placeholder, flagged with `mock: true` in every response:
 - caption findings come from keyword patterns (with character spans);
 - the "image detector" derives at most one finding from a CRC32 of the image bytes, held in
   memory only — never logged, stored or returned;
-- the policy stub reads policy/rules.mock.yaml; the most severe action wins.
+- the policy is applied by the real engine (ppc.policy.engine) to policy/rules.mock.yaml.
 Variants mimic the real models' inputs: M1 sees only the image, M2 only the caption,
-M3/M4 both. Policy off = model-only baseline: warn if any score >= 0.5 (RQ3 comparison).
+M3/M4 both. Policy off = model-only baseline from the policy file (RQ3 comparison).
 """
 
 from __future__ import annotations
@@ -17,12 +17,11 @@ import zlib
 from functools import lru_cache
 from pathlib import Path
 
-import yaml
-
 from ppc.api.schemas import AnalyzeResponse, Finding, Region, Span
+from ppc.policy.engine import CategoryScore, decide
+from ppc.policy.schema import Policy
 
 RULES_PATH = Path(__file__).resolve().parents[3] / "policy" / "rules.mock.yaml"
-SEVERITY = {"no_warning": 0, "specific_warning": 1, "request_review": 2}
 
 CAPTION_PATTERNS: dict[str, str] = {  # placeholders until D-006
     "address_or_identifier": r"\b(address|street|apartment|live at|passport|id card|licen[cs]e)\b",
@@ -35,8 +34,9 @@ IMAGE_CATEGORIES = ["address_or_identifier", "minors", "health"]
 
 
 @lru_cache(maxsize=1)
-def load_rules() -> dict:
-    return yaml.safe_load(RULES_PATH.read_text())
+def load_policy() -> Policy:
+    """The mock policy, validated by the real schema and applied by the real engine."""
+    return Policy.load(RULES_PATH)
 
 
 def caption_findings(caption: str) -> list[Finding]:
@@ -88,27 +88,16 @@ def merge(img: list[Finding], cap: list[Finding]) -> list[Finding]:
 
 
 def apply_policy(findings: list[Finding], policy_on: bool) -> tuple[str, list[Finding]]:
-    if not policy_on:
-        action = "specific_warning" if any(f.score >= 0.5 for f in findings) else "no_warning"
-        return action, findings
-    action, out = "no_warning", []
-    for f in findings:
-        fired = None
-        for r in load_rules()["rules"]:
-            w = r["when"]
-            matches = (
-                r["category"] == f.category
-                and f.score >= w["score_at_least"]
-                and f.evidence in w.get("evidence", ["image", "caption", "both"])
-            )
-            if matches and (fired is None or SEVERITY[r["action"]] > SEVERITY[fired["action"]]):
-                fired = r
-        if fired:
-            f = f.model_copy(update={"rule_id": fired["id"], "reason": fired["reason"]})
-            if SEVERITY[fired["action"]] > SEVERITY[action]:
-                action = fired["action"]
-        out.append(f)
-    return action, out
+    """Delegate to the real policy engine (ppc.policy.engine); only the detector is mock."""
+    scores = [
+        CategoryScore(category=f.category, score=f.score, evidence=f.evidence) for f in findings
+    ]
+    d = decide(load_policy(), scores, policy_on)
+    out = [
+        f.model_copy(update={"rule_id": fd.rule_id, "reason": fd.reason})
+        for f, fd in zip(findings, d.findings, strict=True)
+    ]
+    return d.action, out
 
 
 def analyze(image: bytes, caption: str, variant: str, policy_on: bool) -> AnalyzeResponse:
@@ -118,7 +107,7 @@ def analyze(image: bytes, caption: str, variant: str, policy_on: bool) -> Analyz
     return AnalyzeResponse(
         action=action,
         policy_on=policy_on,
-        policy_version=load_rules()["version"] if policy_on else "off",
+        policy_version=load_policy().version if policy_on else "off",
         detector=variant,
         mock=True,
         findings=findings,
