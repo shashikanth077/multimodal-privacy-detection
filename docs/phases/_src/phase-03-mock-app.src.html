@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 3 Mock App</title>
+<style>
+/*KIT:CSS*/
+.banner{border-left:8px solid;border-radius:10px;padding:10px 14px;margin:8px 0}
+.banner.no_warning{border-color:var(--ok);background:var(--ok-soft)}
+.banner.specific_warning{border-color:var(--warn);background:var(--warn-soft)}
+.banner.request_review{border-color:var(--bad);background:var(--bad-soft)}
+.fcard{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;background:var(--surface)}
+mark{background:#fde68a;color:#1d1d1b;border-radius:3px;padding:0 2px}
+.chip{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;font-weight:600}
+.chip.mem{background:var(--azure-soft);color:var(--azure)}.chip.gone{background:var(--ok-soft);color:var(--ok)}.chip.browser{background:var(--surface-2);color:var(--muted)}
+</style>
+</head>
+<body data-phase="3" data-phase-status="current">
+<nav class="toc">
+  <a href="index.html">← Roadmap</a><a href="#overview">Request lifecycle</a><a href="#guide">Step-by-step</a>
+  <a href="#gate">Gate</a><a href="#decisions">Decisions</a><a href="#risks">Risks</a><a href="#defence">Defence Q&amp;A</a>
+</nav>
+<button class="toggle" id="themeBtn">◐ Theme</button>
+<main>
+  <span class="pill">Phase 3 of 8</span> <span class="pill">Weeks 16–18 (started early, D-039)</span> <span class="pill">≈ 40 h</span>
+  <span class="pill gate">Gate W18 · demo on mock (staging)</span> <span class="pill az">Azure staging</span> <span class="pill">Practical value · RQ3 demo</span>
+  <h1>Web app on a mock API</h1>
+  <div class="note"><b>Parallel mode (D-039).</b> Phase 3 needs no frozen data, so it runs alongside Phases 1 and 2. It fixes the API contract,
+    builds the two author screens on a deterministic <b>mock</b> detector, and makes the upload path private by construction — the first
+    time a real image reaches Azure. The mock's categories and thresholds are placeholders: no number from it may appear in the thesis.</div>
+  <p class="lede">Plan build order 1–2: types and a mock server from the contract, then the Check-a-post and Result screens on the mock.
+    The app stays thin (≈ 15% of the hours): it exists to show the thesis result — action, reason and evidence — not to be a product.</p>
+  <div class="progress" aria-label="Phase progress"><div id="pbar"></div></div>
+  <div class="muted" id="ptext" style="font-size:13px">0 steps done</div>
+
+  <h2 id="overview">Request lifecycle · where the image is at every moment</h2>
+  <p class="muted">Step through one <code>POST /analyze</code>. The chip shows where the image bytes exist. Click a box for the code that does it.</p>
+  <div class="card svgwrap">
+    <svg id="lifeSvg" viewBox="0 0 980 250" width="100%" role="img" aria-label="Request lifecycle"></svg>
+    <div class="row" style="margin-top:10px"><button class="btn" id="lPrev">← Back</button><button class="btn primary" id="lNext">Next step →</button><span class="muted" id="lStep"></span><span id="lChip"></span></div>
+    <div class="panel" id="lifePanel"></div>
+  </div>
+
+  <h2 id="guide">Step-by-step guide</h2>
+  <p class="muted">Each step: goal → why → before you start → commands → expected result → done-when checks → pitfalls. Commands run from the repository root unless they say <code>cd web</code>.</p>
+  <div class="layout2">
+    <nav class="rail" id="rail" aria-label="Steps"></nav>
+    <div id="steps"></div>
+  </div>
+
+  <h2 id="gate">Gate W18 · demo on mock (staging)</h2>
+  <div class="card tasks" id="gateList"></div>
+
+  <h2 id="decisions">Decisions in this phase</h2>
+  <div class="card scrollx"><table>
+    <tr><th>ID</th><th>Decision</th><th>Status</th></tr>
+    <tr><td>D-012</td><td>Deployer blob write scoped to the storage account; constrained RBAC Administrator; API reads only <code>models/</code></td><td>code done · <b>you run the migration</b> (3.1)</td></tr>
+    <tr><td>D-039</td><td>Phase 3 runs in parallel with Phases 1 and 2</td><td>decided</td></tr>
+    <tr><td>D-040</td><td>API contract and limits: 5 MB image (JPEG/PNG/WebP by magic bytes), caption ≤ 2,200 chars, variant M1–M4, policy on/off</td><td>decided</td></tr>
+    <tr><td>D-041</td><td>Deterministic mock detector + mock policy file, flagged <code>mock: true</code>; never cited in the thesis</td><td>decided</td></tr>
+    <tr><td>D-042</td><td>Uploads stay in memory: Content-Length required and checked before parsing; Starlette spool limit raised above the upload cap</td><td>decided</td></tr>
+    <tr><td>D-043</td><td>Policy off = model-only baseline (warn if any score ≥ 0.5) — the RQ3 comparison point in the UI</td><td>decided · confirm in P4</td></tr>
+  </table></div>
+
+  <h2 id="risks">Risks and fallbacks</h2>
+  <div class="card scrollx"><table>
+    <tr><th>Risk</th><th>Signal</th><th>Fallback</th></tr>
+    <tr><td>App work eats research time</td><td>hours above 40</td><td>Hard cap; policy screen and dashboard move to P4/P5; cut order applies</td></tr>
+    <tr><td>Mock numbers end up in the thesis</td><td>review of results/</td><td>Responses carry <code>mock: true</code>; mock policy lives in <code>rules.mock.yaml</code>, never in results</td></tr>
+    <tr><td>RBAC condition rejected by Azure</td><td>bootstrap error</td><td>Keep the old assignment, report the error; the deploy still works</td></tr>
+    <tr><td>Contract drift API ↔ UI</td><td>contract test fails</td><td>Regenerate openapi.json; update types.ts in the same PR</td></tr>
+    <tr><td>Cold start during a demo</td><td>first request slow</td><td>Friendly "starting up" message; warm the API before demos</td></tr>
+  </table></div>
+
+  <h2 id="defence">Defence question bank — Phase 3</h2>
+  <div class="row" id="filters"></div>
+  <div class="row" style="margin:10px 0"><button class="btn primary" id="drillBtn">🎲 Drill: random question</button><span class="muted" id="rateSummary"></span></div>
+  <div class="card" id="drill" style="display:none"></div>
+  <div id="qList"></div>
+  <p class="muted" style="margin-top:40px">Previous: <a href="phase-02-detectors.html">Phase 2</a> · Roadmap: <a href="index.html">all phases</a></p>
+</main>
+<script>
+/*KIT:JS*/
+
+// ======================================================================= request lifecycle
+(function(){const s=document.getElementById('lifeSvg');const P=document.getElementById('lifePanel');const ar=arrowDef(s);
+ const N=[
+  ['Browser','local preview','browser','The author picks a photo. The preview uses <code>URL.createObjectURL</code>: local only, revoked when the image changes. The browser also checks type and size before sending.','web/src/components/CheckPostForm.tsx'],
+  ['CSP','API origin only','browser','The built page carries a Content-Security-Policy meta tag: it may only talk to the API origin (D-011).','web/vite.config.ts'],
+  ['Length check','411 · 413','browser','Before one byte is parsed: no Content-Length → 411; larger than 5 MB + overhead → 413. Oversized bodies are never buffered.','src/ppc/api/upload.py · parse()'],
+  ['Multipart','in memory','mem','Starlette would spool files above 1 MiB to a temp file on disk. The spool limit is raised above the upload cap, so the image stays in RAM. A test makes any disk rollover fail.','upload.py · MultiPartParser.spool_max_size'],
+  ['Validate','type · fields','mem','Magic bytes must be JPEG, PNG or WebP (415); caption ≤ 2,200 chars, variant M1–M4, policy on/off (422 with a fixed message, never the input).','upload.py'],
+  ['Mock detector','by variant','mem','M1 sees only the image, M2 only the caption, M3/M4 both. Caption findings carry character spans; the image finding is derived from a CRC32 held in memory only.','src/ppc/api/mock.py'],
+  ['Mock policy','mock rules','mem','Most severe action wins; each finding gets the rule id and a fixed reason. Policy off → model-only baseline.','policy/rules.mock.yaml'],
+  ['Response','JSON only','gone','The response holds findings only. The handler drops its only reference to the bytes; the access log line holds method, path, status and latency.','src/ppc/api/main.py']
+ ];
+ const W=112,G=12;const nodes=[];
+ N.forEach((n,i)=>{const x=6+i*(W+G);if(i)el('line',{x1:x-G,x2:x-2,y1:85,y2:85,class:'edge','marker-end':ar},s);
+  nodes.push(box(s,{x,y:55,w:W,h:60,t:n[0],s:n[1]},()=>{k=i;draw()}))});
+ el('rect',{x:6+2*(W+G)-6,y:30,width:6*(W+G)-6,height:110,rx:12,class:'zone az'},s);
+ txt(s,6+2*(W+G),46,'Azure Container App (Sweden Central)','lbl').setAttribute('style','fill:var(--azure)');
+ txt(s,6,180,'Logged: {"method": "POST", "path": "/analyze", "status": 200, "ms": 4.7} — verified on a real run; the caption appears 0 times in the log.','lbl');
+ txt(s,6,202,'Stored: nothing. No volume, no temp file, no Blob, no database.','lbl');
+ let k=0;const chip={browser:'<span class="chip browser">image: in the browser</span>',mem:'<span class="chip mem">image: in API memory only</span>',gone:'<span class="chip gone">image: gone</span>'};
+ function draw(){nodes.forEach((n,i)=>{n.classList.toggle('hot',i===k);n.classList.remove('on')});const n=N[k];
+  P.innerHTML=`<h3>${k+1}. ${n[0]}</h3><p>${n[3]}</p><p class="muted"><code>${n[4]}</code></p>`;document.getElementById('lStep').textContent=`Step ${k+1} of ${N.length}`;document.getElementById('lChip').innerHTML=chip[n[2]]}
+ document.getElementById('lNext').onclick=()=>{k=Math.min(N.length-1,k+1);draw()};document.getElementById('lPrev').onclick=()=>{k=Math.max(0,k-1);draw()};draw()})();
+
+// ======================================================================= step diagrams
+const SAMPLE={caption:'Back from the hospital, insulin again. New address: 12 Elm street.',findings:[
+ {category:'health',score:0.85,evidence:'caption',spans:[[14,22],[24,31]],rule:'M03',reason:'The post may reveal a health condition. Please review before posting.',action:'request_review'},
+ {category:'address_or_identifier',score:0.7,evidence:'caption',spans:[[43,50],[59,65]],rule:'M02',reason:'The caption may reveal where you live or an identifier.',action:'specific_warning'}]};
+const META={no_warning:['✓','No warning','No privacy risk above the policy\'s thresholds was found.'],specific_warning:['⚠','Warning','This post may reveal something private. See the reasons below.'],request_review:['✋','Please review','This post may reveal sensitive information. Please review it before posting.']};
+const word=s=>s>=0.8?'high':s>=0.5?'medium':'low';
+const lab=c=>c.replace(/_/g,' ').replace(/^\w/,m=>m.toUpperCase());
+function hl(cap,spans){let out='',p=0;spans.forEach(([a,b])=>{out+=Kit.esc(cap.slice(p,a))+'<mark>'+Kit.esc(cap.slice(a,b))+'</mark>';p=b});return out+Kit.esc(cap.slice(p))}
+const DIAGRAMS={
+ rbac(c){c.innerHTML=`<div class="row"><button class="btn" data-m="before">Before (Phase 0)</button><button class="btn" data-m="after" aria-pressed="true">After D-012</button></div><div class="scrollx"><table style="margin-top:8px"><thead><tr><th>Identity</th><th>Role</th><th>Scope</th></tr></thead><tbody></tbody></table></div><div class="panel"></div>`;
+  const B=[['GitHub deployer','Contributor','resource group',''],['GitHub deployer','RBAC Administrator','resource group — <b>any role</b>','bad'],['GitHub deployer','Storage Blob Data Contributor','<b>whole resource group</b>','bad'],['API identity','AcrPull','registry',''],['API identity','Storage Blob Data Reader','<b>whole storage account</b> (incl. $web)','bad']];
+  const A=[['GitHub deployer','Contributor','resource group',''],['GitHub deployer','RBAC Administrator','resource group — <b>only AcrPull, Blob Reader, Blob Contributor</b> (ABAC condition)','ok'],['GitHub deployer','Storage Blob Data Contributor','<b>storage account only</b> (main.bicep)','ok'],['API identity','AcrPull','registry',''],['API identity','Storage Blob Data Reader','<b>models/ container only</b>','ok']];
+  function draw(m){const rows=m==='after'?A:B;c.querySelector('tbody').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td style="color:${r[3]==='bad'?'var(--bad)':r[3]==='ok'?'var(--ok)':'inherit'}">${r[2]}</td></tr>`).join('');
+   c.querySelector('.panel').innerHTML=m==='after'?'Least privilege: a leaked deploy token could no longer grant itself Owner, write blobs outside the website account, or let the API read the website container.':'Phase 0 shortcut, recorded as D-012 with the deadline "before any image passes through the web app" — that is now.';
+   c.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m))}
+  c.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>draw(b.dataset.m));draw('after')},
+ contract(c){const F=[['action','"no_warning" | "specific_warning" | "request_review"','The decision of the policy (or of the model-only baseline when policy_on is false).','ResultView banner: icon + word + colour'],
+   ['policy_on / policy_version','bool / string','Whether the written policy was applied, and which version ("mock-0" now; "1.0" after the Phase 4 freeze).','footer line'],
+   ['detector','"M1" | "M2" | "M3" | "M4"','Which detector produced the scores; chosen in Research settings.','footer line · settings'],
+   ['mock','bool','true while the Phase 3 mock answers. Prevents mock output from being mistaken for results.','footer "mock results"'],
+   ['findings[].category','string','A target category (placeholders until D-006).','card title'],
+   ['findings[].score','float 0–1','Calibrated probability (Phase 2). Shown as a word — low / medium / high — with the number on hover.','"high confidence" with tooltip'],
+   ['findings[].evidence','"image" | "caption" | "both"','Which input supports the finding — the multimodal point of the thesis.','"found in the caption"'],
+   ['findings[].image_region','{x,y,w,h} 0–1 or null','Normalised box on the image.','red box over the preview'],
+   ['findings[].caption_spans','[{start,end}]','Character offsets of the words that caused the finding.','highlighted words'],
+   ['findings[].rule_id / reason','string or null','The rule that fired and its fixed reason text (null when the policy is off).','first line of the card']];
+  c.innerHTML=`<div class="chips" style="display:flex;flex-wrap:wrap;gap:6px">${F.map((f,i)=>`<button class="btn" data-i="${i}" style="font-size:13px"><code>${f[0]}</code></button>`).join('')}</div><div class="panel">Click a field.</div>`;
+  c.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const f=F[+b.dataset.i];c.querySelectorAll('[data-i]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+   c.querySelector('.panel').innerHTML=`<h3><code>${f[0]}</code></h3><p><b>Type:</b> <code>${Kit.esc(f[1])}</code></p><p>${f[2]}</p><p class="muted">Shown in the UI as: ${f[3]} · Python: <code>src/ppc/api/schemas.py</code> · TypeScript: <code>web/src/api/types.ts</code> · drift test: <code>web/src/api/contract.test.ts</code></p>`})},
+ variants(c){c.innerHTML=`<div class="row">${['M1','M2','M3','M4'].map(v=>`<button class="btn" data-v="${v}">${v}</button>`).join('')}</div><div class="panel"></div>`;
+  const D={M1:['image only','The caption is ignored: only an image finding (if any) can appear.'],M2:['caption only','The image is ignored: findings come from caption words, with spans.'],M3:['image + caption, combined late','Image and caption findings are merged per category; evidence becomes "both" when both sides agree.'],M4:['image + caption, combined early','In the mock identical to M3; in Phase 6 the real early-fusion model answers here.']};
+  function draw(v){c.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));c.querySelector('.panel').innerHTML=`<h3>${v} · ${D[v][0]}</h3><p>${D[v][1]}</p><p class="muted">Tested in <code>tests/test_api_analyze.py::test_variants_only_see_their_inputs</code>.</p>`}
+  c.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>draw(b.dataset.v));draw('M4')},
+ preview(c){c.innerHTML=`<div class="row"><label><input type="checkbox" id="pvPol" checked> policy on</label><label style="margin-left:12px"><input type="checkbox" id="pvAddr" checked> caption mentions an address</label><label style="margin-left:12px"><input type="checkbox" id="pvHealth" checked> caption mentions health</label></div><div id="pvOut"></div>`;
+  function draw(){const pol=c.querySelector('#pvPol').checked;let fs=SAMPLE.findings.filter(f=>(f.category==='health'?c.querySelector('#pvHealth').checked:c.querySelector('#pvAddr').checked));
+   let action='no_warning';if(pol){fs.forEach(f=>{if(f.action==='request_review'||action==='no_warning')action=f.action==='request_review'?'request_review':(action==='request_review'?action:f.action)})}else{action=fs.some(f=>f.score>=0.5)?'specific_warning':'no_warning'}
+   const m=META[action];c.querySelector('#pvOut').innerHTML=`<div class="banner ${action}" role="status"><b style="font-size:18px">${m[0]} ${m[1]}</b><div>${m[2]}</div></div>`+
+    (fs.length?fs.map(f=>`<div class="fcard">${pol?`<b>${f.reason}</b><br>`:''}<span><b>${lab(f.category)}</b> · found in the ${f.evidence} · <u title="score ${f.score.toFixed(2)}" style="text-decoration-style:dotted">${word(f.score)} confidence</u>${pol?` · rule <code>${f.rule}</code>`:''}</span><blockquote style="margin:6px 0 0;font-style:italic">${hl(SAMPLE.caption,f.spans)}</blockquote></div>`).join(''):'<p class="muted">No category was detected in this post.</p>')+
+    `<p class="muted" style="font-size:12px">policy ${pol?'on (version mock-0)':'off — model only'} · mock results</p>`}
+  c.querySelectorAll('input').forEach(i=>i.onchange=draw);draw()}
+};
+
+// ======================================================================= the 11 steps
+const C=(cmd,where)=>({cmd,where});
+const STAGES=[
+{id:'stA',title:'A · Privacy first',sub:'D-012 was due "before any image passes through the web app"',steps:[
+ {n:'3.1',title:'Harden Azure permissions (D-012) and migrate',week:'W16',hours:4,who:['laptop','you'],tags:['gate'],diagram:'rbac',
+  goal:'Least privilege for the deployer and the API identity, before uploads reach Azure.',
+  why:'Phase 0 took two shortcuts with a deadline. A leaked deploy token or a compromised API must not be able to grant itself more rights or read the website container.',
+  before:['Azure CLI logged in (<code>az login</code>) and <code>gh auth login</code> on your laptop'],
+  do:['Code (done on this branch): <code>main.bicep</code> grants the deployer blob write on the storage account only (param <code>deployerPrincipalId</code>) and scopes the API\'s reader role to <code>models/</code>; <code>bootstrap-azure.sh</code> replaces the RBAC Administrator with a constrained one (ABAC condition) and sets the variable <code>AZURE_DEPLOYER_OBJECT_ID</code>.',
+      {text:'Migration 1 — run the updated bootstrap (sets the variable, constrains RBAC Administrator):',...C('bash infra/bootstrap-azure.sh shashikanth077/multimodal-privacy-detection','laptop')},
+      'Migration 2 — merge this branch: the deploy creates the new storage-account and models/-scoped assignments.',
+      {text:'Migration 3 — after a green deploy, remove the old broad assignments:',...C('bash infra/bootstrap-azure.sh shashikanth077/multimodal-privacy-detection "" --drop-rg-blob-writer','laptop')},
+      {text:'Verify:',...C('az role assignment list --all --assignee "$(gh variable get AZURE_DEPLOYER_OBJECT_ID)" -o table\naz role assignment list --all --query "[?contains(roleDefinitionName,\'Blob\')].{who:principalName,role:roleDefinitionName,scope:scope}" -o table','laptop')}],
+  expect:{pre:'Role Based Access Control Administrator  …/resourceGroups/rg-ppc-staging   (condition set)\nStorage Blob Data Contributor            …/storageAccounts/stppcstaging…\nStorage Blob Data Reader                 …/blobServices/default/containers/models',src:'the old resource-group Blob Data Contributor and the account-wide Blob Data Reader are gone'},
+  checks:['Deploy after migration 2 is green (web upload still works)','No Storage Blob role at resource-group scope','API reader scoped to models/','RBAC Administrator shows a condition'],
+  pitfalls:['The ABAC condition could not be tested from the development container; if Azure rejects it, the script keeps going and prints the error — tell Claude the message.','Run migration 3 only after migration 2 succeeded, or the web upload loses its permission.'],decisions:['D-012']}
+]},
+{id:'stB',title:'B · Contract and API',sub:'≈ 10 h · plan build order 1',steps:[
+ {n:'3.2',title:'Fix the API contract',week:'W16',hours:3,who:['laptop'],diagram:'contract',
+  goal:'One typed request/response contract that the API, the TypeScript types and the tests share.',
+  why:'Fixed early, the front-end can be built and tested before any model exists; drift is caught by a test, not at the demo.',
+  do:['Pydantic models in <code>src/ppc/api/schemas.py</code> (plan\'s draft contract + <code>detector</code>, <code>policy_on</code>, <code>mock</code>).',C('uv run python scripts/export_contract.py         # → web/src/api/openapi.json\nuv run python scripts/export_contract.py --check  # CI','laptop')],
+  checks:['openapi.json committed and CI --check green','Contract test in the web app passes'],decisions:['D-040']},
+ {n:'3.3',title:'Make the upload path private by construction',week:'W16',hours:4,who:['laptop'],
+  goal:'Images exist only in memory for one request; bad uploads are refused early with plain messages.',
+  why:'D-007 promised that images are never stored or logged. Starlette\'s default would have written uploads over 1 MiB to a temporary file — found and fixed here.',
+  do:['<code>src/ppc/api/upload.py</code>: Content-Length required (411) and checked (413) before parsing; spool limit raised above the cap; magic-byte type check (415); caption, variant and policy validated (422, fixed message).','<code>main.py</code>: access log = method, path, status, ms only; validation errors never echo input.',C('uv run pytest tests/test_api_analyze.py','laptop')],
+  expect:{pre:'16 passed\n{"method": "POST", "path": "/analyze", "status": 200, "ms": 4.7}',src:'a real uvicorn run: one log line per request, the caption appears 0 times; the no-disk test fails if the spool limit is reverted (checked)'},
+  checks:['test_large_accepted_image_never_touches_disk passes','test_access_log_is_emitted_and_contains_no_upload_content passes'],
+  pitfalls:['Before this phase the access logger had no handler, so nothing was logged at all — the promise "status + latency only" is now actually true.'],decisions:['D-040','D-042']},
+ {n:'3.4',title:'Mock detector and mock policy',week:'W16',hours:3,who:['laptop'],diagram:'variants',
+  goal:'Deterministic answers for every variant, with spans, regions, rule ids and reasons.',
+  why:'The UI and the end-to-end test need realistic, repeatable responses long before Phase 6.',
+  do:['<code>src/ppc/api/mock.py</code>: caption keyword patterns → findings with character spans; a CRC32 of the image (memory only) → at most one image finding with a region.','<code>policy/rules.mock.yaml</code>: placeholder rules; most severe action wins; policy off = model-only baseline (D-043).'],
+  checks:['Every response says mock: true','Same input → same output (test_deterministic)'],
+  pitfalls:['Never cite mock output. The real categories (D-006), thresholds and policy (Phase 4) replace all of it.'],decisions:['D-041','D-043']}
+]},
+{id:'stC',title:'C · The two author screens',sub:'≈ 16 h · plan build order 2',steps:[
+ {n:'3.5',title:'TypeScript types and the contract drift test',week:'W17',hours:2,who:['laptop'],
+  goal:'<code>web/src/api/types.ts</code> mirrors the API; a Vitest test compares it with openapi.json.',
+  why:'A renamed field would otherwise break the demo silently.',
+  do:[C('cd web && npm test -- contract','laptop')],checks:['3 contract tests pass']},
+ {n:'3.6',title:'Check-a-post screen',week:'W17',hours:5,who:['laptop'],
+  goal:'Image + caption form with a closed "Research settings" panel (detector M1–M4, policy on/off).',
+  why:'Entry point for authors; the settings make the RQ1/RQ3 comparisons demonstrable at the defence.',
+  do:['<code>web/src/components/CheckPostForm.tsx</code>: type and size checked in the browser first, caption counter, local preview only.',C('cd web && npm run dev    # http://localhost:5173 with the API on :8000','laptop')],
+  checks:['Submitting without an image shows an error and sends nothing','Settings closed by default'],
+  pitfalls:['user-event drops files that do not match accept=… — the unsupported-file test fires the change event directly.']},
+ {n:'3.7',title:'Result screen: reason before score',week:'W17',hours:6,who:['laptop'],diagram:'preview',
+  goal:'Action banner (icon + word + colour), one card per finding: reason, category, source, confidence word, rule id, highlighted words, image region.',
+  why:'Transparent decisions are the practical value of the thesis; the order "reason, then score" is a design principle from the plan.',
+  do:['<code>web/src/components/ResultView.tsx</code>; focus moves to the result heading for screen readers.',C('cd web && npm test','laptop')],
+  expect:{pre:'Tests  13 passed (13)',src:'contract (3), risk words (3), app flow (7)'},
+  checks:['Banner shows icon and word (test)','Score appears as a word; the number only on hover (test)','Highlighted words match the caption spans (test)']},
+ {n:'3.8',title:'Accessibility pass',week:'W18',hours:3,who:['laptop'],
+  goal:'Usable with keyboard and screen reader, readable in light and dark mode, at phone width.',
+  why:'"Colour is never the only signal" is a stated design principle — examiners can check it live.',
+  do:['Labels on every input, role=status on the banner, aria-live result area, alerts for errors, focus management.','Check 390 px and dark mode (screenshots in this phase were taken at 1100 px light and 390 px dark).'],
+  checks:['No horizontal scroll at 390 px','All actions distinguishable without colour']}
+]},
+{id:'stD',title:'D · Verify and ship',sub:'≈ 10 h · gate',steps:[
+ {n:'3.9',title:'One end-to-end test of the main flow',week:'W18',hours:3,who:['laptop','CI'],
+  goal:'Playwright drives the production web build (with its CSP) against the real FastAPI app with the mock detector.',
+  why:'Unit tests mock fetch; only an end-to-end run proves the CSP, CORS, multipart upload and rendering work together.',
+  do:[C('cd web && npm run e2e -- --trace off','laptop'),'CI job <code>e2e</code> runs the same test on every push.'],
+  expect:{pre:'✓ [chromium] › e2e/check-post.spec.ts › check a post end to end against the mock API\n1 passed',src:'no console errors, no CSP violations'},
+  checks:['E2E green locally and in CI']},
+ {n:'3.10',title:'Deploy to staging and run the privacy review',week:'W18',hours:4,who:['you','Claude'],
+  goal:'The mock app live on staging; privacy-reviewer without blockers.',
+  why:'Gate for P3 (CLAUDE.md): staging deploy green, and privacy review mandatory for P3.',
+  do:['Merge to master → "Deploy to Azure" builds the API (PPC_DETECTOR=mock) and the web app.','Open the staging web URL, check a post, confirm the footer says "mock results".','Ask Claude: "run the privacy-reviewer on Phase 3" (already run once at phase start).'],
+  checks:['Staging deploy green; /version shows detector "mock"','Privacy review: no blockers']},
+ {n:'3.11',title:'Close the phase',week:'W18',hours:3,who:['Claude','you'],tags:['gate'],
+  goal:'README, roadmap and this page say done, with an outcome section and screenshots.',
+  why:'Definition of done (CLAUDE.md).',
+  do:['Ask Claude: "complete phase 3".'],checks:['uv run pytest green; this page shows status done']}
+]}];
+Kit.steps(STAGES,'p3v2',DIAGRAMS);
+
+Kit.checklist('gateList',[
+ 'D-012 migration done; no blob role at resource-group scope (3.1)',
+ 'API contract exported; drift check green in CI (3.2, 3.5)',
+ 'Uploads stay in memory; logs hold no upload content; tests prove both (3.3)',
+ 'Mock responses flagged mock: true; mock policy only in rules.mock.yaml (3.4)',
+ 'Check-a-post and Result screens with tests; reason before score; icon + word (3.6–3.7)',
+ 'Accessibility pass at 390 px, light and dark (3.8)',
+ 'End-to-end test green in CI (3.9)',
+ 'Staging deploy green; privacy-reviewer without blockers (3.10)',
+ 'README + roadmap + this page updated via /phase-complete 3 (3.11)'],'p3v2-gate');
+
+const Q=[
+ ['Scope','Why build the app before the models exist?','The plan fixes the API contract early so the front-end can be built and tested on a mock while the models are trained. It also retires the integration risk (upload, CSP, CORS, deployment) long before the defence. The app stays thin, capped at about 15% of the hours.',''],
+ ['Scope','Doesn\'t the app take time from the science?','It is capped (≈ 40 h in this phase) and limited to what the thesis measures: the action, the reason and the evidence. The policy screen and the dashboard come later, and they are in the cut order if time runs short.',''],
+ ['Privacy','How do you know an uploaded image is never written to disk?','By construction and by test. Starlette normally spools uploads above 1 MiB to a temporary file; I raised the spool limit above the 5 MB upload cap and reject larger bodies by Content-Length before parsing. A test patches the temp-file rollover to fail and uploads a 4 MB image; I also checked that the test fails when the limit is reverted.','Mention you found the default behaviour — examiners like a found-and-fixed issue.'],
+ ['Privacy','What exactly does the API log?','One line per request: method, path, status and latency in milliseconds. No caption, no image, no hash, no IP in our log. Validation errors return a fixed message instead of echoing the input. A test checks the log line\'s fields and that a caption never appears.',''],
+ ['Privacy','Why require Content-Length?','So oversized uploads are rejected before any byte is parsed or buffered. Without a declared length, the server would have to read the stream to find out it is too large.',''],
+ ['Privacy','Why check the image type from magic bytes?','Filenames and declared content types are chosen by the client and can lie. The first bytes identify JPEG, PNG and WebP reliably; anything else is refused with 415 before reaching the detector.',''],
+ ['Security','What did D-012 change, and why now?','The deployer could write blobs anywhere in the resource group and assign any role; the API could read the whole storage account. Now the deployer writes only to the storage account, may assign only the three roles the template needs (ABAC condition), and the API reads only the models container. The deadline was "before any image passes through the web app", which is this phase.',''],
+ ['Security','What is an ABAC condition on a role assignment?','An attribute-based condition attached to the RBAC Administrator role: role assignments may only be created or deleted if the role is one of a listed set. Without it, the deployer could grant itself Owner.',''],
+ ['Design','Why show the score as a word?','"Reason before score" is a design principle: authors need to know what and why; a number like 0.83 invites false precision. The word (low, medium, high) is shown, the number on hover for researchers.',''],
+ ['Design','How does the UI avoid relying on colour?','Every action has an icon and a word as well as a colour (✓ No warning, ⚠ Warning, ✋ Please review); a test checks all three icons are distinct and present.',''],
+ ['Design','What does the research settings panel demonstrate?','Switching the detector (M1–M4) shows RQ1 live — image-only misses caption cues and vice versa — and switching the policy off shows the model-only baseline against the written policy (RQ3).',''],
+ ['Methodology','What does "policy off" mean in your system?','A model-only baseline: warn whenever any calibrated score is at least 0.5, with no rule ids or reasons. It is the comparison point for RQ3 — what the written policy adds over the raw model (D-043).',''],
+ ['Methodology','Can mock results leak into your thesis?','No: every response carries mock: true and the UI says so; the mock policy lives in a separate file with a warning header; results files are generated only by the evaluation pipeline, not by the API.',''],
+ ['Engineering','How do you keep the API and the front-end in sync?','The contract is defined once in pydantic; a script exports the OpenAPI schema into the web app; a Vitest test compares the TypeScript field lists and enums with it, and CI fails if the export is stale.',''],
+ ['Engineering','What does your end-to-end test prove that unit tests do not?','It runs the production build with its Content-Security-Policy against the real FastAPI app: multipart upload, CORS, CSP, the mock detector and rendering all together, with zero console errors.',''],
+ ['Engineering','Why TanStack Query and not Redux?','The state is one request and its result. TanStack Query handles the request lifecycle (pending, error, data) with little code; Redux would add structure the app does not need (plan: "deliberately not used").',''],
+ ['Engineering','Why is the mock deterministic?','Repeatable tests and demos: the same image and caption always give the same response. Caption findings come from fixed patterns, the image finding from a checksum of the bytes held in memory.',''],
+ ['Accessibility','How would a screen-reader user experience the result?','The result banner has role status in a live region, focus moves to the result heading, every input has a label, errors are announced as alerts, and the highlighted caption has a descriptive label.',''],
+ ['Limitations','What can the mock not show?','Real detection quality, calibration and real image regions. It demonstrates the flow and the explanation format only; real results come from the frozen models and policy.','Say this before the examiner asks.'],
+ ['What if','What if the API is cold when you demo?','The first request after idle can take tens of seconds (scale to zero). The app shows a "starting up" message; before the defence I warm it or set the minimum replicas to one for the day, and Docker Compose on my laptop is the fallback.',''],
+ ['What if','What if someone uploads a huge or malicious file?','Larger than 5 MB is refused before parsing; non-images are refused by magic bytes; the parser limits fields and files; the API holds no data to steal and scales to at most two replicas, so abuse is bounded in cost.',''],
+ ['Privacy','Is the image preview in the browser a privacy risk?','No: it uses an object URL that exists only in that browser tab and is revoked when the image changes; nothing is put in localStorage, and the CSP prevents the page from talking to any host except the API.','']
+];
+Kit.qbank(Q,'p3v2-rates');
+</script>
+</body>
+</html>

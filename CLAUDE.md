@@ -45,7 +45,8 @@ uv sync --extra data                      # Python 3.11 env from uv.lock (data =
 uv run ruff check . && uv run ruff format --check .
 uv run pytest                             # includes the phase-docs consistency test
 uv run python scripts/check_phase_docs.py # README ↔ roadmap ↔ phase pages agree
-uv run uvicorn ppc.api.main:app --reload  # API on :8000
+uv run uvicorn ppc.api.main:app --reload  # API on :8000 (POST /analyze answers with the mock detector, D-041)
+uv run python scripts/export_contract.py  # API contract → web/src/api/openapi.json (CI: --check)
 uv run python -m ppc.data.finevip build <dir> data/manifests/finevip_raw.parquet  # FineViP loader
 uv run python -m ppc.data.prism inspect <dir>     # then fill configs/data/prism.yaml, then `build`
 uv run python -m ppc.data.links <manifest> results/p1/<ds>_links.json   # link audit (own machine)
@@ -64,6 +65,7 @@ uv run python -m ppc.runtime info|link    # run metadata · link persistent stor
 uv run python scripts/build_notebooks.py  # regenerate colab/*.ipynb (CI checks with --check)
 cd web && npm ci && npm test && npm run typecheck && npm run build
 cd web && npm run dev                     # web on :5173
+cd web && npm run e2e -- --trace off      # Playwright: production build + real API with the mock detector
 docker compose -f docker/compose.yaml up --build   # offline demo: web :8080, API :8000
 ```
 
