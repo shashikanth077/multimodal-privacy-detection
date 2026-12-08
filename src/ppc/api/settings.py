@@ -12,6 +12,7 @@ def _split(value: str) -> list[str]:
 class Settings:
     environment: str = field(default_factory=lambda: os.getenv("PPC_ENV", "local"))
     git_sha: str = field(default_factory=lambda: os.getenv("PPC_GIT_SHA", "dev"))
+    detector: str = field(default_factory=lambda: os.getenv("PPC_DETECTOR", "mock"))
     cors_origins: list[str] = field(
         default_factory=lambda: _split(os.getenv("PPC_CORS_ORIGINS", "http://localhost:5173"))
     )

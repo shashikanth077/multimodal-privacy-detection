@@ -61,6 +61,7 @@ jobs:
           IMG="${{ steps.acr.outputs.name }}.azurecr.io/ppc-api:$SHA"
           OUT=$(az deployment group create -g "$RG" -f infra/main.bicep \
             -p env="$ENV_NAME" apiImage="$IMG" apiPort=8000 gitSha="$SHA" \
+            deployerPrincipalId="${{ vars.AZURE_DEPLOYER_OBJECT_ID }}" \
             --query properties.outputs -o json)
           echo "api_url=$(echo "$OUT" | jq -r .apiUrl.value)" >> "$GITHUB_OUTPUT"
           echo "web_url=$(echo "$OUT" | jq -r .webUrl.value)" >> "$GITHUB_OUTPUT"
@@ -83,10 +84,18 @@ jobs:
         # Uses Entra ID (--auth-mode login): shared keys are disabled on the account.
         run: |
           SA="${{ steps.infra.outputs.storage }}"
+          if [ -z "${{ vars.AZURE_DEPLOYER_OBJECT_ID }}" ]; then
+            echo "::warning::AZURE_DEPLOYER_OBJECT_ID is not set: run infra/bootstrap-azure.sh (D-012). The upload relies on the old resource-group-wide role until then."
+          fi
           az storage blob service-properties update --account-name "$SA" --auth-mode login \
             --static-website --index-document index.html --404-document index.html -o none
-          az storage blob upload-batch --account-name "$SA" --auth-mode login \
-            -s web/dist -d '$web' --overwrite -o none
+          # A role assignment created by this deploy can take minutes to propagate (D-012).
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            if az storage blob upload-batch --account-name "$SA" --auth-mode login \
+                -s web/dist -d '$web' --overwrite -o none; then exit 0; fi
+            echo "upload failed (attempt $i/10), waiting 30 s for role propagation"; sleep 30
+          done
+          exit 1
 
       - name: Smoke test (API may be scaled to zero; allow a cold start)
         run: |

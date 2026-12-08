@@ -2,8 +2,8 @@
 
 Rules (from CLAUDE.md "Definition of done for a phase"):
 - README phase table and the PHASES array in index.html list the same status per phase.
-- At most two phases are 'current' besides P7 (a parallel start must be a logged decision,
-  e.g. D-036 runs P1 and P2 together).
+- At most three phases are 'current' besides P7 (a parallel start must be a logged decision:
+  D-036 runs P1 and P2 together, D-039 adds P3).
 - Every 'current' or 'done' phase has its HTML page, whose <body> carries matching
   data-phase / data-phase-status attributes.
 - Every 'done' phase page contains a completion section (id="outcome") and a
@@ -76,8 +76,8 @@ def check() -> list[str]:
             if r and file not in r["page"]:
                 errors.append(f"P{pid}: done but README row does not link to {file}")
     current = [p for p, v in index.items() if v["status"] == "current" and p != 7]
-    if len(current) > 2:
-        errors.append(f"more than two current phases (besides P7): {current}")
+    if len(current) > 3:
+        errors.append(f"more than three current phases (besides P7): {current}")
     return errors
 
 

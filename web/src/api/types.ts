@@ -1,0 +1,43 @@
+// Mirrors src/ppc/api/schemas.py. src/api/contract.test.ts fails if they drift apart
+// (regenerate openapi.json with `uv run python scripts/export_contract.py`).
+
+export type Action = "no_warning" | "specific_warning" | "request_review";
+export type Evidence = "image" | "caption" | "both";
+export type Variant = "M1" | "M2" | "M3" | "M4";
+
+export interface Region { x: number; y: number; w: number; h: number }
+export interface Span { start: number; end: number }
+
+export interface Finding {
+  category: string;
+  score: number;
+  evidence: Evidence;
+  image_region: Region | null;
+  caption_spans: Span[];
+  rule_id: string | null;
+  reason: string | null;
+}
+
+export interface AnalyzeResponse {
+  action: Action;
+  policy_on: boolean;
+  policy_version: string;
+  detector: Variant;
+  mock: boolean;
+  findings: Finding[];
+}
+
+export interface AnalyzeRequest {
+  image: File;
+  caption: string;
+  variant: Variant;
+  policy_on: boolean;
+}
+
+// Field lists used by the contract test.
+export const FINDING_FIELDS = ["category", "score", "evidence", "image_region", "caption_spans",
+  "rule_id", "reason"] as const;
+export const RESPONSE_FIELDS = ["action", "policy_on", "policy_version", "detector", "mock",
+  "findings"] as const;
+export const ACTIONS: readonly Action[] = ["no_warning", "specific_warning", "request_review"];
+export const VARIANTS: readonly Variant[] = ["M1", "M2", "M3", "M4"];

@@ -35,6 +35,11 @@ export default defineConfig(({ mode }) => {
   const apiUrl = env.VITE_API_URL || process.env.VITE_API_URL || "http://localhost:8000";
   return {
     plugins: [react(), securityMeta(apiUrl)],
-    test: { environment: "jsdom", globals: true, setupFiles: ["./src/setupTests.ts"] },
+    test: {
+      environment: "jsdom",
+      globals: true,
+      setupFiles: ["./src/setupTests.ts"],
+      exclude: ["e2e/**", "node_modules/**"],
+    },
   };
 });
