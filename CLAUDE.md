@@ -66,6 +66,7 @@ uv run python scripts/build_notebooks.py  # regenerate colab/*.ipynb (CI checks 
 cd web && npm ci && npm test && npm run typecheck && npm run build
 cd web && npm run dev                     # web on :5173
 cd web && npm run e2e -- --trace off      # Playwright: production build + real API with the mock detector
+cd web && E2E_WEB_URL=<staging web url> npm run e2e:staging -- --trace off  # same test against Azure staging
 docker compose -f docker/compose.yaml up --build   # offline demo: web :8080, API :8000
 ```
 
