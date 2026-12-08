@@ -116,10 +116,19 @@ gh variable set AZURE_DEPLOYER_OBJECT_ID --body "$SP_OBJ" --repo "$REPO"
 
 # Budget alert: create it in the portal (Cost Management, EUR 15/month, 80% email). The CLI here rejects --notifications.
 
-# Create the Azure resources now (idempotent) so you need not wait for CI. Staging only;
-# prod is created by the deploy workflow on the first v* tag.
-echo "Deploying infra/main.bicep to rg-ppc-staging (a few minutes)..."
-az deployment group create -g rg-ppc-staging -f "$(dirname "$0")/main.bicep" -p env=staging -o none
-az resource list -g rg-ppc-staging --query "[].{name:name,type:type}" -o table
+# First run only: create the staging resources so you need not wait for CI. Never re-deploy
+# over a running API: main.bicep's defaults use a placeholder image on port 80, which would
+# replace the deployed API (this happened once on 2026-12-08 — every path returned 404).
+# Afterwards, the "Deploy to Azure" workflow is the only thing that deploys (with the real
+# image, port 8000 and the deployer id). Prod is created by the workflow on the first v* tag.
+if az containerapp show -g rg-ppc-staging -n ca-ppc-staging-api --query name -o tsv >/dev/null 2>&1; then
+  echo "Staging API already deployed: infrastructure left untouched (deploys go through GitHub Actions)."
+else
+  echo "First run: deploying infra/main.bicep to rg-ppc-staging (a few minutes)..."
+  az deployment group create -g rg-ppc-staging -f "$(dirname "$0")/main.bicep" -p env=staging \
+    deployerPrincipalId="$SP_OBJ" -o none
+  az resource list -g rg-ppc-staging --query "[].{name:name,type:type}" -o table
+  echo "Placeholder API created. Push to master (or run the Deploy workflow) to deploy the real API."
+fi
 
 echo "Done. Add a required reviewer to the 'prod' environment in GitHub → Settings → Environments."

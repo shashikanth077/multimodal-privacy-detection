@@ -98,12 +98,26 @@ jobs:
           exit 1
 
       - name: Smoke test (API may be scaled to zero; allow a cold start)
+        env:
+          API: ${{ steps.infra.outputs.api_url }}
         run: |
+          ok=""
           for i in $(seq 1 30); do
-            if curl -fs "${{ steps.infra.outputs.api_url }}/version"; then echo; exit 0; fi
+            if V=$(curl -fs "$API/version"); then ok=1; break; fi
             sleep 5
           done
-          exit 1
+          [ -n "$ok" ] || { echo "/version never answered"; exit 1; }
+          echo "$V"
+          # The running revision must be this commit (not a placeholder or an older image).
+          echo "$V" | jq -e --arg sha "$SHA" '.git_sha == $sha' >/dev/null \
+            || { echo "deployed git_sha does not match $SHA"; exit 1; }
+          # /analyze must accept a real upload (1x1 PNG generated here, never a real image).
+          echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==' \
+            | base64 -d > /tmp/smoke.png
+          R=$(curl -fs -F image=@/tmp/smoke.png -F "caption=smoke test hospital" -F variant=M2 "$API/analyze")
+          echo "$R" | jq -e '.action and (.findings | type == "array") and (.detector == "M2")' >/dev/null \
+            || { echo "POST /analyze failed: $R"; exit 1; }
+          echo "POST /analyze OK: $(echo "$R" | jq -c '{action, detector, mock, n: (.findings | length)}')"
 
       - name: Summary
         run: |
