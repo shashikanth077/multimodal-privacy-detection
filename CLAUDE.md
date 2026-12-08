@@ -61,6 +61,9 @@ uv run python scripts/freeze.py freeze|verify …   # hash + record a frozen art
 python scripts/run_pipeline.py --list | --phase N | --stages a b | --all [--dry-run]  # end-to-end pipeline
 uv run python -m ppc.features.extract --manifest … --encoders … --summary …  # feature cache (GPU)
 uv run python -m ppc.models.pilot --summary … --manifest … --out results/p2/pilot.json  # encoder pilot
+uv run python -m ppc.policy.thresholds --scores results/p2/val_scores.parquet --out results/p4/thresholds.json  # RQ4 (val only)
+uv run python -m ppc.policy.schema > policy/schema.json   # policy JSON schema (a test checks it is current)
+# policy/rules.mock.yaml = placeholder policy served by the API until rules.yaml (policy-v1.0); policy/golden/*.yaml = golden cases
 uv run python -m ppc.runtime info|link    # run metadata · link persistent storage (Drive on Colab)
 uv run python scripts/build_notebooks.py  # regenerate colab/*.ipynb (CI checks with --check)
 cd web && npm ci && npm test && npm run typecheck && npm run build

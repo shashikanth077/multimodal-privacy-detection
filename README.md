@@ -17,7 +17,7 @@ interactive page per phase (diagrams, tasks, gate, defence questions).
 | P1 Data & label scheme | W3–W8 | current | [phase-01-data.html](docs/phases/phase-01-data.html) |
 | P2 Four detectors | W9–W15 | current | [phase-02-detectors.html](docs/phases/phase-02-detectors.html) |
 | P3 App on a mock API | W16–W18 | done | [phase-03-mock-app.html](docs/phases/phase-03-mock-app.html) |
-| P4 Policy layer (freeze) | W19–W22 | planned | — |
+| P4 Policy layer (freeze) | W19–W22 | current | [phase-04-policy.html](docs/phases/phase-04-policy.html) |
 | P5 Evaluation | W23–W28 | planned | — |
 | P6 Real API + Azure production | W29–W33 | planned | — |
 | P7 Thesis writing | W9–W38 | planned | — |

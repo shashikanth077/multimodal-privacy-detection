@@ -271,7 +271,7 @@ const STAGES=[
  ['features.extract',2,true,true,'Features of the final manifests — waits for splits-v1 and configs/model/encoders.yaml','results/p2/features_prism.json'],
  ['models.train',2,true,false,'M1–M4 × 3 seeds, fine-tuned and frozen-feature runs','results/p2/train/DONE'],
  ['models.calibrate',2,false,false,'Temperature / isotonic calibration on validation','results/p2/calibration/DONE'],
- ['policy.sweep',4,false,false,'Threshold sweep on validation for RQ4; thresholds then frozen (policy-v1.0)','results/p4/sweep.json'],
+ ['policy.sweep',4,false,true,'Threshold sweep and cost-based choice on validation (RQ4); waits for calibrated validation scores; then frozen as policy-v1.0','results/p4/thresholds.json'],
  ['evaluation.test',5,true,false,'Single test-set run with frozen thresholds — refuses without tag policy-v1.0','results/p5/test/DONE'],
  ['tables.build',5,false,false,'Every thesis table and figure generated from results/','results/p5/tables/DONE']
 ];

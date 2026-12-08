@@ -75,7 +75,7 @@ def version() -> dict[str, str]:
         "app_version": __version__,
         "git_sha": settings.git_sha,
         "environment": settings.environment,
-        "policy_version": mock.load_rules()["version"],  # real policy file from Phase 4
+        "policy_version": mock.load_policy().version,  # rules.yaml once Phase 4 freezes it
         "detector": settings.detector,
     }
 

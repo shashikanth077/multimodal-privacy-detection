@@ -172,11 +172,14 @@ stages:
     outputs: [results/p2/calibration/DONE]
 
   # ---------------------------------------------------------------- Phase 4–5 · policy, evaluation
-  - name: policy.sweep
+  - name: policy.sweep      # RQ4: thresholds chosen on calibrated VALIDATION scores (D-046, D-047)
     phase: 4
-    module: ppc.evaluation.sweep
-    run: python -m ppc.evaluation.sweep split=val
-    outputs: [results/p4/sweep.json]
+    module: ppc.policy.thresholds
+    needs: [results/p2/val_scores.parquet, data/label_mapping.csv]
+    run: >-
+      python -m ppc.policy.thresholds --scores results/p2/val_scores.parquet
+      --tiers data/label_mapping.csv --out results/p4/thresholds.json
+    outputs: [results/p4/thresholds.json]
 
   - name: evaluation.test      # refuses to run without tag policy-v1.0 (CLAUDE.md rule 1)
     phase: 5
