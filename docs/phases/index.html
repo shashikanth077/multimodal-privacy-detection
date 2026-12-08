@@ -131,6 +131,7 @@ code{font-family:var(--mono);font-size:13px;background:var(--surface-2);padding:
     <tr><td>W15</td><td>Four detectors trained on the same splits, ≥3 seeds</td><td><code>models-v1</code></td></tr>
     <tr><td>W22</td><td><b>Policy thresholds frozen before the test set is touched</b></td><td><code>policy-v1.0</code></td></tr>
     <tr><td>W28</td><td>Final results in <code>results/</code>, tables generated</td><td><code>results-v1</code></td></tr>
+    <tr><td>W18</td><td>Demo on the mock API live on staging <b style="color:var(--ok)">✓ passed 2026-12-08 (early, D-039)</b></td><td>—</td></tr>
     <tr><td>W33</td><td>App on real API deployed to Azure prod</td><td><code>app-v1.0</code></td></tr>
     <tr><td>W38</td><td>Full draft to supervisor</td><td><code>draft-v1</code></td></tr>
     <tr><td>W42</td><td>Ready to defend</td><td><code>defence</code></td></tr>
@@ -163,7 +164,7 @@ const PHASES=[
   d:'FineViP link audit, PRISM post–image pairing, scenario set, label mapping table (unit: image/post/profile), risk tiers (Tsaprazlis 2026), second annotator + Cohen κ, frozen hashed manifests.'},
  {id:2,status:'current',name:'P2 Four detectors',s:9,e:15,h:130,file:'phase-02-detectors.html',gate:'W15 · models-v1',
   d:'Encoder pilot (CLIP vs SigLIP, DeBERTa vs SBERT), M1 image, M2 text, M3 late fusion, M4 early fusion, CLIP joint reference; frozen + fine-tuned; 3 seeds; temperature/isotonic calibration; Hydra + MLflow.'},
- {id:3,status:'current',name:'P3 App on a mock API',s:16,e:18,h:40,file:'phase-03-mock-app.html',gate:'W18 · demo on mock',
+ {id:3,status:'done',name:'P3 App on a mock API',s:16,e:18,h:40,file:'phase-03-mock-app.html',gate:'W18 · demo on mock',
   d:'API contract (pydantic + TS types), mock server, Check-a-post + Result screens, accessibility rules, Vitest; deploy web to the storage static website (staging).'},
  {id:4,status:'planned',name:'P4 Policy layer',s:19,e:22,h:70,file:'phase-04-policy.html',gate:'W22 · policy-v1.0 (FREEZE)',
   d:'rules.yaml + pydantic schema, deterministic rule engine (most-severe wins), uncertain band → review, modality disagreement → review, cost-weighted threshold selection on validation, golden scenarios, unit test per rule.'},

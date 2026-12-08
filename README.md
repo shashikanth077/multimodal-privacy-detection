@@ -16,7 +16,7 @@ interactive page per phase (diagrams, tasks, gate, defence questions).
 | P0 Setup, decisions & Azure skeleton | W1–W2 | done | [phase-00-setup.html](docs/phases/phase-00-setup.html) |
 | P1 Data & label scheme | W3–W8 | current | [phase-01-data.html](docs/phases/phase-01-data.html) |
 | P2 Four detectors | W9–W15 | current | [phase-02-detectors.html](docs/phases/phase-02-detectors.html) |
-| P3 App on a mock API | W16–W18 | current | [phase-03-mock-app.html](docs/phases/phase-03-mock-app.html) |
+| P3 App on a mock API | W16–W18 | done | [phase-03-mock-app.html](docs/phases/phase-03-mock-app.html) |
 | P4 Policy layer (freeze) | W19–W22 | planned | — |
 | P5 Evaluation | W23–W28 | planned | — |
 | P6 Real API + Azure production | W29–W33 | planned | — |
@@ -39,6 +39,18 @@ page must agree — `uv run pytest` fails otherwise (see `scripts/check_phase_do
 - Deviations: Static Web Apps → storage static website (D-011, region policy); default
   branch `master` (D-013); two infra hardening items carried to P3 (D-012).
 - Details: [phase-00-setup.html](docs/phases/phase-00-setup.html#outcome).
+
+### P3 App on a mock API — done 2026-12-08 (early, in parallel; D-039)
+
+- Staging demo: Check-a-post and Result screens on a deterministic mock detector; every
+  response is flagged `mock: true` (D-041). Verified end to end against Azure on 2026-12-08.
+- API contract (`src/ppc/api/schemas.py`) shared with the web app via an exported OpenAPI file
+  and a drift test; uploads stay in memory and are never logged (D-040, D-042).
+- D-012 hardening migrated: deployer blob write on the storage account only, constrained RBAC
+  Administrator, API reads only `models/` (residual risk: D-044).
+- Tests: 85 pytest, 13 Vitest, 1 Playwright (local, CI and `npm run e2e:staging`).
+- Incident: bootstrap re-deployed a placeholder over the API; fixed and guarded (D-045).
+- Details: [phase-03-mock-app.html](docs/phases/phase-03-mock-app.html#outcome).
 
 ## Layout
 
