@@ -1,0 +1,32 @@
+# Golden policy cases for policy/rules.mock.yaml: fixed scores → expected action and rules.
+# They test the ENGINE (determinism, most-severe-wins, bands, evidence, baseline), not the
+# detector. The real policy gets its own golden file (policy/golden/v1.yaml) in Phase 4.
+policy: policy/rules.mock.yaml
+cases:
+  - id: G01-nothing
+    scores: []
+    expect: {action: no_warning, rules: []}
+  - id: G02-below-threshold
+    scores: [{category: religion, score: 0.59, evidence: caption}]
+    expect: {action: no_warning, rules: [null]}
+  - id: G03-warning
+    scores: [{category: religion, score: 0.6, evidence: caption}]
+    expect: {action: specific_warning, rules: [M05]}
+  - id: G04-most-severe-wins
+    scores:
+      - {category: financial, score: 0.9, evidence: caption}
+      - {category: health, score: 0.55, evidence: image}
+    expect: {action: request_review, rules: [M06, M03]}
+  - id: G05-evidence-filter
+    scores: [{category: address_or_identifier, score: 0.85, evidence: caption}]
+    expect: {action: specific_warning, rules: [M02]}
+  - id: G06-image-rule
+    scores: [{category: address_or_identifier, score: 0.85, evidence: image}]
+    expect: {action: specific_warning, rules: [M01]}
+  - id: G07-image-below-its-threshold
+    scores: [{category: address_or_identifier, score: 0.7, evidence: image}]
+    expect: {action: no_warning, rules: [null]}
+  - id: G08-policy-off-baseline
+    policy_on: false
+    scores: [{category: financial, score: 0.5, evidence: caption}]
+    expect: {action: specific_warning, rules: [null]}
