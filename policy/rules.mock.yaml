@@ -1,0 +1,36 @@
+# MOCK policy for Phase 3 only — lets the web app show actions, rule ids and reasons before
+# the real policy exists. Categories and thresholds here are placeholders: the real
+# policy/rules.yaml (Phase 4) uses the target categories of D-006 and thresholds chosen on
+# validation, frozen as policy-v1.0. Never cite these numbers in the thesis.
+version: mock-0
+rules:
+  - id: M01
+    category: address_or_identifier
+    when: {score_at_least: 0.8, evidence: [image, both]}
+    action: specific_warning
+    reason: "A readable address or identifier may appear in the photo."
+  - id: M02
+    category: address_or_identifier
+    when: {score_at_least: 0.6, evidence: [caption, both]}
+    action: specific_warning
+    reason: "The caption may reveal where you live or an identifier."
+  - id: M03
+    category: health
+    when: {score_at_least: 0.5}
+    action: request_review
+    reason: "The post may reveal a health condition. Please review before posting."
+  - id: M04
+    category: minors
+    when: {score_at_least: 0.5}
+    action: request_review
+    reason: "The post may show or describe a child. Please review before posting."
+  - id: M05
+    category: religion
+    when: {score_at_least: 0.6}
+    action: specific_warning
+    reason: "The post may reveal religious beliefs."
+  - id: M06
+    category: financial
+    when: {score_at_least: 0.6}
+    action: specific_warning
+    reason: "The post may reveal financial information."
