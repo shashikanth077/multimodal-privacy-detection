@@ -16,15 +16,15 @@ mark{background:#fde68a;color:#1d1d1b;border-radius:3px;padding:0 2px}
 .chip.mem{background:var(--azure-soft);color:var(--azure)}.chip.gone{background:var(--ok-soft);color:var(--ok)}.chip.browser{background:var(--surface-2);color:var(--muted)}
 </style>
 </head>
-<body data-phase="3" data-phase-status="current">
+<body data-phase="3" data-phase-status="done">
 <nav class="toc">
-  <a href="index.html">← Roadmap</a><a href="#overview">Request lifecycle</a><a href="#guide">Step-by-step</a>
+  <a href="index.html">← Roadmap</a><a href="#outcome">Outcome</a><a href="#overview">Request lifecycle</a><a href="#guide">Step-by-step</a>
   <a href="#gate">Gate</a><a href="#decisions">Decisions</a><a href="#risks">Risks</a><a href="#defence">Defence Q&amp;A</a>
 </nav>
 <button class="toggle" id="themeBtn">◐ Theme</button>
 <main>
   <span class="pill">Phase 3 of 8</span> <span class="pill">Weeks 16–18 (started early, D-039)</span> <span class="pill">≈ 40 h</span>
-  <span class="pill gate">Gate W18 · demo on mock (staging)</span> <span class="pill az">Azure staging</span> <span class="pill">Practical value · RQ3 demo</span>
+  <span class="pill ok">✓ Complete · demo on mock (staging)</span> <span class="pill az">Azure staging</span> <span class="pill">Practical value · RQ3 demo</span>
   <h1>Web app on a mock API</h1>
   <div class="note"><b>Parallel mode (D-039).</b> Phase 3 needs no frozen data, so it runs alongside Phases 1 and 2. It fixes the API contract,
     builds the two author screens on a deterministic <b>mock</b> detector, and makes the upload path private by construction — the first
@@ -33,6 +33,34 @@ mark{background:#fde68a;color:#1d1d1b;border-radius:3px;padding:0 2px}
     The app stays thin (≈ 15% of the hours): it exists to show the thesis result — action, reason and evidence — not to be a product.</p>
   <div class="progress" aria-label="Phase progress"><div id="pbar"></div></div>
   <div class="muted" id="ptext" style="font-size:13px">0 steps done</div>
+
+  <h2 id="outcome">Outcome — Phase 3 complete <span class="pill ok">done 2026-12-08 · staging live on the mock</span></h2>
+  <div class="card scrollx">
+    <h3 style="margin-top:0">Delivered</h3>
+    <ul>
+      <li><b>Live demo on staging</b> — web <a href="https://stppcstaging53gt3oz7.z1.web.core.windows.net/">https://stppcstaging53gt3oz7.z1.web.core.windows.net/</a> · API <code>/version</code> → <code>git_sha 0d8e149…</code>, <code>detector mock</code>, <code>policy_version mock-0</code>.
+        Deploy run <code>48104078154</code> green, including the new smoke test (commit check + real <code>POST /analyze</code>).</li>
+      <li><b>End to end against Azure</b> (2026-12-08): CORS preflight allows the website; a real upload returns the mock result; 6 MB → 413; PDF → 415;
+        Playwright <code>e2e:staging</code> 1 passed. Accessibility on staging at 390 px dark and 1100 px light: no horizontal scroll, 0 unlabelled inputs,
+        focus moves to the result heading, 0 console errors.</li>
+      <li><b>Code</b>: contract <code>src/ppc/api/schemas.py</code> + <code>web/src/api/openapi.json</code>; private upload path <code>src/ppc/api/upload.py</code>;
+        mock <code>src/ppc/api/mock.py</code> + <code>policy/rules.mock.yaml</code>; screens <code>web/src/components/</code>; tests: 85 pytest, 13 Vitest, 1 Playwright
+        (local and in CI job <code>e2e</code>).</li>
+      <li><b>D-012 hardening</b> implemented and migrated (you confirmed all three steps): deployer blob write on the storage account only, constrained RBAC Administrator,
+        API reads only <code>models/</code>. Residual risk recorded in D-044.</li>
+    </ul>
+    <h3>Deviations and incidents</h3>
+    <table>
+      <tr><th>Planned</th><th>Actual</th><th>Why</th><th>Decision</th></tr>
+      <tr><td>Phase 3 in weeks 16–18</td><td>Started and closed in week 2, in parallel with Phases 1–2</td><td>Needs no frozen data; contract and upload path fixed early</td><td>D-039</td></tr>
+      <tr><td>Policy screen (plan build order 3)</td><td>Moved to Phase 4</td><td>It reads the real rules.yaml, which Phase 4 writes</td><td>—</td></tr>
+      <tr><td>Upload privacy by convention</td><td>Found and fixed: uploads over 1 MiB would have been spooled to a temp file; the access log had no handler</td><td>Default framework behaviour</td><td>D-042</td></tr>
+      <tr><td>Staging stable after deploy</td><td>Outage: bootstrap re-deployed the placeholder image over the API (all paths 404); fixed and guarded by a stronger smoke test</td><td>Bootstrap's final infra deploy used Bicep defaults</td><td>D-045</td></tr>
+    </table>
+    <h3>Reviews</h3>
+    <p>Privacy review at phase start: pass, four fixes applied (Content-Length edge case, bootstrap error handling, upload retry, deployer-variable warning). Closing review on master <code>0d8e149</code>: <b>pass</b> — earlier findings resolved; residual: platform metrics may record client IPs (documented). Recommended once, because the migration's deletes suppress errors: <code>az role assignment list --all --assignee "$(gh variable get AZURE_DEPLOYER_OBJECT_ID)" -o table</code> should list no Storage Blob role at resource-group scope.</p>
+    <h3>Time</h3><p class="muted">Budget ≈ 40 h. Actual hours: fill in from <code>docs/weekly/week-02.md</code>.</p>
+  </div>
 
   <h2 id="overview">Request lifecycle · where the image is at every moment</h2>
   <p class="muted">Step through one <code>POST /analyze</code>. The chip shows where the image bytes exist. Click a box for the code that does it.</p>
@@ -240,6 +268,9 @@ Kit.checklist('gateList',[
  'README + roadmap + this page updated via /phase-complete 3 (3.11)'],'p3v2-gate');
 
 const Q=[
+ ['Incident','Your staging API went down right after a green deploy. What happened and what did you change?','The one-time bootstrap script ended by re-deploying the infrastructure template with its defaults, which use a placeholder image, so it replaced the running API and every path returned 404. I found it by noticing the 404 text was not FastAPI\'s, then confirmed the placeholder page. The script now deploys infrastructure only when the API does not exist yet, and the deploy smoke test checks that /version reports the deployed commit and that a real POST /analyze answers (D-045).','Tell it as find → cause → fix → guard; examiners value the guard.'],
+ ['Engineering','Why test against staging as well as locally?','Locally I control everything; staging adds the real CDN-less storage website, CSP, CORS between two Azure hosts, TLS and cold starts. The staging end-to-end run reproduced the outage before the fix and passed after it.',''],
+ ['Scope','Why did the policy screen move to Phase 4?','It shows the real rules table — category, threshold, action, source, version — which only exists once Phase 4 writes and freezes rules.yaml. Showing the mock rules would invite people to read placeholder thresholds as results.',''],
  ['Scope','Why build the app before the models exist?','The plan fixes the API contract early so the front-end can be built and tested on a mock while the models are trained. It also retires the integration risk (upload, CSP, CORS, deployment) long before the defence. The app stays thin, capped at about 15% of the hours.',''],
  ['Scope','Doesn\'t the app take time from the science?','It is capped (≈ 40 h in this phase) and limited to what the thesis measures: the action, the reason and the evidence. The policy screen and the dashboard come later, and they are in the cut order if time runs short.',''],
  ['Privacy','How do you know an uploaded image is never written to disk?','By construction and by test. Starlette normally spools uploads above 1 MiB to a temporary file; I raised the spool limit above the 5 MB upload cap and reject larger bodies by Content-Length before parsing. A test patches the temp-file rollover to fail and uploads a 4 MB image; I also checked that the test fails when the limit is reverted.','Mention you found the default behaviour — examiners like a found-and-fixed issue.'],
