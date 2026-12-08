@@ -164,7 +164,7 @@ const STAGES=[
       {text:'Verify:',...C('az role assignment list --all --assignee "$(gh variable get AZURE_DEPLOYER_OBJECT_ID)" -o table\naz role assignment list --all --query "[?contains(roleDefinitionName,\'Blob\')].{who:principalName,role:roleDefinitionName,scope:scope}" -o table','laptop')}],
   expect:{pre:'Role Based Access Control Administrator  …/resourceGroups/rg-ppc-staging   (condition set)\nStorage Blob Data Contributor            …/storageAccounts/stppcstaging…\nStorage Blob Data Reader                 …/blobServices/default/containers/models',src:'the old resource-group Blob Data Contributor and the account-wide Blob Data Reader are gone'},
   checks:['Deploy after migration 2 is green (web upload still works)','No Storage Blob role at resource-group scope','API reader scoped to models/','RBAC Administrator shows a condition'],
-  pitfalls:['The ABAC condition could not be tested from the development container; if Azure rejects it, the script keeps going and prints the error — tell Claude the message.','Run migration 3 only after migration 2 succeeded, or the web upload loses its permission.'],decisions:['D-012']}
+  pitfalls:['<b>Incident 2026-12-08 (D-045):</b> the old bootstrap ended by re-deploying main.bicep with its defaults — a placeholder image — which replaced the running API (every path returned 404). Fixed: bootstrap now leaves an existing API untouched. If it happened to you, re-run the "Deploy to Azure" workflow (or merge any change to master) to restore the API.','The ABAC condition could not be tested from the development container; if Azure rejects it, the script keeps going and prints the error — tell Claude the message.','Run migration 3 only after migration 2 succeeded, or the web upload loses its permission.'],decisions:['D-012']}
 ]},
 {id:'stB',title:'B · Contract and API',sub:'≈ 10 h · plan build order 1',steps:[
  {n:'3.2',title:'Fix the API contract',week:'W16',hours:3,who:['laptop'],diagram:'contract',
@@ -219,7 +219,7 @@ const STAGES=[
  {n:'3.10',title:'Deploy to staging and run the privacy review',week:'W18',hours:4,who:['you','Claude'],
   goal:'The mock app live on staging; privacy-reviewer without blockers.',
   why:'Gate for P3 (CLAUDE.md): staging deploy green, and privacy review mandatory for P3.',
-  do:['Merge to master → "Deploy to Azure" builds the API (PPC_DETECTOR=mock) and the web app.','Open the staging web URL, check a post, confirm the footer says "mock results".','Ask Claude: "run the privacy-reviewer on Phase 3" (already run once at phase start).'],
+  do:['Merge to master → "Deploy to Azure" builds the API (PPC_DETECTOR=mock) and the web app; its smoke test now checks that /version reports this commit and that POST /analyze answers.',{text:'Run the same end-to-end test against the deployed site:',...C('cd web && E2E_WEB_URL=https://stppcstaging53gt3oz7.z1.web.core.windows.net npm run e2e:staging -- --trace off','laptop')},'Open the staging web URL, check a post, confirm the footer says "mock results".','Ask Claude: "run the privacy-reviewer on Phase 3" (already run once at phase start).'],
   checks:['Staging deploy green; /version shows detector "mock"','Privacy review: no blockers']},
  {n:'3.11',title:'Close the phase',week:'W18',hours:3,who:['Claude','you'],tags:['gate'],
   goal:'README, roadmap and this page say done, with an outcome section and screenshots.',
