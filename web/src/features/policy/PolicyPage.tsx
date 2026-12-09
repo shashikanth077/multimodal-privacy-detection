@@ -20,7 +20,7 @@ import { PageHeader } from "../../components/common/PageHeader";
 import { Section, StatCard } from "../../components/common/StatCard";
 import { ErrorState, LoadingState } from "../../components/common/States";
 import { usePolicy } from "../../hooks/queries";
-import { ACTIONS, type Action } from "../../types/api";
+import { type Action, THESIS_ACTIONS } from "../../types/api";
 import { ACTION_META, toneColor } from "../../utils/actions";
 import { categoryLabel } from "../../utils/format";
 import { PolicySandbox } from "./PolicySandbox";
@@ -41,7 +41,7 @@ export function PolicyPage() {
   if (q.isError || !q.data)
     return (
       <>
-        <PageHeader title="Policy Rules" />
+        <PageHeader title="Policy rules" />
         <ErrorState error={q.error} onRetry={() => q.refetch()} title="The policy could not be loaded" />
       </>
     );
@@ -50,7 +50,7 @@ export function PolicyPage() {
   return (
     <>
       <PageHeader
-        title="Policy Rules"
+        title="Policy rules"
         subtitle="The written policy the API applies right now. Rules stay outside the model: same scores in, same action and reason out."
       />
       <Alert severity={p.status === "frozen" ? "success" : "warning"} sx={{ mb: 3 }}>
@@ -90,7 +90,7 @@ export function PolicyPage() {
             gridTemplateColumns: { xs: "1fr", sm: "repeat(auto-fit, minmax(190px, 1fr))" },
           }}
         >
-          {ACTIONS.map((a) => {
+          {THESIS_ACTIONS.map((a) => {
             const m = ACTION_META[a];
             const Icon = m.icon;
             const color = toneColor(m.tone, theme.palette.mode);
@@ -123,8 +123,8 @@ export function PolicyPage() {
           })}
         </Box>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-          Every rule that fires proposes an action; the most severe wins. Human review and block are only
-          allowed for high-risk categories, and block never inside an uncertain band (D-066).
+          Every rule that fires proposes an action; the most severe wins. The thesis uses these three actions;
+          request for review is only allowed for high-risk categories (D-066, D-071).
         </Typography>
       </Section>
 
@@ -157,7 +157,7 @@ export function PolicyPage() {
               sx={{ minWidth: 140 }}
             >
               <MenuItem value="">All</MenuItem>
-              {ACTIONS.filter((a) => a !== "no_warning").map((a) => (
+              {THESIS_ACTIONS.filter((a) => a !== "no_warning").map((a) => (
                 <MenuItem key={a} value={a}>
                   {ACTION_META[a].label}
                 </MenuItem>

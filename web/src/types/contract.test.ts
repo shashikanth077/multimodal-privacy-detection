@@ -33,6 +33,12 @@ test("Finding and CategoryResult fields match the API", () => {
   expect(schemas.CategoryResult.properties.action.enum).toEqual([...ACTIONS]);
 });
 
+test("ModalityView fields match the API", () => {
+  expect(keys("ModalityView")).toEqual(
+    ["action", "available", "categories", "detector", "findings", "reason", "view"].sort(),
+  );
+});
+
 test("History items match the API (metadata only)", () => {
   expect(keys("HistoryItem")).toEqual([...HISTORY_ITEM_FIELDS].sort());
   const fields = HISTORY_ITEM_FIELDS as readonly string[];
@@ -44,7 +50,7 @@ test("History items match the API (metadata only)", () => {
 test("the upload form fields match the API", () => {
   const body = s.paths["/analyze"].post.requestBody!.content["multipart/form-data"].schema;
   expect(Object.keys(body.properties).sort()).toEqual(
-    ["caption", "image", "policy_on", "save_history", "variant"].sort(),
+    ["caption", "compare", "image", "policy_on", "save_history", "variant"].sort(),
   );
   expect(body.properties.variant.enum).toEqual([...VARIANTS]);
 });

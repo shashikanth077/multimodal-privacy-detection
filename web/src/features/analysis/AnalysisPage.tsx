@@ -85,7 +85,7 @@ export function AnalysisPage() {
       fileName: req.image.name,
       at: new Date().toISOString(),
     });
-    navigate("/results");
+    navigate("/research/results");
   };
 
   const onSubmit = handleSubmit(async (v) => {
@@ -108,8 +108,8 @@ export function AnalysisPage() {
   return (
     <>
       <PageHeader
-        title="Privacy Analysis"
-        subtitle="Upload one image and its caption. The detector scores each privacy category; the written policy turns the scores into one action with a fixed reason."
+        title="Research check"
+        subtitle="Technical check: choose the detector (M1–M4) and switch the policy on or off. The detector scores each privacy category; the written policy turns the scores into one action with a fixed reason."
       />
       <PrototypeNote />
       {settings.demoMode && (

@@ -30,11 +30,11 @@ import { PageHeader } from "../../components/common/PageHeader";
 import { EmptyState, ErrorState, LoadingState } from "../../components/common/States";
 import { useHistory, useVersion } from "../../hooks/queries";
 import { clearHistory, deleteHistoryItem } from "../../services/historyService";
-import { ACTIONS, type Action, VARIANTS, type Variant } from "../../types/api";
+import { type Action, THESIS_ACTIONS, VARIANTS, type Variant } from "../../types/api";
 import { ACTION_META } from "../../utils/actions";
 import { categoryLabel, dateTime, riskWord } from "../../utils/format";
 
-export function HistoryPage() {
+export function MyChecksPage() {
   const version = useVersion();
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
@@ -64,8 +64,8 @@ export function HistoryPage() {
 
   const header = (
     <PageHeader
-      title="Analysis History"
-      subtitle="Saved analyses from this browser: time, detector, model, policy version, action and per-category scores. Never the image, the caption or a fingerprint of either."
+      title="My Checks"
+      subtitle="Checks you chose to keep from this browser: when, which detector and policy, the recommendation and the scores. Never the image, the caption or a fingerprint of either."
       actions={
         enabled && (
           <Button
@@ -93,8 +93,8 @@ export function HistoryPage() {
       <>
         {header}
         <Card>
-          <EmptyState title="History is switched off on this server">
-            The API was started without a history database (PPC_HISTORY_DB). Analyses still work; nothing is
+          <EmptyState title="My Checks is switched off on this server">
+            The API was started without a history database (PPC_HISTORY_DB). Checks still work; nothing is
             kept.
           </EmptyState>
         </Card>
@@ -138,7 +138,7 @@ export function HistoryPage() {
             sx={{ minWidth: 150 }}
           >
             <MenuItem value="">All</MenuItem>
-            {ACTIONS.map((a) => (
+            {THESIS_ACTIONS.map((a) => (
               <MenuItem key={a} value={a}>
                 {ACTION_META[a].label}
               </MenuItem>
@@ -177,24 +177,24 @@ export function HistoryPage() {
         )}
         {list.data && list.data.total === 0 && (
           <EmptyState
-            title={q || action || detector ? "No saved analysis matches" : "No saved analyses yet"}
+            title={q || action || detector ? "No saved check matches" : "No saved checks yet"}
             action={
               !q &&
               !action &&
               !detector && (
-                <Button component={RouterLink} to="/analyze" variant="contained">
-                  Analyse a post
+                <Button component={RouterLink} to="/" variant="contained">
+                  Check a post
                 </Button>
               )
             }
           >
-            Turn on “Save to history” on the analysis form to keep an entry.
+            Tick “Keep a record in My Checks” before you check a post to keep an entry.
           </EmptyState>
         )}
         {list.data && list.data.total > 0 && (
           <>
             <TableContainer sx={{ overflowX: "auto" }}>
-              <Table size="small" aria-label="Saved analyses">
+              <Table size="small" aria-label="Saved checks">
                 <TableHead>
                   <TableRow>
                     <TableCell>When</TableCell>
@@ -225,8 +225,8 @@ export function HistoryPage() {
                         <Tooltip title="Open">
                           <IconButton
                             component={RouterLink}
-                            to={`/results?history=${it.id}`}
-                            aria-label={`Open analysis from ${dateTime(it.created_at)}`}
+                            to={`/report?history=${it.id}`}
+                            aria-label={`Open check from ${dateTime(it.created_at)}`}
                           >
                             <Eye size={16} />
                           </IconButton>
@@ -234,7 +234,7 @@ export function HistoryPage() {
                         <Tooltip title="Delete">
                           <IconButton
                             onClick={() => del.mutate(it.id)}
-                            aria-label={`Delete analysis from ${dateTime(it.created_at)}`}
+                            aria-label={`Delete check from ${dateTime(it.created_at)}`}
                             disabled={del.isPending}
                           >
                             <Trash2 size={16} />
@@ -259,10 +259,10 @@ export function HistoryPage() {
         )}
       </Card>
       <Dialog open={confirmClear} onClose={() => setConfirmClear(false)}>
-        <DialogTitle>Delete all saved analyses?</DialogTitle>
+        <DialogTitle>Delete all saved checks?</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            This removes every history entry of this browser from the server. It cannot be undone.
+            This deletes every saved check of this browser from the server database. It cannot be undone.
           </DialogContentText>
         </DialogContent>
         <DialogActions>

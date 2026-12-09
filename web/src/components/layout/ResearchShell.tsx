@@ -2,15 +2,16 @@ import { Box, Drawer } from "@mui/material";
 import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { tokens } from "../../theme/tokens";
-import { NAV } from "./nav";
+import { isActive, NAV } from "./nav";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 
-export function AppShell() {
+/** Research area shell: dark sidebar with the technical views (D-073). */
+export function ResearchShell() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
-  const current = NAV.find((n) => (n.to === "/" ? pathname === "/" : pathname.startsWith(n.to)));
-  const title = current?.label ?? "Privacy Post-Check";
+  const current = NAV.find((n) => isActive(n.to, pathname));
+  const title = current ? `${current.label} · Research` : "Research & Models";
 
   // Move focus to the page title on navigation (screen readers announce the new page).
   useEffect(() => {
