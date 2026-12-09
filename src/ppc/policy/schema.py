@@ -79,7 +79,7 @@ class Baseline(BaseModel):
 
 class Policy(BaseModel):
     version: str
-    status: Literal["mock", "draft", "frozen"]
+    status: Literal["mock", "interim", "draft", "frozen"]
     categories: dict[str, Risk]
     baseline: Baseline
     rules: list[Rule]
