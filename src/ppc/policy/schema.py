@@ -5,9 +5,10 @@ Design rules from the thesis plan, enforced here:
 - each rule checks one category against a threshold, optionally a modality (evidence) and an
   upper bound (the "uncertain band") or an image/caption disagreement;
 - `request_review` is only allowed for high-risk categories or for disagreement rules;
-- five actions, ordered by severity (D-066): no_warning (allow) < specific_warning (warn)
-  < mask_redact (hide the flagged region / words) < request_review (human review) < block;
-  `block` is only allowed for high-risk categories and never inside an uncertain band;
+- the thesis uses three actions (THESIS_ACTIONS): no_warning < specific_warning < request_review.
+  The schema also accepts mask_redact and block (D-066, kept in code only); every policy file in
+  policy/ uses the three thesis actions (D-071, checked by a test). `block` is only allowed for
+  high-risk categories and never inside an uncertain band;
 - a category has exactly one risk tier (from the label scheme, D-006 / D-023);
 - the "policy off" baseline threshold lives in the file too (D-043), never in code.
 
@@ -34,6 +35,7 @@ SEVERITY: dict[str, int] = {
     "block": 4,
 }
 ACTIONS: tuple[str, ...] = tuple(SEVERITY)
+THESIS_ACTIONS: tuple[str, ...] = ("no_warning", "specific_warning", "request_review")
 ALL_EVIDENCE: tuple[Evidence, ...] = ("image", "caption", "both")
 
 

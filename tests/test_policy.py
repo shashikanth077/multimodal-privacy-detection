@@ -258,3 +258,16 @@ def test_severity_order_of_the_five_actions() -> None:
     s = CategoryScore(category="health", score=0.95, evidence="image")
     assert decide(p, [s]).action == "block"
     assert decide(p, [s.model_copy(update={"score": 0.6})]).action == "mask_redact"
+
+
+def test_every_policy_file_uses_only_the_three_thesis_actions() -> None:
+    """D-071: the code accepts five actions (D-066), the thesis policies use three."""
+    from pathlib import Path
+
+    from ppc.policy.schema import THESIS_ACTIONS
+
+    files = sorted(Path(__file__).resolve().parents[1].joinpath("policy").glob("rules*.yaml"))
+    assert files
+    for f in files:
+        used = {r.action for r in Policy.load(f).rules}
+        assert used <= set(THESIS_ACTIONS), f"{f.name}: {sorted(used - set(THESIS_ACTIONS))}"
