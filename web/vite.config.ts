@@ -32,14 +32,32 @@ function securityMeta(apiUrl: string): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
-  const apiUrl = env.VITE_API_URL || process.env.VITE_API_URL || "http://localhost:8000";
+  // VITE_API_BASE_URL (VITE_API_URL is still read for older deploy configs).
+  const apiUrl =
+    env.VITE_API_BASE_URL || process.env.VITE_API_BASE_URL ||
+    env.VITE_API_URL || process.env.VITE_API_URL || "http://localhost:8000";
   return {
     plugins: [react(), securityMeta(apiUrl)],
+    css: { preprocessorOptions: { scss: { api: "modern-compiler" } } },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            react: ["react", "react-dom", "react-router-dom"],
+            mui: ["@mui/material", "@emotion/react", "@emotion/styled"],
+            charts: ["recharts"],
+          },
+        },
+      },
+    },
+    define: { "import.meta.env.VITE_API_BASE_URL": JSON.stringify(apiUrl) },
     test: {
       environment: "jsdom",
       globals: true,
       setupFiles: ["./src/setupTests.ts"],
       exclude: ["e2e/**", "node_modules/**"],
+      css: false,
+      clearMocks: true,
     },
   };
 });

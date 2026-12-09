@@ -1,0 +1,61 @@
+// Global styles: anything MUI's theme does not cover. Layout widths come from theme/tokens.ts.
+$navy-950: #0b1426;
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -48px;
+  z-index: 2000;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: $navy-950;
+  color: #fff;
+  &:focus {
+    top: 8px;
+  }
+}
+
+mark.caption-span {
+  border-radius: 3px;
+  padding: 0 2px;
+  background: rgba(253, 176, 34, 0.35);
+  color: inherit;
+  box-shadow: inset 0 -2px 0 #b54708;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85em;
+}
+
+// Page titles receive focus on navigation (for screen readers); no ring for that programmatic focus.
+#page-title:focus {
+  outline: none;
+}
