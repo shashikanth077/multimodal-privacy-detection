@@ -99,6 +99,7 @@ or Kaggle through thin notebooks that call the same pipeline as the laptop:
 | [`colab/00_setup_check.ipynb`](colab/00_setup_check.ipynb) | CPU | clone at a REF, install locked deps, link Drive, run tests |
 | [`colab/01_phase1_data.ipynb`](colab/01_phase1_data.ipynb) | CPU | FineViP + PRISM loading, link audit, image cache |
 | [`colab/02_phase2_detectors.ipynb`](colab/02_phase2_detectors.ipynb) | T4 GPU | features, M1–M4 training, calibration |
+| [`colab/03_interim_model.ipynb`](colab/03_interim_model.ipynb) | CPU (GPU faster) | interim M1 for the live demo: train → bundle → parity check → publish |
 | [`colab/99_end_to_end.ipynb`](colab/99_end_to_end.ipynb) | T4 GPU | every stage of `configs/pipeline.yaml` |
 
 ```bash
@@ -108,6 +109,21 @@ python scripts/run_pipeline.py --phase 1     # run a phase; finished stages are 
 
 Large files stay on Google Drive (`MyDrive/ppc`); results come back as a `colab/results-…`
 branch and pull request. Guide with diagrams and setup checklist: [`docs/colab.html`](docs/colab.html).
+
+### Live model in Azure (interim, D-049/D-050)
+
+Until the thesis labels are frozen, the deployed app serves an **interim image-only model**
+(CLIP ViT-B/32 + calibrated logistic heads, FineViP train/val). It is clearly labelled in the
+UI and is not a thesis result; M2–M4 answer "needs the thesis labels" (HTTP 409).
+
+1. Colab: run `colab/03_interim_model.ipynb` → trains, builds `checkpoints/bundles/<name>/`,
+   checks parity, creates GitHub pre-release `model-<name>`, sets `configs/serving.yaml`, pushes a results branch.
+2. GitHub Actions: the "Publish model" workflow (runs on the release, or by hand) uploads the
+   hash-checked bundle to Blob `models/<name>/`.
+3. Merge the results PR → `deploy.yml` deploys with `PPC_MODEL=<name>`; the smoke test fails
+   unless `/analyze` answers with that model. `/version` shows `detector: model`.
+
+Without a model in `configs/serving.yaml` the API keeps the mock detector (D-041).
 
 ## Working with Claude Code
 
