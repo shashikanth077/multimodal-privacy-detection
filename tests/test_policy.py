@@ -233,3 +233,28 @@ def test_consistency_across_seeds() -> None:
     assert policy_metrics.consistency(runs) == 0.5
     with pytest.raises(ValueError):
         policy_metrics.consistency({0: ["no_warning"]})
+
+
+# ------------------------------------------------------------------ five actions (D-066)
+def test_block_only_for_high_risk_and_never_in_a_band() -> None:
+    with pytest.raises(ValueError, match="block is only allowed"):
+        policy([rule(category="hobby", risk="low", action="block")])
+    with pytest.raises(ValueError, match="uncertain band"):
+        policy([rule(action="block", when={"score_at_least": 0.5, "score_below": 0.8})])
+    assert policy([rule(category="hobby", risk="low", action="mask_redact")])
+
+
+def test_severity_order_of_the_five_actions() -> None:
+    from ppc.policy.schema import ACTIONS
+
+    assert ACTIONS == ("no_warning", "specific_warning", "mask_redact", "request_review", "block")
+    p = policy(
+        [
+            rule(id="R01", action="block", when={"score_at_least": 0.9}),
+            rule(id="R02", action="mask_redact", when={"score_at_least": 0.5}),
+            rule(id="R03", category="hobby", risk="low", action="mask_redact"),
+        ]
+    )
+    s = CategoryScore(category="health", score=0.95, evidence="image")
+    assert decide(p, [s]).action == "block"
+    assert decide(p, [s.model_copy(update={"score": 0.6})]).action == "mask_redact"

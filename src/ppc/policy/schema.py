@@ -5,6 +5,9 @@ Design rules from the thesis plan, enforced here:
 - each rule checks one category against a threshold, optionally a modality (evidence) and an
   upper bound (the "uncertain band") or an image/caption disagreement;
 - `request_review` is only allowed for high-risk categories or for disagreement rules;
+- five actions, ordered by severity (D-066): no_warning (allow) < specific_warning (warn)
+  < mask_redact (hide the flagged region / words) < request_review (human review) < block;
+  `block` is only allowed for high-risk categories and never inside an uncertain band;
 - a category has exactly one risk tier (from the label scheme, D-006 / D-023);
 - the "policy off" baseline threshold lives in the file too (D-043), never in code.
 
@@ -20,10 +23,17 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, Field, model_validator
 
-Action = Literal["no_warning", "specific_warning", "request_review"]
+Action = Literal["no_warning", "specific_warning", "mask_redact", "request_review", "block"]
 Evidence = Literal["image", "caption", "both"]
 Risk = Literal["low", "high"]
-SEVERITY: dict[str, int] = {"no_warning": 0, "specific_warning": 1, "request_review": 2}
+SEVERITY: dict[str, int] = {
+    "no_warning": 0,
+    "specific_warning": 1,
+    "mask_redact": 2,
+    "request_review": 3,
+    "block": 4,
+}
+ACTIONS: tuple[str, ...] = tuple(SEVERITY)
 ALL_EVIDENCE: tuple[Evidence, ...] = ("image", "caption", "both")
 
 
@@ -66,6 +76,10 @@ class Rule(BaseModel):
                 f"{self.id}: request_review needs a high-risk category or a "
                 "disagreement condition (plan design rule)"
             )
+        if self.action == "block" and self.risk != "high":
+            raise ValueError(f"{self.id}: block is only allowed for high-risk categories (D-066)")
+        if self.action == "block" and self.when.score_below is not None:
+            raise ValueError(f"{self.id}: block must not sit in an uncertain band (D-066)")
         if self.action == "no_warning":
             raise ValueError(f"{self.id}: a rule must produce a warning or a review")
         return self

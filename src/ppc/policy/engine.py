@@ -5,7 +5,8 @@ fixed reason texts (thesis plan, "How a decision is made"):
 2. each rule checks one category against its threshold (and evidence, uncertain band or
    image/caption disagreement);
 3. every rule that fires gives an action; the most severe action wins
-   (request_review > specific_warning > no_warning); ties keep the rule listed first;
+   (block > request_review > mask_redact > specific_warning > no_warning, D-066);
+   ties keep the rule listed first;
 4. the result carries the rule id, the policy version and the rule's fixed reason text.
 
 Same input → same output, always. No model, no randomness, no generated text.
