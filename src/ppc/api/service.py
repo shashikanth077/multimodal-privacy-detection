@@ -1,0 +1,91 @@
+"""What answers /analyze: the Phase 3 mock, or a real model bundle + its policy (D-049, D-050).
+
+The real path: image → ImageDetector (ONNX encoder + calibrated head) → per-category scores
+→ the policy engine on the configured policy file → findings for every category whose rule
+fired. Startup fails loudly when the bundle does not verify or the policy's categories differ
+from the model's: a silent fallback to the mock would misreport what the demo shows.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi import HTTPException
+
+from ppc.api import mock
+from ppc.api.schemas import AnalyzeResponse, Finding
+from ppc.api.settings import Settings
+from ppc.api.upload import Upload
+from ppc.policy.engine import CategoryScore, decide
+from ppc.policy.schema import Policy
+from ppc.serving import bundle
+from ppc.serving.detector import ImageDetector
+
+
+class Service:
+    def __init__(self, settings: Settings):
+        self.detector: ImageDetector | None = None
+        self.policy: Policy = Policy.load(settings.policy_path)
+        if settings.model_dir or settings.model:
+            folder = (
+                Path(settings.model_dir)
+                if settings.model_dir
+                else bundle.fetch_blob(
+                    settings.model_blob_url, settings.model, Path(settings.model_cache)
+                )
+            )
+            self.detector = ImageDetector(folder)
+            if set(self.policy.categories) != set(self.detector.categories):
+                raise bundle.BundleError(
+                    f"policy {self.policy.version} categories differ from model "
+                    f"{self.detector.name}: set PPC_POLICY_FILE to the model's policy"
+                )
+
+    @property
+    def model(self) -> str | None:
+        return self.detector.name if self.detector else None
+
+    @property
+    def variants(self) -> list[str]:
+        return list(self.detector.variants) if self.detector else ["M1", "M2", "M3", "M4"]
+
+    @property
+    def policy_version(self) -> str:
+        return self.policy.version if self.detector else mock.load_policy().version
+
+    def analyze(self, up: Upload) -> AnalyzeResponse:
+        if self.detector is None:
+            return mock.analyze(up.image, up.caption, up.variant, up.policy_on)
+        if up.variant not in self.detector.variants:
+            raise HTTPException(
+                409,
+                f"Detector {up.variant} is not available yet: it needs the "
+                f"frozen thesis labels (labels-v1). Available: "
+                f"{', '.join(self.detector.variants)}.",
+            )
+        scores = self.detector.predict(up.image)
+        d = decide(
+            self.policy,
+            [CategoryScore(category=c, score=s, evidence="image") for c, s in scores.items()],
+            up.policy_on,
+        )
+        findings = [
+            Finding(
+                category=f.category,
+                score=f.score,
+                evidence=f.evidence,
+                rule_id=f.rule_id,
+                reason=f.reason,
+            )
+            for f in sorted(d.findings, key=lambda f: -f.score)
+            if f.action != "no_warning"
+        ]
+        return AnalyzeResponse(
+            action=d.action,
+            policy_on=up.policy_on,
+            policy_version=d.policy_version,
+            detector=up.variant,
+            mock=False,
+            model=self.detector.name,
+            findings=findings,
+        )

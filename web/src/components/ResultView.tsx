@@ -74,6 +74,7 @@ export function ResultView({ result, caption, imageUrl }: { result: AnalyzeRespo
       <p className="text-xs text-stone-500">
         Detector {result.detector} · policy {result.policy_on ? `on (version ${result.policy_version})` : "off — model only"}
         {result.mock && " · mock results: no trained model is connected yet"}
+        {!result.mock && result.model && ` · model ${result.model} (interim: image only, trained on FineViP — not the thesis result)`}
       </p>
     </section>
   );

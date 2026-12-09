@@ -24,7 +24,18 @@ export interface AnalyzeResponse {
   policy_version: string;
   detector: Variant;
   mock: boolean;
+  model: string | null;
   findings: Finding[];
+}
+
+export interface VersionInfo {
+  app_version: string;
+  git_sha: string;
+  environment: string;
+  policy_version: string;
+  detector: "mock" | "model";
+  model: string | null;
+  variants: Variant[];
 }
 
 export interface AnalyzeRequest {
@@ -38,6 +49,6 @@ export interface AnalyzeRequest {
 export const FINDING_FIELDS = ["category", "score", "evidence", "image_region", "caption_spans",
   "rule_id", "reason"] as const;
 export const RESPONSE_FIELDS = ["action", "policy_on", "policy_version", "detector", "mock",
-  "findings"] as const;
+  "model", "findings"] as const;
 export const ACTIONS: readonly Action[] = ["no_warning", "specific_warning", "request_review"];
 export const VARIANTS: readonly Variant[] = ["M1", "M2", "M3", "M4"];

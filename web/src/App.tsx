@@ -1,7 +1,8 @@
 import { useCallback, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { ApiError, analyze } from "./api/client";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { ApiError, analyze, getVersion } from "./api/client";
 import type { AnalyzeRequest } from "./api/types";
+import { VARIANTS } from "./api/types";
 import { CheckPostForm } from "./components/CheckPostForm";
 import { ResultView } from "./components/ResultView";
 
@@ -9,6 +10,9 @@ export function App() {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [sentCaption, setSentCaption] = useState("");
   const check = useMutation({ mutationFn: (req: AnalyzeRequest) => analyze(req) });
+  // Which detectors the API serves (all four on the mock; only M1 for the interim model).
+  const version = useQuery({ queryKey: ["version"], queryFn: getVersion, retry: 1, staleTime: Infinity });
+  const available = version.data?.variants ?? VARIANTS;
   const onImage = useCallback((u: string | null) => setImageUrl(u), []);
 
   return (
@@ -23,7 +27,7 @@ export function App() {
         why, and where it was found.
       </p>
       <div className="grid gap-8 md:grid-cols-2">
-        <CheckPostForm busy={check.isPending} onImage={onImage}
+        <CheckPostForm busy={check.isPending} available={available} onImage={onImage}
           onSubmit={(req) => { setSentCaption(req.caption); check.mutate(req); }} />
         <div aria-live="polite">
           {check.isError && (

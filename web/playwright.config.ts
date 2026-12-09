@@ -14,7 +14,12 @@ export default defineConfig({
     {
       command: "cd .. && uv run uvicorn ppc.api.main:app --port 8000",
       url: `${API}/health`,
-      env: { PPC_CORS_ORIGINS: WEB },
+      // Optional: serve a model bundle (PPC_MODEL_DIR + PPC_POLICY_FILE) instead of the mock.
+      env: {
+        PPC_CORS_ORIGINS: WEB,
+        ...(process.env.PPC_MODEL_DIR ? { PPC_MODEL_DIR: process.env.PPC_MODEL_DIR } : {}),
+        ...(process.env.PPC_POLICY_FILE ? { PPC_POLICY_FILE: process.env.PPC_POLICY_FILE } : {}),
+      },
       reuseExistingServer: !process.env.CI,
     },
     {

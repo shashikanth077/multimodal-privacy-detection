@@ -1,4 +1,4 @@
-import type { AnalyzeRequest, AnalyzeResponse } from "./types";
+import type { AnalyzeRequest, AnalyzeResponse, VersionInfo } from "./types";
 
 export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -11,11 +11,18 @@ export class ApiError extends Error {
 }
 
 const FRIENDLY: Record<number, string> = {
+  409: "This detector is not available yet: it needs the thesis labels. Please choose another one.",
   411: "The upload could not be sent. Please try again.",
   413: "The image is too large. Please use an image under 5 MB.",
   415: "This file type is not supported. Please use a JPEG, PNG or WebP image.",
   422: "Something in the form is not valid. Please check the image and the caption.",
 };
+
+export async function getVersion(): Promise<VersionInfo> {
+  const r = await fetch(`${API_URL}/version`);
+  if (!r.ok) throw new ApiError(r.status, "version unavailable");
+  return (await r.json()) as VersionInfo;
+}
 
 export async function analyze(req: AnalyzeRequest, signal?: AbortSignal): Promise<AnalyzeResponse> {
   const body = new FormData();
