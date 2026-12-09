@@ -1,0 +1,318 @@
+// Mirrors src/ppc/api/schemas.py, src/ppc/api/history.py and src/ppc/policy/schema.py.
+// src/types/contract.test.ts fails if they drift apart
+// (regenerate openapi.json with `uv run python scripts/export_contract.py`).
+
+export type Action = "no_warning" | "specific_warning" | "mask_redact" | "request_review" | "block";
+export type Evidence = "image" | "caption" | "both";
+export type Variant = "M1" | "M2" | "M3" | "M4";
+export type Risk = "low" | "high";
+
+export interface Region {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+export interface Span {
+  start: number;
+  end: number;
+}
+
+export interface Finding {
+  category: string;
+  score: number;
+  evidence: Evidence;
+  image_region: Region | null;
+  caption_spans: Span[];
+  rule_id: string | null;
+  reason: string | null;
+}
+
+export interface CategoryResult {
+  category: string;
+  risk: Risk;
+  score: number;
+  detected: boolean;
+  evidence: Evidence | null;
+  threshold: number | null;
+  above_threshold: boolean;
+  action: Action;
+  rule_id: string | null;
+}
+
+export interface AnalyzeResponse {
+  action: Action;
+  policy_on: boolean;
+  policy_version: string;
+  detector: Variant;
+  mock: boolean;
+  model: string | null;
+  findings: Finding[];
+  categories: CategoryResult[];
+  analysis_id: string | null;
+}
+
+export interface AnalyzeRequest {
+  image: File;
+  caption: string;
+  variant: Variant;
+  policy_on: boolean;
+  save_history: boolean;
+}
+
+export interface VersionInfo {
+  app_version: string;
+  git_sha: string;
+  environment: string;
+  policy_version: string;
+  detector: "mock" | "model";
+  model: string | null;
+  variants: Variant[];
+  history: boolean;
+}
+
+// GET /policy — the written policy the API applies now (D-062).
+export interface PolicyRule {
+  id: string;
+  category: string;
+  risk: Risk;
+  when: {
+    score_at_least: number;
+    score_below: number | null;
+    evidence: Evidence[];
+    disagreement_at_least: number | null;
+  };
+  action: Exclude<Action, "no_warning">;
+  reason: string;
+  source: string;
+}
+
+export interface Policy {
+  version: string;
+  status: "mock" | "interim" | "draft" | "frozen";
+  categories: Record<string, Risk>;
+  baseline: { warn_at_least: number };
+  rules: PolicyRule[];
+}
+
+// POST /policy/simulate
+export interface ScoreInput {
+  category: string;
+  score: number;
+  evidence: Evidence;
+}
+export interface SimulateRequest {
+  policy: Policy;
+  scores: ScoreInput[];
+  policy_on: boolean;
+}
+export interface FindingDecision {
+  category: string;
+  score: number;
+  evidence: Evidence;
+  action: Action;
+  rule_id: string | null;
+  reason: string | null;
+}
+export interface SimulateResponse {
+  decision: { action: Action; policy_on: boolean; policy_version: string; findings: FindingDecision[] };
+  categories: CategoryResult[];
+}
+export interface PolicyErrorBody {
+  detail: string;
+  errors: { loc: string[]; msg: string }[];
+}
+
+// /history (metadata only, D-065)
+export interface HistoryCategory {
+  category: string;
+  risk: string;
+  score: number;
+  threshold: number | null;
+  action: Action;
+  rule_id: string | null;
+}
+export interface HistoryItem {
+  id: string;
+  created_at: string;
+  mock: boolean;
+  model: string | null;
+  policy_version: string;
+  detector: Variant;
+  policy_on: boolean;
+  action: Action;
+  top_category: string | null;
+  top_score: number | null;
+  categories: HistoryCategory[];
+}
+export interface HistoryPage {
+  enabled: boolean;
+  retention_days: number;
+  total: number;
+  items: HistoryItem[];
+}
+export interface HistoryQuery {
+  q?: string;
+  action?: Action | "";
+  detector?: Variant | "";
+  limit?: number;
+  offset?: number;
+}
+
+// GET /results — read from committed files only (rule 5)
+export interface Interval {
+  estimate: number | null;
+  low: number | null;
+  high: number | null;
+  n_boot?: number;
+  alpha?: number;
+  unstable?: boolean;
+}
+export interface Provenance {
+  timestamp_utc?: string | null;
+  git_sha?: string | null;
+  environment?: string | null;
+}
+export interface ModelCardCategory {
+  val_ap: number | null;
+  ece_before: number | null;
+  ece_after: number | null;
+  threshold: number | null;
+  recall_at_threshold: number | null;
+  val_positives: number;
+}
+export type ServedModel =
+  | { available: false; reason: string }
+  | {
+      available: true;
+      name: string;
+      kind?: string;
+      variants?: string[];
+      categories?: string[];
+      label_space?: string;
+      data?: string;
+      head?: string;
+      calibration?: string;
+      val_macro_ap?: number;
+      per_category?: Record<string, ModelCardCategory>;
+      policy_version?: string;
+      not_for?: string;
+      provenance?: Provenance | null;
+    };
+export interface CalibrationBin {
+  [key: string]: number | null;
+}
+export interface SourceBlock {
+  n_posts: number;
+  n_groups: number;
+  rq1?: Record<string, { macro_f1: Interval; macro_ap: Interval; high_risk_recall: Interval }>;
+  rq2?: Record<
+    string,
+    { difference: number | null; low: number | null; high: number | null; p_holm?: number | null }
+  >;
+  calibration?: Record<
+    string,
+    {
+      macro_ece: number | null;
+      per_category: Record<string, { ece: number; brier: number; positives: number }>;
+    }
+  >;
+  [key: string]: unknown;
+}
+export type Evaluation =
+  | { available: false; split: string; reason: string; command: string }
+  | {
+      available: true;
+      split: string;
+      rehearsal: boolean;
+      provenance: Provenance | null;
+      policy: { file: string; version: string; status: string } | null;
+      policy_model: string | null;
+      models: string[];
+      seeds: number[];
+      categories: Record<string, Risk>;
+      by_source: Record<string, SourceBlock>;
+    };
+export interface ResultsResponse {
+  served_model: ServedModel;
+  evaluation: { val: Evaluation; test: Evaluation };
+}
+
+// GET /datasets
+export interface DatasetInfo {
+  id: string;
+  name: string;
+  available: boolean;
+  reason?: string;
+  kind?: string;
+  unit?: string;
+  split_by?: string;
+  source?: string | null;
+  source_commit?: string | null;
+  manifest_sha256?: string | null;
+  counts?: Record<string, number | null>;
+  per_split?: Record<string, Record<string, number>>;
+  label_positives?: Record<string, number>;
+  profile_attributes?: Record<string, number>;
+  note?: string;
+  provenance?: Provenance | null;
+  report: string;
+}
+export interface DatasetsResponse {
+  datasets: DatasetInfo[];
+  label_inventory: string | null;
+}
+
+// Field lists used by the contract test.
+export const FINDING_FIELDS = [
+  "category",
+  "score",
+  "evidence",
+  "image_region",
+  "caption_spans",
+  "rule_id",
+  "reason",
+] as const;
+export const RESPONSE_FIELDS = [
+  "action",
+  "policy_on",
+  "policy_version",
+  "detector",
+  "mock",
+  "model",
+  "findings",
+  "categories",
+  "analysis_id",
+] as const;
+export const CATEGORY_RESULT_FIELDS = [
+  "category",
+  "risk",
+  "score",
+  "detected",
+  "evidence",
+  "threshold",
+  "above_threshold",
+  "action",
+  "rule_id",
+] as const;
+export const HISTORY_ITEM_FIELDS = [
+  "id",
+  "created_at",
+  "mock",
+  "model",
+  "policy_version",
+  "detector",
+  "policy_on",
+  "action",
+  "top_category",
+  "top_score",
+  "categories",
+] as const;
+export const ACTIONS: readonly Action[] = [
+  "no_warning",
+  "specific_warning",
+  "mask_redact",
+  "request_review",
+  "block",
+];
+export const VARIANTS: readonly Variant[] = ["M1", "M2", "M3", "M4"];

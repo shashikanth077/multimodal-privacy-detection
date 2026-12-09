@@ -35,6 +35,9 @@ param budgetContactEmails array = []
 @description('First month of the budget (must be the first day of a month; keep it fixed once created).')
 param budgetStartDate string = '2026-12-01'
 
+@description('SQLite file of the metadata-only analysis history (D-065). The default lives on the replica\'s ephemeral disk: lost on scale to zero, separate per replica. Empty = history off.')
+param historyDb string = '/tmp/ppc-history/history.sqlite'
+
 // Health probes only for the real API image (the placeholder of the first bootstrap has no /health).
 var apiProbes = apiPort == 8000 ? [
   {
@@ -199,6 +202,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'PPC_MODEL', value: servingModel }
             { name: 'PPC_POLICY_FILE', value: servingPolicy }
             { name: 'PPC_CORS_ORIGINS', value: webOrigin }
+            { name: 'PPC_HISTORY_DB', value: historyDb }
             { name: 'PPC_MODEL_BLOB_URL', value: '${storage.properties.primaryEndpoints.blob}models' }
             { name: 'AZURE_CLIENT_ID', value: apiIdentity.properties.clientId }
           ]

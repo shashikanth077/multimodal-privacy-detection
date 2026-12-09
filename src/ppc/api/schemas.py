@@ -17,8 +17,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-Action = Literal["no_warning", "specific_warning", "request_review"]
-Evidence = Literal["image", "caption", "both"]
+from ppc.policy.schema import Action, Evidence
+
 Variant = Literal["M1", "M2", "M3", "M4"]
 
 
@@ -44,6 +44,25 @@ class Finding(BaseModel):
     reason: str | None = None
 
 
+class CategoryResult(BaseModel):
+    """Every policy category for this post, not only the warnings (Detection Results, D-067).
+
+    `score` is the detector's calibrated probability; `threshold` is the lowest score at which
+    a rule of the served policy can act on this category (or the baseline when the policy is
+    off). The final decision is `action`, made by the policy engine — never by the score alone.
+    """
+
+    category: str
+    risk: Literal["low", "high"]
+    score: float = Field(ge=0, le=1)
+    detected: bool = Field(description="the detector produced a score for this category")
+    evidence: Evidence | None = None
+    threshold: float | None = Field(default=None, ge=0, le=1)
+    above_threshold: bool
+    action: Action
+    rule_id: str | None = None
+
+
 class AnalyzeResponse(BaseModel):
     action: Action
     policy_on: bool
@@ -52,6 +71,12 @@ class AnalyzeResponse(BaseModel):
     mock: bool = Field(description="true while the detector is the Phase 3 mock")
     model: str | None = Field(default=None, description="served model bundle, null for the mock")
     findings: list[Finding]
+    categories: list[CategoryResult] = Field(
+        default_factory=list, description="all policy categories with score, threshold, action"
+    )
+    analysis_id: str | None = Field(
+        default=None, description="history entry id (metadata only, D-065); null if not saved"
+    )
 
 
 class ErrorResponse(BaseModel):

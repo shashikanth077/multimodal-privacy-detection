@@ -60,7 +60,7 @@ data/      manifests and label mapping (no images)
 policy/    rules.yaml, schema, golden scenarios
 src/ppc/   data labels features models policy evaluation explain api
 results/   saved metrics (JSON) and figures
-web/       React + TypeScript app
+web/       React 19 + TypeScript app (8 screens, D-064)
 tests/     pytest
 colab/     generated Colab notebooks, setup.sh, push_results.sh
 tools/     annotator.html — offline annotation tool (blind, keyboard-driven)

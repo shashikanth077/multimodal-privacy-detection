@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-ACTIONS = ("no_warning", "specific_warning", "request_review")
+from ppc.policy.schema import ACTIONS  # all five actions, by severity (D-066)
 
 
 def agreement(expected: Sequence[str], actual: Sequence[str]) -> dict:

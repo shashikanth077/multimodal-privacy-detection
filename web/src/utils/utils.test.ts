@@ -1,0 +1,47 @@
+import { ACTIONS } from "../types/api";
+import { ACTION_META } from "./actions";
+import { categoryLabel, num, pct, riskWord } from "./format";
+import { analysisSchema, imageProblem } from "./validation";
+
+test("risk words: reason before score", () => {
+  expect(riskWord(0.2)).toBe("low");
+  expect(riskWord(0.5)).toBe("medium");
+  expect(riskWord(0.8)).toBe("high");
+});
+
+test("missing numbers are shown as n/a, never as zero", () => {
+  expect(num(null)).toBe("n/a");
+  expect(pct(undefined)).toBe("n/a");
+  expect(num(0.1234, 3)).toBe("0.123");
+  expect(categoryLabel("address_or_identifier")).toBe("Address or identifier");
+});
+
+test("five actions, strictly ordered by severity, each with icon + word", () => {
+  expect(ACTIONS.map((a) => ACTION_META[a].severity)).toEqual([0, 1, 2, 3, 4]);
+  for (const a of ACTIONS) {
+    expect(ACTION_META[a].label.length).toBeGreaterThan(2);
+    expect(ACTION_META[a].icon).toBeTruthy();
+  }
+});
+
+test("image validation mirrors the API limits", () => {
+  expect(imageProblem(null)).toMatch(/choose/);
+  expect(imageProblem(new File(["x"], "a.gif", { type: "image/gif" }))).toMatch(/not supported/);
+  expect(imageProblem(new File([], "a.png", { type: "image/png" }))).toMatch(/empty/);
+  const big = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "a.png", { type: "image/png" });
+  expect(imageProblem(big)).toMatch(/too large/);
+  expect(imageProblem(new File(["x"], "a.webp", { type: "image/webp" }))).toBeNull();
+});
+
+test("caption limit and variants in the form schema", () => {
+  const base = {
+    image: new File(["x"], "a.png", { type: "image/png" }),
+    caption: "",
+    variant: "M4",
+    policy_on: true,
+    save_history: false,
+  };
+  expect(analysisSchema.safeParse(base).success).toBe(true);
+  expect(analysisSchema.safeParse({ ...base, caption: "x".repeat(2201) }).success).toBe(false);
+  expect(analysisSchema.safeParse({ ...base, variant: "M9" }).success).toBe(false);
+});

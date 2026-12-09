@@ -5,8 +5,12 @@ services:
     environment:
       PPC_ENV: local
       PPC_CORS_ORIGINS: http://localhost:8080
+      PPC_HISTORY_DB: /history/history.sqlite   # metadata only, 30-day retention (D-065)
+    volumes: ["history:/history"]
     ports: ["8000:8000"]
   web:
     build: { context: .., dockerfile: docker/web.Dockerfile }
     ports: ["8080:80"]
     depends_on: [api]
+volumes:
+  history: {}

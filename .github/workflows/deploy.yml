@@ -103,7 +103,7 @@ jobs:
       - name: Build web app
         working-directory: web
         env:
-          VITE_API_URL: ${{ steps.infra.outputs.api_url }}
+          VITE_API_BASE_URL: ${{ steps.infra.outputs.api_url }}
         run: npm ci && npm run build
 
       - name: Publish web app to storage static website

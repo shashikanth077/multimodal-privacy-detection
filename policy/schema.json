@@ -79,7 +79,9 @@
           "enum": [
             "no_warning",
             "specific_warning",
-            "request_review"
+            "mask_redact",
+            "request_review",
+            "block"
           ],
           "title": "Action",
           "type": "string"

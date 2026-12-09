@@ -1,7 +1,7 @@
 """Write the API contract (OpenAPI JSON) into the web app, where a Vitest test checks that the
 TypeScript types in web/src/api/types.ts still match it.
 
-  uv run python scripts/export_contract.py          # write web/src/api/openapi.json
+  uv run python scripts/export_contract.py          # write web/src/types/openapi.json
   uv run python scripts/export_contract.py --check  # fail if it is out of date (CI)
 """
 
@@ -14,7 +14,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
-OUT = REPO / "web" / "src" / "api" / "openapi.json"
+OUT = REPO / "web" / "src" / "types" / "openapi.json"
 
 
 def render() -> str:
@@ -32,7 +32,7 @@ def main(argv: list[str] | None = None) -> None:
     text = render()
     if a.check:
         if not OUT.exists() or OUT.read_text() != text:
-            sys.exit("web/src/api/openapi.json is out of date: run scripts/export_contract.py")
+            sys.exit("web/src/types/openapi.json is out of date: run scripts/export_contract.py")
         return
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(text)

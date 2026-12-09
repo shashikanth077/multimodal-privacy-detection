@@ -16,7 +16,7 @@ cases:
     scores:
       - {category: financial, score: 0.9, evidence: caption}
       - {category: health, score: 0.55, evidence: image}
-    expect: {action: request_review, rules: [M06, M03]}
+    expect: {action: request_review, rules: [M07, M03]}  # mask (M07) < review (M03), D-066
   - id: G05-evidence-filter
     scores: [{category: address_or_identifier, score: 0.85, evidence: caption}]
     expect: {action: specific_warning, rules: [M02]}
@@ -30,3 +30,17 @@ cases:
     policy_on: false
     scores: [{category: financial, score: 0.5, evidence: caption}]
     expect: {action: specific_warning, rules: [null]}
+  - id: G10-mask
+    scores: [{category: financial, score: 0.85, evidence: caption}]
+    expect: {action: mask_redact, rules: [M07]}
+  - id: G11-block-needs-both-modalities
+    scores: [{category: address_or_identifier, score: 0.92, evidence: both}]
+    expect: {action: block, rules: [M08]}
+  - id: G12-no-block-from-one-modality
+    scores: [{category: address_or_identifier, score: 0.92, evidence: caption}]
+    expect: {action: specific_warning, rules: [M02]}
+  - id: G13-block-beats-review
+    scores:
+      - {category: health, score: 0.7, evidence: image}
+      - {category: address_or_identifier, score: 0.95, evidence: both}
+    expect: {action: block, rules: [M03, M08]}

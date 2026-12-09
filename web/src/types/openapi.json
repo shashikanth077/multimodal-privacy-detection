@@ -1,0 +1,1471 @@
+{
+  "components": {
+    "schemas": {
+      "AnalyzeResponse": {
+        "properties": {
+          "action": {
+            "enum": [
+              "no_warning",
+              "specific_warning",
+              "mask_redact",
+              "request_review",
+              "block"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "analysis_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "history entry id (metadata only, D-065); null if not saved",
+            "title": "Analysis Id"
+          },
+          "categories": {
+            "description": "all policy categories with score, threshold, action",
+            "items": {
+              "$ref": "#/components/schemas/CategoryResult"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "detector": {
+            "enum": [
+              "M1",
+              "M2",
+              "M3",
+              "M4"
+            ],
+            "title": "Detector",
+            "type": "string"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "mock": {
+            "description": "true while the detector is the Phase 3 mock",
+            "title": "Mock",
+            "type": "boolean"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "served model bundle, null for the mock",
+            "title": "Model"
+          },
+          "policy_on": {
+            "title": "Policy On",
+            "type": "boolean"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "policy_on",
+          "policy_version",
+          "detector",
+          "mock",
+          "findings"
+        ],
+        "title": "AnalyzeResponse",
+        "type": "object"
+      },
+      "Baseline": {
+        "description": "Model-only comparison for RQ3 (policy switched off).",
+        "properties": {
+          "warn_at_least": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Warn At Least",
+            "type": "number"
+          }
+        },
+        "required": [
+          "warn_at_least"
+        ],
+        "title": "Baseline",
+        "type": "object"
+      },
+      "CategoryResult": {
+        "description": "Every policy category for this post, not only the warnings (Detection Results, D-067).\n\n`score` is the detector's calibrated probability; `threshold` is the lowest score at which\na rule of the served policy can act on this category (or the baseline when the policy is\noff). The final decision is `action`, made by the policy engine \u2014 never by the score alone.",
+        "properties": {
+          "above_threshold": {
+            "title": "Above Threshold",
+            "type": "boolean"
+          },
+          "action": {
+            "enum": [
+              "no_warning",
+              "specific_warning",
+              "mask_redact",
+              "request_review",
+              "block"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "detected": {
+            "description": "the detector produced a score for this category",
+            "title": "Detected",
+            "type": "boolean"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "enum": [
+                  "image",
+                  "caption",
+                  "both"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence"
+          },
+          "risk": {
+            "enum": [
+              "low",
+              "high"
+            ],
+            "title": "Risk",
+            "type": "string"
+          },
+          "rule_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Id"
+          },
+          "score": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "type": "number"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          }
+        },
+        "required": [
+          "category",
+          "risk",
+          "score",
+          "detected",
+          "above_threshold",
+          "action"
+        ],
+        "title": "CategoryResult",
+        "type": "object"
+      },
+      "CategoryScore": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "evidence": {
+            "enum": [
+              "image",
+              "caption",
+              "both"
+            ],
+            "title": "Evidence",
+            "type": "string"
+          },
+          "score": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "type": "number"
+          },
+          "score_image": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score Image"
+          },
+          "score_text": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score Text"
+          }
+        },
+        "required": [
+          "category",
+          "score",
+          "evidence"
+        ],
+        "title": "CategoryScore",
+        "type": "object"
+      },
+      "Condition": {
+        "properties": {
+          "disagreement_at_least": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "|image score - caption score| must reach this",
+            "title": "Disagreement At Least"
+          },
+          "evidence": {
+            "items": {
+              "enum": [
+                "image",
+                "caption",
+                "both"
+              ],
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "score_at_least": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Score At Least",
+            "type": "number"
+          },
+          "score_below": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "uncertain band upper bound",
+            "title": "Score Below"
+          }
+        },
+        "required": [
+          "score_at_least"
+        ],
+        "title": "Condition",
+        "type": "object"
+      },
+      "Decision": {
+        "properties": {
+          "action": {
+            "enum": [
+              "no_warning",
+              "specific_warning",
+              "mask_redact",
+              "request_review",
+              "block"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/FindingDecision"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "policy_on": {
+            "title": "Policy On",
+            "type": "boolean"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "policy_on",
+          "policy_version",
+          "findings"
+        ],
+        "title": "Decision",
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorResponse",
+        "type": "object"
+      },
+      "Finding": {
+        "properties": {
+          "caption_spans": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Span"
+            },
+            "title": "Caption Spans",
+            "type": "array"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "evidence": {
+            "enum": [
+              "image",
+              "caption",
+              "both"
+            ],
+            "title": "Evidence",
+            "type": "string"
+          },
+          "image_region": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Region"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "rule_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Id"
+          },
+          "score": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "type": "number"
+          }
+        },
+        "required": [
+          "category",
+          "score",
+          "evidence"
+        ],
+        "title": "Finding",
+        "type": "object"
+      },
+      "FindingDecision": {
+        "properties": {
+          "action": {
+            "enum": [
+              "no_warning",
+              "specific_warning",
+              "mask_redact",
+              "request_review",
+              "block"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "evidence": {
+            "enum": [
+              "image",
+              "caption",
+              "both"
+            ],
+            "title": "Evidence",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "rule_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Id"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          }
+        },
+        "required": [
+          "category",
+          "score",
+          "evidence",
+          "action"
+        ],
+        "title": "FindingDecision",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HistoryCategory": {
+        "properties": {
+          "action": {
+            "enum": [
+              "no_warning",
+              "specific_warning",
+              "mask_redact",
+              "request_review",
+              "block"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "risk": {
+            "title": "Risk",
+            "type": "string"
+          },
+          "rule_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Id"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          }
+        },
+        "required": [
+          "category",
+          "risk",
+          "score",
+          "threshold",
+          "action",
+          "rule_id"
+        ],
+        "title": "HistoryCategory",
+        "type": "object"
+      },
+      "HistoryItem": {
+        "properties": {
+          "action": {
+            "enum": [
+              "no_warning",
+              "specific_warning",
+              "mask_redact",
+              "request_review",
+              "block"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryCategory"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "detector": {
+            "title": "Detector",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "mock": {
+            "title": "Mock",
+            "type": "boolean"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "policy_on": {
+            "title": "Policy On",
+            "type": "boolean"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "top_category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Category"
+          },
+          "top_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Score"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "mock",
+          "model",
+          "policy_version",
+          "detector",
+          "policy_on",
+          "action",
+          "top_category",
+          "top_score",
+          "categories"
+        ],
+        "title": "HistoryItem",
+        "type": "object"
+      },
+      "HistoryPage": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "retention_days": {
+            "title": "Retention Days",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "retention_days",
+          "total",
+          "items"
+        ],
+        "title": "HistoryPage",
+        "type": "object"
+      },
+      "HistoryStatus": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "retention_days": {
+            "title": "Retention Days",
+            "type": "integer"
+          },
+          "stored_fields": {
+            "description": "every field kept per analysis; no image, caption or hash of either",
+            "items": {
+              "type": "string"
+            },
+            "title": "Stored Fields",
+            "type": "array"
+          }
+        },
+        "required": [
+          "enabled",
+          "retention_days"
+        ],
+        "title": "HistoryStatus",
+        "type": "object"
+      },
+      "Policy": {
+        "properties": {
+          "baseline": {
+            "$ref": "#/components/schemas/Baseline"
+          },
+          "categories": {
+            "additionalProperties": {
+              "enum": [
+                "low",
+                "high"
+              ],
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "object"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/Rule"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "mock",
+              "interim",
+              "draft",
+              "frozen"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "status",
+          "categories",
+          "baseline",
+          "rules"
+        ],
+        "title": "Policy",
+        "type": "object"
+      },
+      "PolicyError": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "errors": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Errors",
+            "type": "array"
+          }
+        },
+        "required": [
+          "detail",
+          "errors"
+        ],
+        "title": "PolicyError",
+        "type": "object"
+      },
+      "Region": {
+        "properties": {
+          "h": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "H",
+            "type": "number"
+          },
+          "w": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "W",
+            "type": "number"
+          },
+          "x": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "title": "Region",
+        "type": "object"
+      },
+      "Rule": {
+        "properties": {
+          "action": {
+            "enum": [
+              "no_warning",
+              "specific_warning",
+              "mask_redact",
+              "request_review",
+              "block"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[A-Z][0-9]{2,3}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "minLength": 10,
+            "title": "Reason",
+            "type": "string"
+          },
+          "risk": {
+            "enum": [
+              "low",
+              "high"
+            ],
+            "title": "Risk",
+            "type": "string"
+          },
+          "source": {
+            "description": "e.g. 'Tsaprazlis et al. (2026), PII tier'",
+            "minLength": 3,
+            "title": "Source",
+            "type": "string"
+          },
+          "when": {
+            "$ref": "#/components/schemas/Condition"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "risk",
+          "when",
+          "action",
+          "reason",
+          "source"
+        ],
+        "title": "Rule",
+        "type": "object"
+      },
+      "SimulateRequest": {
+        "description": "A policy (as in policy/rules.*.yaml) and scores to try it on. Nothing is stored.",
+        "properties": {
+          "policy": {
+            "additionalProperties": true,
+            "description": "a policy document; validated by the schema",
+            "title": "Policy",
+            "type": "object"
+          },
+          "policy_on": {
+            "default": true,
+            "title": "Policy On",
+            "type": "boolean"
+          },
+          "scores": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryScore"
+            },
+            "maxItems": 64,
+            "title": "Scores",
+            "type": "array"
+          }
+        },
+        "required": [
+          "policy",
+          "scores"
+        ],
+        "title": "SimulateRequest",
+        "type": "object"
+      },
+      "SimulateResponse": {
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryResult"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/Decision"
+          }
+        },
+        "required": [
+          "decision",
+          "categories"
+        ],
+        "title": "SimulateResponse",
+        "type": "object"
+      },
+      "Span": {
+        "properties": {
+          "end": {
+            "exclusiveMinimum": 0.0,
+            "title": "End",
+            "type": "integer"
+          },
+          "start": {
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "Span",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Research prototype. Not a finished product. Uploads are processed in memory and never stored or logged.",
+    "title": "Privacy Post-Check API",
+    "version": "contract"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/analyze": {
+      "post": {
+        "description": "Check one post: image + caption \u2192 action, reason, evidence and every category.",
+        "operationId": "analyze_analyze_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "caption": {
+                    "maxLength": 2200,
+                    "type": "string"
+                  },
+                  "image": {
+                    "format": "binary",
+                    "type": "string"
+                  },
+                  "policy_on": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "save_history": {
+                    "default": false,
+                    "description": "keep metadata only in /history (D-065); needs the X-PPC-Client header",
+                    "type": "boolean"
+                  },
+                  "variant": {
+                    "default": "M4",
+                    "enum": [
+                      "M1",
+                      "M2",
+                      "M3",
+                      "M4"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "image"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyzeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "411": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Length Required"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Analyze"
+      }
+    },
+    "/datasets": {
+      "get": {
+        "description": "Dataset facts from the committed Phase 1 load reports (no images, no item ids).",
+        "operationId": "datasets_datasets_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Datasets Datasets Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Datasets"
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Health Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/history": {
+      "delete": {
+        "operationId": "history_clear_history_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "title": "Response History Clear History Delete",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "History Clear"
+      },
+      "get": {
+        "description": "This browser's saved analyses (metadata only), newest first.",
+        "operationId": "history_list_history_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 64,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "no_warning",
+                    "specific_warning",
+                    "mask_redact",
+                    "request_review",
+                    "block"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Action"
+            }
+          },
+          {
+            "in": "query",
+            "name": "detector",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "M1",
+                    "M2",
+                    "M3",
+                    "M4"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Detector"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "History List"
+      }
+    },
+    "/history/status": {
+      "get": {
+        "operationId": "history_status_history_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "History Status"
+      }
+    },
+    "/history/{item_id}": {
+      "delete": {
+        "operationId": "history_delete_history__item_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "title": "Response History Delete History  Item Id  Delete",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "History Delete"
+      },
+      "get": {
+        "operationId": "history_get_history__item_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "History Get"
+      }
+    },
+    "/policy": {
+      "get": {
+        "description": "The written policy /analyze applies now: rules, thresholds, reasons, sources (D-062).",
+        "operationId": "policy_policy_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Policy"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Policy"
+      }
+    },
+    "/policy/simulate": {
+      "post": {
+        "description": "Apply a draft policy to given scores with the real engine (sandbox; stores nothing).",
+        "operationId": "simulate_policy_simulate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Simulate"
+      }
+    },
+    "/results": {
+      "get": {
+        "description": "Committed results only (rule 5): the served model card and Phase 5 runs, or why not.",
+        "operationId": "results_results_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Results Results Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Results"
+      }
+    },
+    "/version": {
+      "get": {
+        "operationId": "version_version_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Version Version Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Version"
+      }
+    }
+  }
+}

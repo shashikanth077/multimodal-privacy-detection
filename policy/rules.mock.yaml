@@ -55,3 +55,17 @@ rules:
     action: specific_warning
     reason: "The post may reveal financial information."
     source: "placeholder (mock)"
+  - id: M07
+    category: financial
+    risk: low
+    when: {score_at_least: 0.85, evidence: [caption, both]}
+    action: mask_redact
+    reason: "The caption names several financial details. They would be hidden before posting."
+    source: "placeholder (mock) — example of the mask action (D-066)"
+  - id: M08
+    category: address_or_identifier
+    risk: high
+    when: {score_at_least: 0.9, evidence: [both]}
+    action: block
+    reason: "Both the photo and the caption point to where you live. This post would not be published."
+    source: "placeholder (mock) — example of the block action (D-066)"

@@ -17,6 +17,7 @@ export default defineConfig({
       // Optional: serve a model bundle (PPC_MODEL_DIR + PPC_POLICY_FILE) instead of the mock.
       env: {
         PPC_CORS_ORIGINS: WEB,
+        PPC_HISTORY_DB: process.env.PPC_HISTORY_DB ?? "test-results/e2e-history.sqlite",
         ...(process.env.PPC_MODEL_DIR ? { PPC_MODEL_DIR: process.env.PPC_MODEL_DIR } : {}),
         ...(process.env.PPC_POLICY_FILE ? { PPC_POLICY_FILE: process.env.PPC_POLICY_FILE } : {}),
       },
@@ -25,7 +26,7 @@ export default defineConfig({
     {
       command: "npm run build && npx vite preview --port 4173 --strictPort",
       url: WEB,
-      env: { VITE_API_URL: API },
+      env: { VITE_API_BASE_URL: API },
       reuseExistingServer: !process.env.CI,
     },
   ],

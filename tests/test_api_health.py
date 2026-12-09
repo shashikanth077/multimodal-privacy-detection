@@ -21,5 +21,6 @@ def test_version_has_required_fields() -> None:
         "detector",
         "model",
         "variants",
+        "history",
     }
     assert body["detector"] == "mock" and body["model"] is None
