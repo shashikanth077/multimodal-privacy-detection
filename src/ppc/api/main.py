@@ -1,8 +1,9 @@
-"""FastAPI app: health, version and POST /analyze (mock detector, or a model bundle, D-050).
+"""FastAPI app: health, version, policy and POST /analyze (mock or a model bundle, D-050).
 
 Privacy rules (CLAUDE.md, D-007, D-040): request bodies (images, captions) are never
 logged, written to disk or stored. The access log line holds only method, path, status
-and latency. Validation errors return a fixed message and never echo the input.
+and latency. Validation errors return a fixed message and never echo the input. Every
+response carries `Cache-Control: no-store`, so no browser or proxy keeps a result (D-063).
 """
 
 import json
@@ -19,6 +20,7 @@ from ppc.api import upload
 from ppc.api.schemas import AnalyzeResponse, ErrorResponse
 from ppc.api.service import Service
 from ppc.api.settings import Settings, get_settings
+from ppc.policy.schema import Policy
 
 log = logging.getLogger("ppc.access")
 if not log.handlers:  # uvicorn's access log is off; this is the only request log (stdout)
@@ -51,6 +53,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def access_log(request: Request, call_next):
         t0 = time.perf_counter()
         response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
         log.info(
             json.dumps(
                 {
@@ -82,6 +85,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "model": service.model,
             "variants": service.variants,
         }
+
+    @app.get("/policy", response_model=Policy)
+    def policy() -> Policy:
+        """The written policy /analyze applies now: rules, thresholds, reasons, sources (D-062)."""
+        return service.served_policy
 
     @app.post(
         "/analyze",

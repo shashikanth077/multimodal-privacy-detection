@@ -41,5 +41,10 @@ test("check a post end to end", async ({ page }) => {
     await expect(page.getByText(/mock results/i)).toBeVisible();
   }
   await expect(page.getByRole("heading", { level: 2 })).toBeFocused();
+  // The Policy screen reads the policy the API serves (D-062): same version as the answer.
+  await page.getByRole("button", { name: "Policy" }).click();
+  const table = page.getByRole("table", { name: /rules of policy/i });
+  await expect(table).toBeVisible();
+  expect(await table.getByRole("row").count()).toBeGreaterThan(1);
   expect(problems, problems.join("\n")).toEqual([]); // no CSP violations, no runtime errors
 });

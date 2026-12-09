@@ -4,6 +4,7 @@ import { ApiError, analyze, getVersion } from "./api/client";
 import type { AnalyzeRequest } from "./api/types";
 import { VARIANTS } from "./api/types";
 import { CheckPostForm } from "./components/CheckPostForm";
+import { PolicyView } from "./components/PolicyView";
 import { ResultView } from "./components/ResultView";
 
 export function App() {
@@ -14,6 +15,15 @@ export function App() {
   const version = useQuery({ queryKey: ["version"], queryFn: getVersion, retry: 1, staleTime: Infinity });
   const available = version.data?.variants ?? VARIANTS;
   const onImage = useCallback((u: string | null) => setImageUrl(u), []);
+  const [view, setView] = useState<"check" | "policy">("check");
+  const tab = (v: typeof view, label: string) => (
+    <button type="button" aria-pressed={view === v} onClick={() => setView(v)}
+      className={`rounded-md px-3 py-1.5 text-sm font-semibold ${view === v
+        ? "bg-stone-800 text-white dark:bg-stone-100 dark:text-stone-900"
+        : "border border-stone-300 dark:border-stone-600"}`}>
+      {label}
+    </button>
+  );
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
@@ -26,6 +36,11 @@ export function App() {
         Check an image and its caption before you post them. You will see what might be private,
         why, and where it was found.
       </p>
+      <nav aria-label="Screens" className="mb-6 flex gap-2">
+        {tab("check", "Check a post")}
+        {tab("policy", "Policy")}
+      </nav>
+      {view === "policy" ? <PolicyView /> : (
       <div className="grid gap-8 md:grid-cols-2">
         <CheckPostForm busy={check.isPending} available={available} onImage={onImage}
           onSubmit={(req) => { setSentCaption(req.caption); check.mutate(req); }} />
@@ -38,6 +53,7 @@ export function App() {
           {check.data && <ResultView result={check.data} caption={sentCaption} imageUrl={imageUrl} />}
         </div>
       </div>
+      )}
     </main>
   );
 }
