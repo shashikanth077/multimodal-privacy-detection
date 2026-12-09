@@ -13,4 +13,13 @@ def test_health_ok() -> None:
 
 def test_version_has_required_fields() -> None:
     body = client.get("/version").json()
-    assert set(body) == {"app_version", "git_sha", "environment", "policy_version", "detector"}
+    assert set(body) == {
+        "app_version",
+        "git_sha",
+        "environment",
+        "policy_version",
+        "detector",
+        "model",
+        "variants",
+    }
+    assert body["detector"] == "mock" and body["model"] is None

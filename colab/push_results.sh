@@ -11,7 +11,8 @@ REPO_SLUG="$(git remote get-url origin | sed -E 's#(https://|git@)github.com[:/]
 BRANCH="colab/results-$(date -u +%Y%m%d-%H%M)"
 SHA="$(git rev-parse --short HEAD)"
 
-git add -- results data/manifests configs/data/prism.yaml 2>/dev/null || true
+git add -- results data/manifests configs/data/prism.yaml configs/serving.yaml \
+  policy/rules.interim.yaml 2>/dev/null || true
 if git diff --cached --quiet; then echo "nothing new to push"; exit 0; fi
 # Guard: only small text/parquet files, never images or weights.
 if git diff --cached --name-only | grep -E -i '\.(jpe?g|png|webp|gif|pt|pth|onnx|safetensors|ckpt)$'; then

@@ -50,6 +50,7 @@ class AnalyzeResponse(BaseModel):
     policy_version: str
     detector: Variant
     mock: bool = Field(description="true while the detector is the Phase 3 mock")
+    model: str | None = Field(default=None, description="served model bundle, null for the mock")
     findings: list[Finding]
 
 

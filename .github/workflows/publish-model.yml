@@ -1,0 +1,71 @@
+name: Publish model
+
+# Colab creates a GitHub Release "model-<name>" with the bundle files (colab/publish_model.sh).
+# This workflow verifies the bundle and copies it to Azure Blob models/<name>/ (D-050).
+# Serving it is a separate, reviewed step: configs/serving.yaml in a PR → merge → deploy.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, e.g. model-interim-m1-clip-b32-v0.1"
+        required: true
+      environment:
+        type: choice
+        options: [staging, prod]
+        default: staging
+
+permissions:
+  id-token: write  # OIDC login to Azure
+  contents: read   # download release assets
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'model-')
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment || 'staging' }}
+    env:
+      RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+    steps:
+      - name: Download the release bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" -D bundle
+          ls -la bundle
+
+      - name: Verify hashes and name
+        run: |
+          cd bundle
+          sha256sum -c SHA256SUMS
+          NAME=$(jq -r .name model.json)
+          [ "model-$NAME" = "$TAG" ] || { echo "model.json name $NAME does not match tag $TAG"; exit 1; }
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Upload to Blob models/<name>/
+        run: |
+          SA=$(az storage account list -g "$RG" --query '[0].name' -o tsv)
+          for i in 1 2 3 4 5; do
+            if az storage blob upload-batch --account-name "$SA" --auth-mode login -d models \
+                --destination-path "$NAME" -s bundle --overwrite -o none; then break; fi
+            [ "$i" = 5 ] && exit 1
+            echo "upload failed (attempt $i/5), retrying in 30 s"; sleep 30
+          done
+          az storage blob list --account-name "$SA" --auth-mode login -c models --prefix "$NAME/" \
+            --query "[].{name:name, size:properties.contentLength}" -o table
+
+      - name: Summary
+        run: |
+          {
+            echo "### Published \`$NAME\` to \`$RG\` Blob models/$NAME/"
+            echo "To serve it: set \`model: $NAME\` and its policy in configs/serving.yaml (PR → merge → deploy)."
+          } >> "$GITHUB_STEP_SUMMARY"

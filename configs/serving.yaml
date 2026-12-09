@@ -1,0 +1,8 @@
+# What the API serves (D-050). Changing this file is a reviewed PR; merging it deploys it.
+#   model:  null  → Phase 3 mock detector (every response says mock: true)
+#           <name> → model bundle models/<name>/ in the environment's storage account,
+#                    uploaded by the "Publish model" workflow from a GitHub Release
+#   policy: the policy file the engine applies; must cover exactly the model's categories
+# colab/publish_model.sh sets both after a successful interim run.
+model: null
+policy: policy/rules.mock.yaml

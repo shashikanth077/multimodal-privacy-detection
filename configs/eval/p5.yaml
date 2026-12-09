@@ -1,0 +1,18 @@
+# Phase 5 evaluation (python -m ppc.evaluation.run). Rehearse on val; the single test run
+# sets --split test and needs tag policy-v1.0 plus a policy with status: frozen (rule 1).
+split: val
+scores_dir: results/p2/scores         # <split>/<model>_seed<k>.parquet (calibrated scores)
+thresholds_dir: results/p4/thresholds # <model>.json from ppc.policy.thresholds (val only, D-056)
+policy: policy/rules.yaml             # the one policy file (rule 4)
+policy_model: M4                      # detector the policy was tuned for — open until models-v1 (D-056)
+models: [M1, M2, M3, M4]
+seeds: [0, 1, 2]
+comparisons:                          # RQ2 family, difference = second - first (D-054)
+  - [M3, M4]                          # early vs late fusion
+  - [M1, M3]
+  - [M2, M3]
+  - [M1, M4]
+  - [M2, M4]
+bootstrap: {n_boot: 2000, seed: 20261130, alpha: 0.05}   # D-053
+ece_bins: 10                          # D-055
+out: results/p5

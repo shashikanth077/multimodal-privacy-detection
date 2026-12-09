@@ -18,7 +18,7 @@ interactive page per phase (diagrams, tasks, gate, defence questions).
 | P2 Four detectors | W9–W15 | current | [phase-02-detectors.html](docs/phases/phase-02-detectors.html) |
 | P3 App on a mock API | W16–W18 | done | [phase-03-mock-app.html](docs/phases/phase-03-mock-app.html) |
 | P4 Policy layer (freeze) | W19–W22 | current | [phase-04-policy.html](docs/phases/phase-04-policy.html) |
-| P5 Evaluation | W23–W28 | planned | — |
+| P5 Evaluation | W23–W28 | current | [phase-05-evaluation.html](docs/phases/phase-05-evaluation.html) |
 | P6 Real API + Azure production | W29–W33 | planned | — |
 | P7 Thesis writing | W9–W38 | planned | — |
 | P8 Defence preparation | W39–W42 | planned | — |
@@ -88,6 +88,8 @@ Phase pages from Phase 1 on are step-by-step manuals generated from `docs/phases
 (shared kit + one source per phase): `uv run python scripts/build_docs.py`. CI fails if a built
 page is stale. [Phase 1](docs/phases/phase-01-data.html) (current) has 22 steps;
 [Phase 2](docs/phases/phase-02-detectors.html) runs in parallel (D-036): code and the FineViP image-encoder pilot now, M1–M4 runs after `splits-v1`.
+[Phase 5](docs/phases/phase-05-evaluation.html) runs in parallel for its code only (D-052): cluster bootstrap, the
+evaluation runner with its test-split refusals and the table generator, tested on synthetic scores; the single test run waits for `policy-v1.0`.
 
 ## Running on Google Colab (GPU)
 
@@ -99,6 +101,7 @@ or Kaggle through thin notebooks that call the same pipeline as the laptop:
 | [`colab/00_setup_check.ipynb`](colab/00_setup_check.ipynb) | CPU | clone at a REF, install locked deps, link Drive, run tests |
 | [`colab/01_phase1_data.ipynb`](colab/01_phase1_data.ipynb) | CPU | FineViP + PRISM loading, link audit, image cache |
 | [`colab/02_phase2_detectors.ipynb`](colab/02_phase2_detectors.ipynb) | T4 GPU | features, M1–M4 training, calibration |
+| [`colab/03_interim_model.ipynb`](colab/03_interim_model.ipynb) | CPU (GPU faster) | interim M1 for the live demo: train → bundle → parity check → publish |
 | [`colab/99_end_to_end.ipynb`](colab/99_end_to_end.ipynb) | T4 GPU | every stage of `configs/pipeline.yaml` |
 
 ```bash
@@ -108,6 +111,21 @@ python scripts/run_pipeline.py --phase 1     # run a phase; finished stages are 
 
 Large files stay on Google Drive (`MyDrive/ppc`); results come back as a `colab/results-…`
 branch and pull request. Guide with diagrams and setup checklist: [`docs/colab.html`](docs/colab.html).
+
+### Live model in Azure (interim, D-049/D-050)
+
+Until the thesis labels are frozen, the deployed app serves an **interim image-only model**
+(CLIP ViT-B/32 + calibrated logistic heads, FineViP train/val). It is clearly labelled in the
+UI and is not a thesis result; M2–M4 answer "needs the thesis labels" (HTTP 409).
+
+1. Colab: run `colab/03_interim_model.ipynb` → trains, builds `checkpoints/bundles/<name>/`,
+   checks parity, creates GitHub pre-release `model-<name>`, sets `configs/serving.yaml`, pushes a results branch.
+2. GitHub Actions: the "Publish model" workflow (runs on the release, or by hand) uploads the
+   hash-checked bundle to Blob `models/<name>/`.
+3. Merge the results PR → `deploy.yml` deploys with `PPC_MODEL=<name>`; the smoke test fails
+   unless `/analyze` answers with that model. `/version` shows `detector: model`.
+
+Without a model in `configs/serving.yaml` the API keeps the mock detector (D-041).
 
 ## Working with Claude Code
 

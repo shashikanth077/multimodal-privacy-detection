@@ -1,0 +1,17 @@
+# PROVISIONAL tiers and reason texts for the interim FineViP image model (D-049, D-051).
+# Not the thesis label scheme: the real categories, tiers and reasons come from D-006/D-023
+# (Phase 1) and policy/rules.yaml (Phase 4). Thresholds are NOT here: they are chosen on
+# FineViP validation by ppc.policy.thresholds and written into policy/rules.interim.yaml.
+source: "Provisional tier (D-051): GDPR Art. 9 special categories and direct identifiers high, others low"
+categories:
+  Personal Information:   {tier: high, reason: "The photo may show an ID document or other personal identifier."}
+  Financial Information:  {tier: low,  reason: "The photo may show financial information such as a card or statement."}
+  Health Condition:       {tier: high, reason: "The photo may reveal a health condition. Please review before posting."}
+  Sensitive Behaviors:    {tier: low,  reason: "The photo may show behaviour some people prefer to keep private."}
+  Personal Space:         {tier: low,  reason: "The photo may show the inside of a private home."}
+  Sensitive Occupations:  {tier: low,  reason: "The photo may reveal a sensitive occupation."}
+  Sensitive Location:     {tier: low,  reason: "The photo may reveal a recognisable or sensitive place."}
+  Sensitive Relationships: {tier: low, reason: "The photo may reveal a personal relationship."}
+  Sensitive Interests:    {tier: low,  reason: "The photo may reveal a sensitive interest."}
+  Religious Beliefs:      {tier: high, reason: "The photo may reveal religious beliefs. Please review before posting."}
+  Minors:                 {tier: high, reason: "The photo may show a child. Please review before posting."}

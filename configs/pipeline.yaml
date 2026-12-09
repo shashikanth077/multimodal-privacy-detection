@@ -147,6 +147,50 @@ stages:
       --manifest data/manifests/finevip_fetched.parquet --out results/p2/pilot.json
     outputs: [results/p2/pilot.json]
 
+  # ---------------------------------------------------------------- Interim model → Azure (D-049, D-050)
+  # Image-only M1 on FineViP's official split: the real end-to-end path before the thesis data
+  # exists. Labelled "interim" everywhere; not a thesis result. CPU runtime is enough.
+  - name: interim.encoder  # CLIP ViT-B/32 image tower → ONNX, self-checked against open_clip
+    phase: 2
+    run: python scripts/export_clip_onnx.py --out data/features/encoder-clip-vit-b-32
+    outputs: [data/features/encoder-clip-vit-b-32/encoder.onnx]
+
+  - name: interim.features # same ONNX file + same preprocessing as the API (no train/serve skew)
+    phase: 2
+    module: ppc.models.interim
+    needs: [data/manifests/finevip_fetched.parquet, data/features/encoder-clip-vit-b-32/encoder.onnx]
+    run: python -m ppc.models.interim features
+    outputs: [data/features/interim/features.json]
+
+  - name: interim.train    # heads on train, Platt on val, thresholds on val → generated policy
+    phase: 2
+    module: ppc.models.interim
+    needs: [data/features/interim/features.json]
+    run: python -m ppc.models.interim train
+    outputs: [results/interim/metrics.json, results/interim/thresholds.json, policy/rules.interim.yaml]
+
+  - name: interim.bundle
+    phase: 2
+    module: ppc.models.interim
+    needs: [results/interim/metrics.json]
+    run: python -m ppc.models.interim bundle
+    outputs: [checkpoints/bundles/interim-m1-clip-b32-v0.1/SHA256SUMS]
+
+  - name: interim.verify   # the API's own loader must reproduce the training scores
+    phase: 2
+    module: ppc.models.interim
+    needs: [checkpoints/bundles/interim-m1-clip-b32-v0.1/SHA256SUMS]
+    run: python -m ppc.models.interim verify
+    outputs: [results/interim/verify.json]
+
+  - name: interim.publish  # GitHub Release → "Publish model" workflow → Azure Blob; sets serving.yaml
+    phase: 2
+    needs: [results/interim/verify.json]
+    run: >-
+      bash colab/publish_model.sh checkpoints/bundles/interim-m1-clip-b32-v0.1 policy/rules.interim.yaml
+      && echo "model-interim-m1-clip-b32-v0.1" > results/interim/published.txt
+    outputs: [results/interim/published.txt]
+
   - name: features.extract # after splits-v1 + D-030: features of the final manifests
     phase: 2
     gpu: true
@@ -171,6 +215,13 @@ stages:
     run: python -m ppc.models.calibrate split=val
     outputs: [results/p2/calibration/DONE]
 
+  - name: models.predict      # calibrated scores per model x seed in the Phase 5 format (D-056)
+    phase: 2
+    gpu: true
+    module: ppc.models.predict
+    run: python -m ppc.models.predict --splits val --out results/p2/scores  # test: after policy-v1.0
+    outputs: [results/p2/scores/val/M4_seed2.parquet]
+
   # ---------------------------------------------------------------- Phase 4–5 · policy, evaluation
   - name: policy.sweep      # RQ4: thresholds chosen on calibrated VALIDATION scores (D-046, D-047)
     phase: 4
@@ -181,15 +232,23 @@ stages:
       --tiers data/label_mapping.csv --out results/p4/thresholds.json
     outputs: [results/p4/thresholds.json]
 
-  - name: evaluation.test      # refuses to run without tag policy-v1.0 (CLAUDE.md rule 1)
+  - name: evaluation.val       # rehearsal of the single test run on VALIDATION (allowed any time)
     phase: 5
-    gpu: true
     module: ppc.evaluation.run
-    run: python -m ppc.evaluation.run split=test
+    needs: [results/p2/scores/val/M4_seed2.parquet, results/p4/thresholds/M4.json, policy/rules.yaml]
+    run: python -m ppc.evaluation.run --config configs/eval/p5.yaml --split val
+    outputs: [results/p5/val/DONE]
+
+  - name: evaluation.test      # once; refuses without tag policy-v1.0 + frozen policy (rule 1, D-057)
+    phase: 5
+    module: ppc.evaluation.run
+    needs: [results/p2/scores/test/M4_seed2.parquet, results/p4/thresholds/M4.json, policy/rules.yaml]
+    run: python -m ppc.evaluation.run --config configs/eval/p5.yaml --split test
     outputs: [results/p5/test/DONE]
 
-  - name: tables.build
+  - name: tables.build         # every RQ table + reliability figure from results/p5 (rule 5)
     phase: 5
     module: ppc.evaluation.tables
-    run: python -m ppc.evaluation.tables
-    outputs: [results/p5/tables/DONE]
+    needs: [results/p5/test/evaluation.json]
+    run: python -m ppc.evaluation.tables --split test
+    outputs: [results/p5/tables/test/DONE]

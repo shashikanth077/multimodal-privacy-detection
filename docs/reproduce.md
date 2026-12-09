@@ -19,4 +19,5 @@ docker compose -f docker/compose.yaml up --build   # local demo: web :8080, API 
 | Staging deployment (Appendix: deployment) | push to `master` → `deploy.yml`; or `az deployment group create -g rg-ppc-staging -f infra/main.bicep -p env=staging` | `v0-setup` |
 | FineViP raw manifest + load report + label inventory | `python scripts/run_pipeline.py --stages finevip.download finevip.build finevip.inventory` (Colab: `colab/01_phase1_data.ipynb`) | generated at `7835608` from FineViP `5e62cb6` (P1, W3) |
 | PRISM raw manifest + pairing report | `uv run python -m ppc.data.prism build <prism_dir> data/manifests/prism_raw.parquet` | — (P1, W3) |
+| Interim M1 model (demo only, not a thesis result): metrics, thresholds, generated policy, bundle | `python scripts/run_pipeline.py --stages interim.encoder interim.features interim.train interim.bundle interim.verify` (Colab: `colab/03_interim_model.ipynb`); publish: `colab/publish_model.sh` → "Publish model" workflow | release `model-interim-m1-clip-b32-v0.1` |
 | _(tables and figures added from Phase 1)_ | | |

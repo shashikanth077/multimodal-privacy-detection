@@ -13,14 +13,19 @@ const ACCEPT = ["image/jpeg", "image/png", "image/webp"];
 
 interface Props {
   busy: boolean;
+  available: readonly Variant[];
   onSubmit: (req: AnalyzeRequest) => void;
   onImage: (url: string | null) => void;
 }
 
-export function CheckPostForm({ busy, onSubmit, onImage }: Props) {
+export function CheckPostForm({ busy, available, onSubmit, onImage }: Props) {
   const [image, setImage] = useState<File | null>(null);
   const [caption, setCaption] = useState("");
   const [variant, setVariant] = useState<Variant>("M4");
+  // Pick the best available detector once the API says which ones it serves.
+  useEffect(() => {
+    if (!available.includes(variant)) setVariant(available[available.length - 1] ?? "M4");
+  }, [available, variant]);
   const [policyOn, setPolicyOn] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const ids = { img: useId(), cap: useId(), counter: useId(), err: useId() };
@@ -66,7 +71,11 @@ export function CheckPostForm({ busy, onSubmit, onImage }: Props) {
           <label className="block text-sm">Detector
             <select value={variant} onChange={(e) => setVariant(e.target.value as Variant)}
               className="mt-1 block w-full rounded-md border border-stone-300 bg-white p-1.5 dark:border-stone-600 dark:bg-stone-800">
-              {VARIANTS.map((v) => <option key={v} value={v}>{VARIANT_LABEL[v]}</option>)}
+              {VARIANTS.map((v) => (
+                <option key={v} value={v} disabled={!available.includes(v)}>
+                  {VARIANT_LABEL[v]}{available.includes(v) ? "" : " (needs the thesis labels)"}
+                </option>
+              ))}
             </select>
           </label>
           <label className="flex items-center gap-2 text-sm sm:mt-6">
