@@ -75,9 +75,10 @@ def check() -> list[str]:
                 errors.append(f'P{pid}: done but {file} has no outcome section (id="outcome")')
             if r and file not in r["page"]:
                 errors.append(f"P{pid}: done but README row does not link to {file}")
-    current = [p for p, v in index.items() if v["status"] == "current" and p != 7]
+    # P7 (writing, W9-W38) and P8 (defence material, started early by D-079) run alongside the rest
+    current = [p for p, v in index.items() if v["status"] == "current" and p not in (7, 8)]
     if len(current) > 5:
-        errors.append(f"more than five current phases (besides P7): {current}")
+        errors.append(f"more than five current phases (besides P7 and P8): {current}")
     return errors
 
 

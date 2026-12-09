@@ -13,7 +13,8 @@
     "e2e:staging": "playwright test -c playwright.staging.config.ts",
     "lint": "eslint .",
     "format": "prettier --write src e2e",
-    "format:check": "prettier --check src e2e"
+    "format:check": "prettier --check src e2e",
+    "demo:record": "playwright test --config playwright.demo.config.ts"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

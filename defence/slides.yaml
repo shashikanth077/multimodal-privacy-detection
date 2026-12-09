@@ -1,0 +1,10 @@
+# Phase 8 — defence slides, built like the thesis (python -m ppc.thesis build --config defence/slides.yaml).
+# Same numbers rule as the results chapters (D-078): every slide is under it.
+title: "Multimodal privacy violation detection with policy-constrained decision rules"
+chapters: defence/slides            # one file per part, built in file-name order
+numbers_from_results: ["*"]
+bibliography: thesis/references.bib
+reference_doc: defence/reference.pptx   # VGTU slide template — git-ignored (D-080)
+build_dir: defence/build                # git-ignored
+output: slides.pptx
+word_targets: {}

@@ -81,6 +81,9 @@ uv run python -m ppc.ops.load_test <api> --n 100 --concurrency 10  # latency per
 uv run python -m ppc.runtime info|link    # run metadata · link persistent storage (Drive on Colab)
 uv run python scripts/build_notebooks.py  # regenerate colab/*.ipynb (CI checks with --check)
 uv run python -m ppc.thesis check|stats|build   # P7: thesis/chapters/*.md → numbers from results/ placeholders → .docx (pandoc, D-075/D-078)
+uv run python -m ppc.thesis build --config defence/slides.yaml   # P8: slides → .pptx, same numbers rule (D-080)
+uv run python -m ppc.defence.bank --out defence/build/question-bank.md [--shuffle N --no-answers]  # P8 drill (D-081)
+cd web && npm run demo:record             # P8: demo video of defence/demo-script.md → defence/build/video/ (D-082)
 cd web && npm ci && npm run lint && npm test && npm run typecheck && npm run build
 cd web && npm run dev                     # web on :5173 (API URL: VITE_API_BASE_URL, default http://localhost:8000)
 cd web && npm run e2e -- --trace off      # Playwright: production build + real API with the mock detector
@@ -100,7 +103,7 @@ website (`$web`) because Static Web Apps is not offered in the subscription's al
 ```
 configs/   Hydra configs, one per experiment         data/      manifests + label mapping (no images)
 policy/    rules.yaml, schema, golden scenarios      results/   metrics JSON + figures
-src/ppc/   data labels features models policy evaluation explain api thesis
+src/ppc/   data labels features models policy evaluation explain api thesis defence
 web/       React 19 + TS + Vite + MUI + SCSS + Router + TanStack Query + Axios + RHF/Zod + Recharts (D-064)
            user area: / check · /report · /checks · /how;  research area: /research/* (D-073)
 tests/     pytest   docker/  Dockerfiles + compose   infra/  Bicep + bootstrap
@@ -108,6 +111,7 @@ scripts/   checks, pipeline runner, notebook builder docs/   phases/ colab.html 
 colab/     generated Colab notebooks + setup.sh + push_results.sh (GPU runs, D-024)
 tools/     offline research tools (annotator.html)   data/annotations/  annotation sheets (synthetic posts)
 thesis/    chapters/*.md, thesis.yaml, references.bib (reference.docx + build/ git-ignored, D-075)
+defence/   slides/*.md, slides.yaml, demo-script.md (reference.pptx + build/ git-ignored, D-080)
 ```
 
 ## GPU work (Colab / Kaggle) — see docs/colab.html

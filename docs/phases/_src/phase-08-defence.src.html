@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 8 Defence preparation</title>
+<style>
+/*KIT:CSS*/
+.tok{font-family:var(--mono);font-size:12px;padding:1px 5px;border-radius:4px;background:var(--accent-soft);overflow-wrap:anywhere}
+.wide{overflow-x:auto}
+.wide svg{min-width:600px}
+.row-hit{cursor:pointer}
+.row-hit rect.bg{fill:transparent}
+.row-hit:hover rect.bg,.row-hit.on rect.bg{fill:var(--accent-soft)}
+.seg{fill:var(--accent);fill-opacity:.55}
+.seg.wait{fill:var(--warn);fill-opacity:.55}
+.seg.p8{fill:var(--ok);fill-opacity:.6}
+.limit{stroke:var(--bad);stroke-width:2;stroke-dasharray:5 4}
+.node.end rect{stroke-width:2}
+.node.dead rect{stroke:var(--line);fill:var(--surface-2);opacity:.55}
+.yn{font-size:12px;font-weight:600;fill:var(--muted)}
+.sim label{font-size:13.5px;display:flex;gap:6px;align-items:center}
+.sim input[type=checkbox]{accent-color:var(--accent)}
+.na{background:var(--warn-soft);color:var(--warn);padding:0 4px;border-radius:4px}
+</style>
+</head>
+<body data-phase="8" data-phase-status="current">
+<nav class="toc">
+  <a href="index.html">← Roadmap</a><a href="#why">Why</a><a href="#overview">Defence material</a><a href="#fallback">Demo fallback</a>
+  <a href="#guide">Step-by-step</a><a href="#tasks">Tasks</a><a href="#gate">Gate</a><a href="#decisions">Decisions</a><a href="#risks">Risks</a><a href="#defence">Defence Q&amp;A</a>
+</nav>
+<button class="toggle" id="themeBtn">◐ Theme</button>
+<main>
+  <span class="pill">Phase 8 of 8</span> <span class="pill">Weeks 39–42 (early start, D-079)</span> <span class="pill">≈ 40 h</span>
+  <span class="pill gate">Gate W42 · defence</span> <span class="pill">RQ1 · RQ2 · RQ3 · RQ4</span>
+  <h1>Defence preparation: slides from results, a demo that cannot fail, drilled answers</h1>
+  <div class="note"><b>Early start (D-079, user 2026-12-09).</b> Phase 8 runs now, in parallel, for what needs no results:
+    the question-bank drill, the demo script with its recorded fallback, and the slide outline. <b>No thesis results exist
+    yet</b> (<code>results/</code> holds only Phase 1 load reports): the results slides render "not available yet" until
+    <code>results-v1</code> (P5), and the <code>defence</code> gate follows <code>draft-v1</code> (P7). The format of the
+    defence itself (talk length, number of slides, demo allowed, language) is <b>open</b> as D-083 until the supervisor confirms
+    the VGTU rules.</div>
+  <p class="lede">Built on branch <code>feature/phase-8-defence</code>: <code>src/ppc/defence/bank.py</code> (one drill sheet from every
+    phase page's question bank, D-081), <code>defence/slides/*.md</code> + <code>defence/slides.yaml</code> (slides under the
+    numbers rule, built by the thesis tool, D-080), <code>defence/demo-script.md</code> and <code>npm run demo:record</code>
+    (recorded fallback, D-082), tests in <code>tests/test_defence.py</code>. Pipeline stages <code>defence.bank</code> and
+    <code>defence.slides</code> (phase 8, CPU).</p>
+  <div class="progress" aria-label="Phase progress"><div id="pbar"></div></div>
+  <div class="muted" id="ptext" style="font-size:13px">0 steps done</div>
+
+  <h2 id="why">Why this phase · what it does for RQ1–RQ4</h2>
+  <p class="muted">The defence is where the four research questions are answered aloud, in front of examiners who will test
+    whether the numbers, the method and the claims hold together. This phase makes sure every slide number is generated, the demo
+    shows the mechanism without overclaiming, and every likely question has been answered before.</p>
+  <div class="card scrollx"><table>
+    <tr><th>RQ</th><th>Question</th><th>Where the defence carries it</th><th>Source (generated)</th></tr>
+    <tr><td><b>RQ1</b></td><td>Image, caption or both?</td><td>Slide part 03 "RQ1 — modalities"; demo step 6 (image / caption / combined) as an illustration on one synthetic post, not as evidence</td><td><code>results/p5/tables/test/rq1_prism.md</code> (after <code>results-v1</code>)</td></tr>
+    <tr><td><b>RQ2</b></td><td>Late vs early fusion?</td><td>Slide "RQ2 — late vs early fusion"; questions on paired comparisons</td><td><code>results/p5/tables/test/rq2_prism.md</code></td></tr>
+    <tr><td><b>RQ3</b></td><td>Effect of the rule layer?</td><td>Slide "RQ3 — the policy layer"; demo step 7 (policy sandbox: same input → same action)</td><td><code>results/p5/tables/test/rq3_prism.md</code></td></tr>
+    <tr><td><b>RQ4</b></td><td>Threshold trade-off?</td><td>Slide "RQ4 — thresholds"; questions on validation-only tuning and the freeze order</td><td><code>results/p5/tables/test/rq4_prism.md</code></td></tr>
+    <tr><td>all</td><td>Credibility</td><td>Mock defences over all phase banks (≥20 questions per phase); answers fixed in the phase pages</td><td><code>python -m ppc.defence.bank</code></td></tr>
+  </table></div>
+
+  <h2 id="overview">Defence material · what is generated from what</h2>
+  <p class="muted">Two pipelines: questions flow from the phase pages into a drill sheet and back as improved answers; slides
+    flow from Markdown and committed results through the numbers check into a .pptx. Click a box, or step through.</p>
+  <div class="card wide" id="pipe"></div>
+
+  <h2 id="fallback">Demo fallback chain · decide in the room (D-082)</h2>
+  <p class="muted">Set what is true in the room, then step through: the chain picks the first demo mode that works. Click a box
+    for what it shows and how it is prepared.</p>
+  <div class="card wide" id="fb"></div>
+
+  <h2 id="guide">Step-by-step guide</h2>
+  <div class="layout2">
+    <nav class="rail" id="rail" aria-label="Steps"></nav>
+    <div id="steps"></div>
+  </div>
+
+  <h2 id="tasks">Task checklist by week</h2>
+  <p class="muted">Hours sum to 40 h, the roadmap budget for P8. Items marked "early" can be done now (D-079).</p>
+  <div class="card tasks" id="taskList"></div>
+
+  <h2 id="gate">Gate W42 · <code>defence</code></h2>
+  <div class="card tasks" id="gateList"></div>
+
+  <h2 id="decisions">Decisions in this phase</h2>
+  <div class="card scrollx"><table>
+    <tr><th>ID</th><th>Decision</th><th>Status</th></tr>
+    <tr><td>D-079</td><td>Phase 8 starts now, in parallel, for what needs no results (drill, demo script and recorded fallback, slide outline); slides and answers with results wait for <code>results-v1</code>; the <code>defence</code> gate still follows <code>draft-v1</code></td><td>decided (user, 2026-12-09)</td></tr>
+    <tr><td>D-080</td><td>Slides as Markdown in <code>defence/slides/</code>, built with <code>python -m ppc.thesis build --config defence/slides.yaml</code> into .pptx via pandoc with the VGTU slide template <code>defence/reference.pptx</code> (git-ignored); every slide under the numbers rule</td><td>decided</td></tr>
+    <tr><td>D-081</td><td>Mock-defence material generated, never copied: <code>python -m ppc.defence.bank</code> collects all phase banks; the phase pages stay the single source; live mocks use the <code>defence-examiner</code> agent and a colleague</td><td>decided</td></tr>
+    <tr><td>D-082</td><td>Demo fallback chain live app → recorded video (<code>npm run demo:record</code>, synthetic image drawn at run time, output git-ignored) → offline Docker Compose; the provenance banner (mock or interim) is shown; interim numbers are never presented as thesis results</td><td>decided</td></tr>
+    <tr><td>D-083</td><td>Defence format per VGTU rules (talk length, number of slides, demo allowed, language)</td><td><b>open</b> · confirm with supervisor</td></tr>
+    <tr><td>D-078</td><td>Numbers only from placeholders resolved from committed <code>results/</code>; <code>check --strict</code> fails on anything not available yet</td><td>decided (applied to slides)</td></tr>
+    <tr><td>D-049</td><td>Interim model is a demo stage only; its numbers are never thesis results</td><td>decided (constraint on demo and slides)</td></tr>
+  </table></div>
+
+  <h2 id="risks">Risks and fallbacks</h2>
+  <div class="card scrollx"><table>
+    <tr><th>Risk</th><th>Signal</th><th>Fallback</th></tr>
+    <tr><td>Results arrive late (P5 slips)</td><td><code>check --config defence/slides.yaml</code> still lists the four RQ tables as missing in W39</td><td>Problem, method and demo parts are ready first; results slides keep "not available yet" — never a number from validation or the interim model. The gate cannot pass without <code>results-v1</code>.</td></tr>
+    <tr><td>Room network or cold start</td><td><code>/version</code> does not answer, or the first <code>/analyze</code> takes longer than 30 s</td><td>Switch to the recorded video, then to the offline Compose demo (D-082)</td></tr>
+    <tr><td>Offline Compose cannot build without network</td><td><code>up --build</code> needs base images and <code>uv sync</code> / <code>npm</code> downloads</td><td>Build the images on the defence laptop with network beforehand; offline, run <code>docker compose -f docker/compose.yaml up</code> without <code>--build</code>; test exactly that with Wi-Fi off; keep <code>docker save</code> archives on the USB stick</td></tr>
+    <tr><td>VGTU template missing</td><td><code>defence/reference.pptx</code> absent: pandoc uses its default slide layout</td><td>Get the template before W39; it is git-ignored, so copy it onto the defence laptop by hand</td></tr>
+    <tr><td>Overclaiming in the talk</td><td>"proves", "GDPR-compliant", an interim number on a slide, or the demo described as the evaluated system</td><td>Slides are under the numbers rule; the answers in this page's bank name the allowed wording; the colleague mock checks for it</td></tr>
+    <tr><td>Answers drift from the pages</td><td>A drill sheet edited by hand</td><td>Never edit the sheet; fix answers in <code>docs/phases/_src/*.src.html</code> and regenerate (D-081)</td></tr>
+  </table></div>
+
+  <h2 id="defence">Defence question bank — Phase 8 (the defence itself and the thesis at summary level)</h2>
+  <div class="row" id="filters"></div>
+  <div class="row" style="margin:10px 0"><button class="btn primary" id="drillBtn">🎲 Drill: random question</button><span class="muted" id="rateSummary"></span></div>
+  <div class="card" id="drill" style="display:none"></div>
+  <div id="qList"></div>
+  <p class="muted" style="margin-top:40px">Previous: <a href="phase-07-writing.html">Phase 7</a> · Roadmap: <a href="index.html">all phases</a></p>
+</main>
+<script>
+/*KIT:JS*/
+
+// ======================================================================= defence material pipeline (overview)
+(function(){const c=document.getElementById('pipe');
+ const s=el('svg',{viewBox:'0 0 720 345',width:'100%',role:'img','aria-label':'Defence material pipeline: question banks to mock defence, slides to pptx'},c);s.id='pipesvg';const ar=arrowDef(s);
+ txt(s,10,18,'QUESTIONS (D-081)','lbl');txt(s,10,178,'SLIDES (D-080)','lbl');
+ const N={
+  pages:{x:10,y:28,w:150,h:52,t:'phase pages',s:'Q array per phase',d:'Every phase page keeps its own bank as a <code>Q</code> array of [category, question, answer, trap] rows: Phase 0 in the hand-written <code>phase-00-setup.html</code>, Phases 1–8 in <code>docs/phases/_src/phase-0N-*.src.html</code>. The pages are the single source; a test (<code>tests/test_defence.py</code>) checks that every page has a bank with ≥20 questions.'},
+  bank:{x:200,y:28,w:150,h:52,t:'ppc.defence.bank',s:'collect · filter · shuffle',cls:'hot',d:'<code>src/ppc/defence/bank.py</code> parses each bank, strips HTML, and prints counts per phase and category. <code>--phase N</code> filters, <code>--shuffle SEED</code> randomises the order reproducibly, <code>--no-answers</code> writes questions only. Pipeline stage <code>defence.bank</code> (phase 8, CPU). Output on 2026-12-09, before this page existed: 200 questions over phases 0–7, 33 categories.'},
+  drill:{x:390,y:28,w:140,h:52,t:'drill sheet',s:'defence/build/*.md',d:'Markdown sheet, git-ignored under <code>defence/build/</code>: <code>question-bank.md</code> with model answers and traps for study, or <code>drill.md</code> (<code>--shuffle 7 --no-answers</code>) for a live drill. Never edited by hand — it is regenerated.'},
+  mock:{x:570,y:28,w:140,h:52,t:'mock defence',s:'agent · colleague',d:'The <code>defence-examiner</code> agent in mock mode asks one question at a time, grades the answer (strong / acceptable / weak) and digs into the weakest part; a colleague asks from the shuffled sheet without answers. Rate each answer on the phase page (✓ Confident / ~ Shaky), stored under <code>p&lt;N&gt;-rates</code>.'},
+  fix:{x:200,y:104,w:150,h:46,t:'fix weak answers',s:'in the phase pages',d:'A shaky answer is fixed where it lives: the <code>Q</code> array in the phase page source, then <code>uv run python scripts/build_docs.py</code>. Keep numbering stable (self-ratings are stored by index), append new questions at the end.'},
+  res:{x:10,y:188,w:150,h:46,t:'results/p5/…/test',s:'after results-v1',d:'The four RQ tables that slide part 03 inlines: <code>results/p5/tables/test/rq1_prism.md</code> … <code>rq4_prism.md</code>. None exists yet; until <code>results-v1</code> they render "not available yet".'},
+  md:{x:10,y:262,w:150,h:46,t:'slides/*.md',s:'01 … 05, one per part',d:'One Markdown file per part: <code>01-problem</code>, <code>02-method</code>, <code>03-results</code>, <code>04-demo</code>, <code>05-conclusions</code>. Each starts with a comment holding a minute hint (planning only, D-083 open). <code>defence/slides.yaml</code> sets <code>numbers_from_results: ["*"]</code>, so every slide is under the numbers rule.'},
+  chk:{x:200,y:218,w:150,h:52,t:'ppc.thesis check',s:'--config slides.yaml',cls:'hot',d:'The same checker as the thesis (D-078): fails on hand-typed decimals or percentages, on placeholders reading <code>results/p5/val/</code> or an interim file, and on unknown D-ids. Today: <code>thesis check OK: 0 errors, 4 values not available yet</code>. With <code>--strict</code> (the gate) the 4 missing values make it fail.'},
+  bld:{x:390,y:218,w:140,h:52,t:'build → pandoc',s:'resolve placeholders',d:'<code>python -m ppc.thesis build --config defence/slides.yaml</code> writes the resolved <code>defence/build/slides.md</code> and calls pandoc with <code>--reference-doc</code> only if the template file exists. Pipeline stage <code>defence.slides</code>.'},
+  ref:{x:390,y:292,w:140,h:46,t:'reference.pptx',s:'VGTU · git-ignored',d:'The VGTU slide template, used only for its layouts. Git-ignored (D-080). Not on this machine yet, so a build today uses pandoc\'s default slide layout.'},
+  out:{x:570,y:218,w:140,h:52,t:'slides.pptx',s:'defence/build/',cls:'hot',d:'The talk. Built, never edited by hand (except a last visual pass, like the thesis). A trial build from 2026-12-09 exists locally (git-ignored), made without the VGTU template and with the results slides "not available yet".'}};
+ const E=[['pages','bank','M160,54 L198,54'],['bank','drill','M350,54 L388,54'],['drill','mock','M530,54 L568,54'],
+  ['mock','fix','M640,80 L640,127 L352,127'],['fix','pages','M200,127 L85,127 L85,82'],
+  ['res','chk','M160,211 C180,211 180,232 198,232'],['md','chk','M160,285 C180,285 180,256 198,256'],
+  ['chk','bld','M350,244 L388,244'],['ref','bld','M460,292 L460,272'],['bld','out','M530,244 L568,244']];
+ const lines={};E.forEach(([a,b,d])=>{lines[a+b]=el('path',{d,class:'edge','marker-end':ar},s)});
+ txt(s,520,121,'shaky answers','lbl','middle');
+ const panel=document.createElement('div');panel.className='panel';panel.textContent='Click a box — or step through.';
+ function show(k,prefix){const g=G[k];select(s,g);Object.values(lines).forEach(l=>l.classList.remove('hot'));
+  E.forEach(([a,b])=>{if(b===k)lines[a+b].classList.add('hot')});panel.innerHTML=(prefix||'')+`<b>${N[k].t}</b> — ${N[k].d}`}
+ const G={};Object.keys(N).forEach(k=>{G[k]=box(s,N[k],()=>show(k))});
+ const ORDER=['pages','bank','drill','mock','fix','md','res','chk','ref','bld','out'];let i=0;
+ const b=document.createElement('button');b.className='btn';b.textContent='▶ step through';
+ b.onclick=()=>{show(ORDER[i],`${i+1}/${ORDER.length} · `);i=(i+1)%ORDER.length};
+ const row=document.createElement('div');row.className='row';row.appendChild(b);c.appendChild(row);c.appendChild(panel)})();
+
+// ======================================================================= demo fallback chain (decision step-through)
+(function(){const c=document.getElementById('fb');
+ const sim=document.createElement('div');sim.className='sim row';
+ sim.innerHTML=`<label><input type="checkbox" id="fbNet" checked> room network works</label>
+  <label><input type="checkbox" id="fbWarm" checked> API answers within 30 s</label>
+  <label><input type="checkbox" id="fbVid" checked> video plays on the laptop</label>`;
+ c.appendChild(sim);
+ const s=el('svg',{viewBox:'0 0 720 320',width:'100%',role:'img','aria-label':'Demo fallback chain: live app, recorded video, offline Compose'},c);s.id='fbsvg';const ar=arrowDef(s);
+ const N={
+  net:{x:10,y:30,w:150,h:52,t:'Network in room?',s:'check before the talk',d:'Open the deployed web app and <code>/version</code> on the defence laptop in the room, before the session starts. No network means the live app is out; go straight to the video.'},
+  warm:{x:200,y:30,w:180,h:52,t:'/version ok, ≤ 30 s?',s:'expected model + policy',d:'<code>/version</code> must name the expected model and policy version (defence/demo-script.md checklist). Azure scales to zero, so the first request can be slow: the script allows a cold start of at most 30 s, then switches. Warm the API a few minutes before the talk.'},
+  live:{x:430,y:30,w:150,h:52,t:'LIVE app',s:'8 steps · ~4 min',cls:'end',d:'The deployed app, following <code>defence/demo-script.md</code> step by step with the synthetic demo image and the caption "Back from the hospital again, insulin twice a day now." The provenance banner shows which model answers: the deployed API serves the <b>interim</b> model (<code>configs/serving.yaml</code>: <code>interim-m1-clip-b32-v0.1</code>) until the thesis detectors are served — say so; never quote its numbers as results (D-049).'},
+  vid:{x:430,y:140,w:150,h:52,t:'Recorded video',s:'video.webm · offline',cls:'end',d:'<code>cd web &amp;&amp; npm run demo:record</code> plays the same 8 steps with Playwright and records 1280×720 video into <code>defence/build/video/</code> (git-ignored). By default it runs against the local API with the <b>mock</b> detector; <code>DEMO_WEB_URL</code> records against staging instead. The image is drawn on a canvas at run time — no real person\'s photo exists anywhere.'},
+  vq:{x:200,y:140,w:180,h:52,t:'Video plays?',s:'tested on defence laptop',d:'Test the .webm in the browser and player that will be used in the room, offline, before W42. Keep a copy on the USB stick.'},
+  cmp:{x:430,y:250,w:150,h:52,t:'Offline Compose',s:'web :8080 · API :8000',cls:'end',d:'<code>docker/compose.yaml</code> starts the API and the web build on the laptop. It sets no <code>PPC_MODEL</code>, so the API answers with the Phase 3 <b>mock</b> detector (every response says <code>mock: true</code>). Build the images with network beforehand; offline, start without <code>--build</code>.'}};
+ const E=[['net','warm','M160,56 L198,56','yes',178,47],['warm','live','M380,56 L428,56','yes',400,47],
+  ['net','vq','M85,82 L85,166 L198,166','no',96,128],['warm','vq','M290,82 L290,138','no',302,114],
+  ['vq','vid','M380,166 L428,166','yes',400,155],['vq','cmp','M290,192 L290,276 L428,276','no',302,240]];
+ const lines={};E.forEach(([a,b,d,l,lx,ly])=>{lines[a+b]=el('path',{d,class:'edge','marker-end':ar},s);txt(s,lx,ly,l,'yn','middle')});
+ txt(s,600,60,'best: real','lbl');txt(s,600,76,'deployment','lbl');txt(s,600,170,'no network','lbl');txt(s,600,186,'needed','lbl');txt(s,600,280,'last resort','lbl');
+ const G={};const panel=document.createElement('div');panel.className='panel';panel.textContent='Click a box, or set the room conditions and step through.';
+ Object.keys(N).forEach(k=>{G[k]=box(s,N[k],g=>{clear();select(s,g);panel.innerHTML=`<b>${N[k].t}</b> — ${N[k].d}`})});
+ function clear(){Object.values(G).forEach(g=>g.classList.remove('on','hot','dead'));Object.values(lines).forEach(l=>l.classList.remove('hot'))}
+ function path(){const net=sim.querySelector('#fbNet').checked,warm=sim.querySelector('#fbWarm').checked,vid=sim.querySelector('#fbVid').checked;
+  const P=[['net',net?'Network works: try the live app.':'No network: the live app is out.']];
+  if(net){P.push(['warm',warm?'API answers in time with the expected versions.':'Cold start over 30 s (or wrong version): stop waiting.']);
+   if(warm){P.push(['live','Run the live demo (8 steps). Say which model the banner shows.']);return P}}
+  P.push(['vq',vid?'The recorded video plays.':'The video does not play.']);
+  if(vid){P.push(['vid','Play the recorded video and narrate the same 8 steps.']);return P}
+  P.push(['cmp','Start the offline Compose demo (mock detector) and run the script on localhost:8080.']);return P}
+ let k=0,cur=null;
+ function step(){if(!cur||k>=cur.length){cur=path();k=0;clear();Object.keys(G).forEach(n=>{if(!cur.some(p=>p[0]===n))G[n].classList.add('dead')})}
+  const [n,msg]=cur[k];select(s,G[n]);if(k>0){const a=cur[k-1][0];if(lines[a+n])lines[a+n].classList.add('hot')}
+  if(k===cur.length-1)G[n].classList.add('hot');
+  panel.innerHTML=`<b>${k+1}/${cur.length} · ${N[n].t}</b> — ${msg}<br><span class="muted" style="font-size:13px">${N[n].d}</span>`;k++}
+ sim.addEventListener('change',()=>{cur=null;clear();panel.textContent='Conditions changed — step through again.'});
+ const b=document.createElement('button');b.className='btn';b.textContent='▶ step through';b.onclick=step;
+ const row=document.createElement('div');row.className='row';row.style.marginTop='8px';row.appendChild(b);c.appendChild(row);c.appendChild(panel)})();
+
+// ======================================================================= question bank (Phase 8)
+const Q=[
+ ['Main finding','What is your main finding?','The main findings are the answers to RQ1–RQ4 from the single test run recorded as results-v1; on the slides they come only from the generated tables in results/p5/tables/test. Those numbers do not exist yet on this page, so here I can only state the design: four detectors on the same splits, posts and features, a written policy, thresholds frozen before the test split was opened. In the defence I answer per RQ, with the estimate and its interval, and say which data (synthetic or real) the table comes from.','Do not quote a number from the demo, the interim model or a validation rehearsal — none of those is a thesis result (D-049, D-078).'],
+ ['Main finding','Which detector is best?','"Best" depends on the RQ and the metric: RQ1 compares M1–M4 per category, RQ2 is a paired comparison of M3 and M4 with an interval. I answer with the table from results-v1 and say whether the paired interval excludes zero; if it does not, the honest answer is that the data do not separate them. Until results-v1 exists, there is no ranking to report.','Naming a winner without the interval, or before the test run, is exactly the overclaim the examiners look for.'],
+ ['Demo','Is the model in your demo the one you evaluated?','No, and the app says so. The deployed API serves the interim model (configs/serving.yaml: interim-m1-clip-b32-v0.1, an image-only CLIP head trained on FineViP, D-049) and the offline Compose demo and the recorded video use the Phase 3 mock detector. The provenance banner names the model on every report. The demo shows the mechanism — prediction, written policy, action and reason — not the thesis results; those are on the results slides.','Do not let a convincing demo stand in for evidence; say the model name before the examiner asks.'],
+ ['Demo','What happens if the live demo fails?','D-082 defines the chain: live app, then the recorded video (npm run demo:record follows defence/demo-script.md and records 1280x720 video into defence/build/video/), then the offline Docker Compose demo on the laptop. The script allows a cold start of at most 30 s before switching. Each fallback is rehearsed in W40 and tested offline on the defence laptop.','"It will work" is not a plan; name the 30 s rule and the order.'],
+ ['Demo','Why a synthetic image in the demo?','The privacy rules forbid using a real person\'s post, and the demo must not show anyone\'s photo. The recorder draws the image on a canvas at run time (a building with a red cross sign), so no image file is committed or stored, and the caption is written for the demo. It illustrates a health inference from image plus caption without involving a real person.','Do not say the image is "anonymised" — it is not a real photo at all.'],
+ ['Demo','In the demo, the caption alone flags health. Does that prove RQ1?','No. One synthetic post illustrates what the comparison view shows; RQ1 is answered by the per-category test tables over many posts. The script tells me to say only what the screen shows, and with the interim model the caption-only view is not even available until labels-v1 (D-072). Evidence is the table, not the anecdote.','Generalising from one demo post is the easiest overclaim to attack.'],
+ ['Policy','Why is there no language model in the decision path?','Rule 3: the policy engine must be deterministic — the same input gives the same action and the same fixed reason text, read from one file, policy/rules.yaml, by both evaluation and the API (rule 4). A language model would make actions non-reproducible and reasons unverifiable, which would break RQ3\'s consistency measure. Demo step 7 shows this: moving a score past a threshold in the sandbox changes the action predictably.','"LLMs hallucinate" alone is weak — the argument is reproducibility, auditability and a single policy source.'],
+ ['Methodology','How did you prevent test-set leakage?','Three checks a reader can verify: the Git tag order (labels-v1, splits-v1, then policy-v1.0 before results-v1), the guard ppc.guard.assert_split_allowed (D-038) that refuses split: test unless the run config asks for it and policy-v1.0 exists, and one recorded test run with its commit SHA. Thresholds and hyperparameters were tuned on validation only, and splits are by person for PRISM and by image for FineViP so the same person or image is never on both sides.','"I did not look at the test set" is a promise, not evidence — name the tag order and the guard.'],
+ ['Methodology','What if the thresholds had been tuned on the test set?','The RQ3 policy effect and the RQ4 trade-off would be optimistically biased, because the thresholds would be fitted to the data that judge them, and the results would no longer estimate performance on unseen posts. That is why the freeze order exists and why the guard makes the wrong order fail in code rather than relying on discipline.',''],
+ ['Methodology','Why compare four detectors instead of building one good one?','The thesis question is comparative: whether image, caption or both reveal privacy risk (RQ1) and how to fuse them (RQ2). M1–M4 share splits, posts and features (rule 2), so a difference can come only from modality or fusion. One tuned model would give a product, not an answer to the research questions.',''],
+ ['Engineering','Why is the app so thin?','The thesis measures detectors and the policy layer, not an app; the app is capped at about 15% of the hours and exists to show the result end to end. It shows only the three thesis actions, keeps model predictions apart from the policy recommendation, and never shows a number the API did not read from a committed file. Features the thesis does not measure were deliberately not built.','Do not apologise for missing features; explain the scope rule.'],
+ ['Privacy & ethics','Is your system GDPR-compliant?','I do not claim that: compliance is a legal assessment of a whole processing context. I claim data minimisation and storage limitation by design — uploads stay in memory and are never written or logged (D-042), logs hold only method, path, status and latency, and the opt-in history stores metadata only with 30-day retention and user deletion (D-065). The privacy check in Phase 6 tests these properties against the deployment.','Never say "GDPR-compliant", not even "mostly".'],
+ ['Privacy & ethics','What data did you use, and what did you never do with it?','Only public datasets (FineViP, PRISM) under their access conditions and synthetic scenarios; no posts collected from real people. No images, weights or raw data in Git — only manifests and the label-mapping table. PRISM profile targets were not copied onto every post as if each post disclosed them.','Saying "public data, so no ethical issue" ignores the access conditions and the profile-target trap.'],
+ ['Limitations','What are the main limitations of the thesis?','The datasets are not real posts of the target audience; synthetic scenarios test the policy layer and are reported separately from real data (rule 7). Captions are English and only two datasets are used, so external validity is limited. The label mapping between datasets and the annotation are internal-validity threats. The thesis does not show that users change their behaviour or that the system is legally compliant.','Generic limits ("more data would help") without naming the dataset, mapping or RQ sound rehearsed.'],
+ ['Limitations','What would you do differently?','For example, I would fix the label scheme together with the policy categories earlier, because mapping FineViP and PRISM labels onto the thesis categories was a large part of Phase 1. I would also plan a small user study to measure whether warnings change posting decisions, which the thesis cannot show. The freeze-before-test procedure and the generated numbers I would keep exactly as they are.','"Nothing" is not credible; one honest change with its reason is.'],
+ ['Limitations','What if your results show no difference between late and early fusion?','That is a valid answer to RQ2: with the same splits and features, the paired interval tells whether the data separate them. Then the simpler, more robust late fusion is the better engineering choice, and the discussion says what data or features might reveal a difference. A null result reported honestly is still a result.','Do not search for a metric or subgroup where early fusion wins after the fact.'],
+ ['Defence prep','Why are your slides built from Markdown with a checker?','D-080: the slides quote the same numbers as the thesis, so they use the same placeholders and the same checker. defence/slides.yaml puts every slide under the numbers rule, so a hand-typed decimal or percentage fails ppc.thesis check. Today the check passes with 0 errors and 4 values not available yet — the four RQ tables that need results-v1.','Do not say the slides are final while check --strict fails.'],
+ ['Defence prep','How did you prepare for questions?','Every phase page has a bank of at least 20 questions with model answers and traps. python -m ppc.defence.bank collects them into one drill sheet — 200 questions over phases 0–7 and 33 categories when it was first run, plus this page\'s bank — and --shuffle with --no-answers gives a live drill. Mock defences with the defence-examiner agent and a colleague found weak answers, which I fixed in the pages themselves (D-081).','Do not claim to have memorised answers; the point is that each answer is grounded in a decision or file.'],
+ ['Defence prep','Why generate the drill sheet instead of writing a Q&A document?','A copied document drifts from the pages as answers are corrected; generating it keeps one source per answer (D-081). The sheet is git-ignored and rebuilt in seconds, and a test checks that every phase page has a bank with at least 20 questions.',''],
+ ['Reproducibility','How could an examiner check a number on your slides?','Each number is a placeholder resolved from a committed file under results/; docs/reproduce.md lists the command and Git tag that produced it, and the run JSON records the config, seed and commit SHA. Building the slides at the results-v1 tag reproduces the same numbers. I can open the file during the defence.','"It is in my notebook" is not reproducible.'],
+ ['Reproducibility','Why at least three seeds per model?','A single seed confounds the model difference with training noise. Rule 6 asks for at least three seeds per model; P5 scores M1–M4 for seeds 0–2 (results/p2/scores/test/M1…M4_seed0…2), reports per-category metrics per seed and, for RQ3, consistency across seeds, next to the cluster-bootstrap intervals over posts. Each seed is recorded in its Hydra run config with the commit SHA.','Do not claim seed variance is negligible before the per-seed results exist.'],
+ ['Defence prep','What is still open about the defence format?','D-083: talk length, number of slides, whether a live demo is allowed, and the language are to be confirmed with the supervisor per VGTU rules. The minute hints in the slide files (about 2, 5, 6, 4 and 2 minutes) are planning hints only. If a live demo is not allowed, the recorded video or screenshots on the demo slide replace it.','Do not present the planned 19 minutes as the official limit.'],
+ ['Engineering','Why does the offline demo use the mock detector?','docker/compose.yaml sets no model, so the API answers with the Phase 3 mock and every response says mock: true. Model weights are not in Git and the interim bundle is fetched from Azure Blob, which the offline fallback cannot rely on. The offline demo shows the flow and the policy, not detector quality.','Do not call the mock\'s scores predictions of a trained model.'],
+ ['Main finding','What is the contribution of the thesis beyond the numbers?','A controlled comparison of image-only, caption-only and two fusion detectors on the same posts, plus a deterministic written policy layer whose effect is measured separately (RQ3) and whose thresholds expose a measurable trade-off (RQ4). The engineering contribution is the reproducible chain from frozen data to generated numbers, and a demo that applies the same policy file that was evaluated.','Do not list app features as contributions.']
+];
+
+// ======================================================================= step diagrams
+const DIAGRAMS={
+ talk(c){
+  // Minute hints copied from the first-line comments of defence/slides/*.md (planning only, D-083 open).
+  const P=[['01-problem',2,'Problem · Research questions','ready'],['02-method',5,'Data and labels · Four detectors, one policy · Evaluation design','ready'],
+   ['03-results',6,'RQ1 — modalities · RQ2 — late vs early fusion · RQ3 — the policy layer · RQ4 — thresholds','wait'],
+   ['04-demo',4,'Check a post before sharing (live demo, fallback chain)','ready'],['05-conclusions',2,'Answers · Limits and future work','wait']];
+  const total=P.reduce((a,p)=>a+p[1],0);
+  const wrap=document.createElement('div');wrap.className='sim';
+  wrap.innerHTML=`<label>Talk limit to compare (D-083 open, not a VGTU number): <b id="tlV">25</b> min</label><input type="range" id="tlR" min="10" max="30" value="25" aria-label="Talk limit in minutes">`;
+  c.appendChild(wrap);
+  const X0=150,X1=700,MAX=30,sx=m=>X0+m/MAX*(X1-X0),rh=34,top=14,H=top+P.length*rh+34;
+  const s=el('svg',{viewBox:`0 0 720 ${H}`,width:'100%',role:'img','aria-label':'Talk-time budget per slide part'},c);s.id='talksvg';
+  for(let m=0;m<=MAX;m+=5){el('line',{x1:sx(m),x2:sx(m),y1:top-4,y2:H-26,stroke:'var(--line)'},s);txt(s,sx(m),H-10,m+' min','lbl','middle')}
+  const panel=document.createElement('div');panel.className='panel';panel.innerHTML=`Planned total <b>~${total} min</b> from the minute hints in the slide files. Click a part.`;
+  let t0=0;const rows=P.map((p,k)=>{const y=top+k*rh;const g=el('g',{class:'row-hit',tabindex:0,role:'button','aria-label':p[0]},s);
+   el('rect',{class:'bg',x:0,y:y-2,width:720,height:rh-4,rx:4},g);txt(g,8,y+18,p[0],'').setAttribute('style','font-size:12px;font-family:var(--mono)');
+   el('rect',{class:'seg'+(p[3]==='wait'?' wait':''),x:sx(t0),y:y+3,width:sx(t0+p[1])-sx(t0)-1,height:rh-12,rx:4},g);
+   txt(g,sx(t0+p[1])+6,y+18,'~'+p[1]+' min','lbl');const a=t0;t0+=p[1];
+   const fn=()=>{rows.forEach(r=>r.classList.remove('on'));g.classList.add('on');
+    panel.innerHTML=`<b>defence/slides/${p[0]}.md</b> · minute ${a}–${a+p[1]} (hint ~${p[1]} min)<br>Slides: ${p[2]}<br>${p[3]==='wait'?'<span class="na">waits for results-v1</span> — numbers only via placeholders; today they render "not available yet".':'Content needs no results; can be rehearsed now (D-079).'}`};
+   g.addEventListener('click',fn);g.addEventListener('keydown',e=>{if(e.key==='Enter')fn()});return g});
+  const lim=el('line',{class:'limit',y1:top-6,y2:H-26},s);
+  const rl=wrap.querySelector('#tlR'),rv=wrap.querySelector('#tlV');
+  function upd(){const v=+rl.value;rv.textContent=v;lim.setAttribute('x1',sx(v));lim.setAttribute('x2',sx(v))}
+  rl.oninput=upd;upd();
+  const lg=document.createElement('div');lg.className='legend';
+  lg.innerHTML='<span><i style="background:var(--accent);opacity:.55"></i>needs no results</span><span><i style="background:var(--warn);opacity:.55"></i>waits for results-v1</span><span><i style="border-top:2px dashed var(--bad);height:0;width:14px"></i>limit you set (D-083 open)</span>';
+  c.appendChild(lg);c.appendChild(panel)},
+ bank(c){
+  // Counts printed by `uv run python -m ppc.defence.bank` on 2026-12-09 before this page existed; Phase 8 = this page's Q.
+  const C0=[[0,32,'phase-00-setup.html'],[1,29,'phase-01-data'],[2,28,'phase-02-detectors'],[3,25,'phase-03-mock-app'],[4,20,'phase-04-policy'],[5,22,'phase-05-evaluation'],[6,20,'phase-06-azure'],[7,24,'phase-07-writing'],[8,Q.length,'phase-08-defence']];
+  const X0=210,X1=640,MAX=40,sx=n=>X0+n/MAX*(X1-X0),rh=24,top=8,H=top+C0.length*rh+28;
+  const s=el('svg',{viewBox:`0 0 720 ${H}`,width:'100%',role:'img','aria-label':'Questions per phase page'},c);s.id='banksvg';
+  el('line',{x1:sx(20),x2:sx(20),y1:top-4,y2:H-22,class:'limit'},s);txt(s,sx(20),H-8,'20 = minimum per page','lbl','middle');
+  const panel=document.createElement('div');panel.className='panel';
+  const tot=C0.reduce((a,r)=>a+r[1],0);panel.innerHTML=`${tot} questions across ${C0.length} pages (phases 0–7 from the bank output; phase 8 counted live from this page). Click a row for its drill command.`;
+  const rows=C0.map(([p,n,f],k)=>{const y=top+k*rh;const g=el('g',{class:'row-hit',tabindex:0,role:'button','aria-label':'Phase '+p},s);
+   el('rect',{class:'bg',x:0,y:y-2,width:720,height:rh-2,rx:4},g);txt(g,8,y+14,`P${p} · ${f}`,'').setAttribute('style','font-size:11.5px;font-family:var(--mono)');
+   el('rect',{class:'seg'+(p===8?' p8':''),x:X0,y:y+2,width:sx(n)-X0,height:rh-8,rx:3},g);txt(g,sx(n)+6,y+14,String(n),'lbl');
+   const fn=()=>{rows.forEach(r=>r.classList.remove('on'));g.classList.add('on');
+    panel.innerHTML=`<b>Phase ${p}</b>: ${n} questions. Drill this phase only, shuffled, without answers:<div class="cmd"><pre>uv run python -m ppc.defence.bank --phase ${p} --shuffle 7 --no-answers --out defence/build/drill-p${p}.md</pre></div>`};
+   g.addEventListener('click',fn);g.addEventListener('keydown',e=>{if(e.key==='Enter')fn()});return g});
+  c.appendChild(panel)}
+};
+
+// ======================================================================= steps
+const C=(cmd,where)=>({cmd,where});
+const STAGES=[
+{id:'stA',title:'A · Slides from the draft and the results',sub:'W39 · 12 h · results slides after results-v1',steps:[
+ {n:'8.1',title:'Settle the defence format (D-083)',week:'W39 (ask now)',hours:1,who:['supervisor'],tags:['early · D-079'],
+  goal:'Know the VGTU rules for the defence: talk length, number of slides, whether a live demo is allowed, language — and record them as D-083.',
+  why:'Every other step depends on it: the slide budget, the demo length, and whether the demo is live at all. The minute hints in the slide files are only a plan until this is decided.',
+  before:['The faculty\'s defence regulations, or the supervisor\'s answer'],
+  do:['Ask the supervisor (and the study programme office) for the defence rules; write the answer into <code>docs/decisions.md</code> as D-083 with date and source.',
+   'Adjust the minute hints at the top of each <code>defence/slides/*.md</code> to the decided talk length.'],
+  expect:{text:'None yet — D-083 is <b>open</b> in <code>docs/decisions.md</code> on 2026-12-09.'},
+  checks:['D-083 has a date, the rules and their source','Slide minute hints sum to at most the decided talk length'],
+  pitfalls:['Planning a 4-minute live demo before knowing whether a demo is allowed — keep the video ready either way.','Assuming the language: the defence may require Lithuanian slides or a Lithuanian summary slide.'],
+  decisions:['D-083']},
+ {n:'8.2',title:'Slide content and speaker notes',week:'W39',hours:9,who:['you'],tags:['after results-v1'],diagram:'talk',
+  goal:'<code>defence/slides/01-problem.md</code> … <code>05-conclusions.md</code> filled from <code>draft-v1</code> and <code>results-v1</code>: one message per slide, the RQ tables inlined as placeholders, decision IDs in the speaker notes rather than on the slide.',
+  why:'The examiners judge the thesis through the talk first. Slides written from the frozen draft and the generated tables cannot contradict the thesis.',
+  before:['<code>draft-v1</code> tagged (P7) for the wording; <code>results-v1</code> (P5) for the tables','D-083 known (8.1), or keep the hints as planning only'],
+  do:['Problem and method parts (01, 02, 04) can be written now; results (03) and conclusions (05) only after <code>results-v1</code>.',
+   'Numbers only as placeholders, e.g. <span class="tok">{{table:results/p5/tables/test/rq1_prism.md}}</span>; synthetic and real data on separate slides (rule 7).',
+   'Speaker notes: pandoc puts text after <code>::: notes</code> into the .pptx notes; cite the D-ids there.',
+   C('uv run python -m ppc.thesis check --config defence/slides.yaml','laptop')],
+  expect:{text:'Today (outline only): the check passes and lists the four RQ tables as missing.',pre:'MISSING defence/slides/03-results.md:7: results/p5/tables/test/rq1_prism.md does not exist yet\nMISSING defence/slides/03-results.md:11: results/p5/tables/test/rq2_prism.md does not exist yet\nMISSING defence/slides/03-results.md:15: results/p5/tables/test/rq3_prism.md does not exist yet\nMISSING defence/slides/03-results.md:19: results/p5/tables/test/rq4_prism.md does not exist yet\nthesis check OK: 0 errors, 4 values not available yet',src:'<code>uv run python -m ppc.thesis check --config defence/slides.yaml</code> on this branch, 2026-12-09'},
+  checks:['Every RQ has exactly one results slide with a generated table','No decimal or percentage typed on any slide (check: 0 errors)','Conclusions say what the results do not show'],
+  pitfalls:['Rounding a number by hand "for readability" — change the placeholder\'s format spec instead.','A validation-rehearsal (<code>results/p5/val/</code>) or interim table on a slide is an error, not a preview (D-049, D-078).','Putting more than one message on a slide; the time budget assumes one.'],
+  decisions:['D-080','D-078','D-049']},
+ {n:'8.3',title:'Build the slides with the VGTU template and the strict check',week:'W39',hours:2,who:['laptop'],tags:['after results-v1'],
+  goal:'<code>defence/build/slides.pptx</code> built with <code>defence/reference.pptx</code>, and <code>check --strict</code> passing.',
+  why:'Strict means no slide says "not available yet": it is the slides\' part of the gate and can only pass after <code>results-v1</code>.',
+  before:['pandoc on the laptop','The VGTU slide template copied to <code>defence/reference.pptx</code> (never committed: D-080)'],
+  do:[C('git check-ignore -v defence/reference.pptx','laptop'),
+   C('uv run python -m ppc.thesis check --config defence/slides.yaml --strict','laptop'),
+   C('uv run python -m ppc.thesis build --config defence/slides.yaml','laptop (needs pandoc)')],
+  expect:{text:'<code>git check-ignore</code> prints the <code>.gitignore</code> rule for <code>defence/reference.pptx</code>. Today <code>--strict</code> fails because the four RQ tables do not exist; a trial build exists locally (git-ignored: <code>defence/build/slides.md</code>, <code>slides.pptx</code>, 2026-12-09), made without the template because <code>defence/reference.pptx</code> is not on this machine.',pre:'thesis check FAILED: 0 errors, 4 values not available yet',src:'<code>uv run python -m ppc.thesis check --config defence/slides.yaml --strict</code> on this branch, 2026-12-09 (exit code 1)'},
+  checks:['<code>check --strict</code> exits 0','The built .pptx uses the VGTU layouts (title, content, section)','Opened once on the defence laptop in the presentation program used in the room'],
+  pitfalls:['Editing text in the .pptx: the next build overwrites it — edit the Markdown.','A missing template does not stop the build; pandoc silently uses its default layout. Check the title slide.'],
+  decisions:['D-080','D-078']}
+]},
+{id:'stB',title:'B · Demo and its fallbacks',sub:'W40 · 8 h · rehearsal can start now',steps:[
+ {n:'8.4',title:'Rehearse the demo script and record the video',week:'W40',hours:5,who:['laptop','you'],tags:['early · D-079'],
+  goal:'The 8-step script in <code>defence/demo-script.md</code> rehearsed three times live and once from the video, within its ~4 minutes; a current recording in <code>defence/build/video/</code>.',
+  why:'A demo that has been rehearsed with its fallback cannot derail the talk. The video is also the version to show if the format (D-083) excludes a live demo.',
+  before:['Web dependencies installed (<code>cd web &amp;&amp; npm ci</code>) and Playwright\'s Chromium','For a staging recording: the staging web URL'],
+  do:[C('cd web && npm run demo:record','laptop (local API with the mock detector)'),
+   C('cd web && DEMO_WEB_URL=<staging web url> npm run demo:record','laptop (records against staging: interim model)'),
+   'Rehearse aloud three times with a timer, saying the "Say" column of the script; once while playing the video.',
+   'At each step, read the provenance banner aloud (mock or interim) — never present its scores as results.'],
+  expect:{text:'A local recording exists from 2026-12-09: Playwright reported <code>"status": "passed"</code> in <code>defence/build/video/.last-run.json</code> and wrote <code>defence/build/video/record-demo-defence-demo/video.webm</code> (git-ignored). Rehearsal timings: none recorded yet.'},
+  checks:['Three timed live rehearsals, each within the demo budget','Video plays offline on the defence laptop','The banner\'s model name is said aloud in every run'],
+  pitfalls:['Re-recording against staging after the served model changed without rehearsing the new screens.','Improvising claims at step 6 ("the image alone misses it") that the screen does not show — the script says only what is visible.','Using any real photo "just for the rehearsal".'],
+  decisions:['D-082','D-049','D-072']},
+ {n:'8.5',title:'Offline fallback on the defence laptop',week:'W40',hours:3,who:['laptop'],
+  goal:'The Docker Compose demo starts and runs the script on the defence laptop with the network switched off.',
+  why:'The last rung of the chain must not need the room\'s network, Azure or a cold start.',
+  before:['Docker on the defence laptop','Network available for the one-time build'],
+  do:[C('docker compose -f docker/compose.yaml up --build','defence laptop (with network, once)'),
+   'Stop it, switch Wi-Fi off, then start it again without <code>--build</code>:',
+   C('docker compose -f docker/compose.yaml up','defence laptop (offline)'),
+   'Open <code>http://localhost:8080</code> and run the 8 steps; the banner must say mock.',
+   'Backup for the USB stick: list the two image names, then save them into one archive.',
+   C('docker compose -f docker/compose.yaml images','defence laptop'),
+   C('docker save -o ppc-demo-images.tar <api image> <web image>','defence laptop')],
+  expect:{text:'None yet — the offline test has not been run on the defence laptop.'},
+  checks:['Whole script runs with the network off','Image archive on the USB stick'],
+  pitfalls:['<code>up --build</code> offline needs base images and package downloads (<code>uv sync</code>, <code>npm</code>); test exactly the command you will type offline.','The browser\'s cached staging URL: make sure the page is <code>localhost:8080</code>, not the deployed app.'],
+  decisions:['D-082']}
+]},
+{id:'stC',title:'C · Mock defences',sub:'W41 · 12 h · drill on phases 0–7 can start now',steps:[
+ {n:'8.6',title:'Drill sheet and two mock defences',week:'W41',hours:8,who:['you','colleague'],tags:['early · D-079'],diagram:'bank',
+  goal:'Two full mock defences — one with the <code>defence-examiner</code> agent, one with a colleague — from a shuffled sheet without answers, every answer self-rated on its phase page.',
+  why:'Answering aloud under time pressure is a different skill from knowing the answer. The ratings show where the weak spots are.',
+  before:['Phase pages built (<code>uv run python scripts/build_docs.py</code>)'],
+  do:[C('uv run python -m ppc.defence.bank --out defence/build/question-bank.md','laptop'),
+   C('uv run python -m ppc.defence.bank --shuffle 7 --no-answers --out defence/build/drill.md','laptop'),
+   'Mock 1: ask the <code>defence-examiner</code> agent for a mock defence (mock mode: one question at a time, graded, with a follow-up).',
+   'Mock 2: a colleague asks from <code>drill.md</code> for 20–30 minutes; answer aloud; then rate each answer on its phase page (✓ Confident / ~ Shaky).'],
+  expect:{text:'Bank output before this page existed (phase 8 now adds its own bank, see the chart):',pre:'phase 0: 32 questions\nphase 1: 29 questions\nphase 2: 28 questions\nphase 3: 25 questions\nphase 4: 20 questions\nphase 5: 22 questions\nphase 6: 20 questions\nphase 7: 24 questions\ntotal: 200; categories: 33',src:'<code>uv run python -m ppc.defence.bank</code> on this branch, 2026-12-09. Mock defences held: none yet.'},
+  checks:['Two mock defences held, with date and who asked','Every asked question rated on its phase page','The shakiest five questions listed for 8.7'],
+  pitfalls:['Reading the model answer before answering aloud — use <code>--no-answers</code>.','Drilling only the phases you like; use the shuffle, or filter the weak phases with <code>--phase</code>.'],
+  decisions:['D-081']},
+ {n:'8.7',title:'Fix weak answers in the phase pages',week:'W41',hours:4,who:['you'],
+  goal:'Every answer rated shaky is corrected or sharpened in its phase page source, the pages rebuilt, the sheet regenerated.',
+  why:'The pages are the single source (D-081); a fix made only in your head or on a printout is lost by the next drill.',
+  do:['Edit the <code>Q</code> array in <code>docs/phases/_src/phase-0N-*.src.html</code> (Phase 0: the hand-written page). Keep the order; append new questions at the end.',
+   C('uv run python scripts/build_docs.py && uv run python -m ppc.defence.bank','laptop'),
+   C('uv run pytest -q tests -k "phase or docs or defence"','laptop')],
+  expect:{text:'The bank counts stay at ≥20 per page; the tests pass. Results-dependent answers cite <code>results/p5/…</code> through the file name, never a typed number.'},
+  checks:['No answer still says "not available yet" where results-v1 now has the number (cite the file)','Tests pass'],
+  pitfalls:['Reordering questions breaks the self-ratings stored by index.','Typing a result number into an answer: cite the generated file instead (rule 5).'],
+  decisions:['D-081','D-078']}
+]},
+{id:'stD',title:'D · Final run-through and gate',sub:'W42 · 8 h · gate',steps:[
+ {n:'8.8',title:'Final run-through, room check, backups, gate',week:'W42',hours:8,tags:['gate'],who:['you','supervisor'],
+  goal:'One timed full run (slides + demo + questions), the room and projector checked, backups on a USB stick, the gate list met and the <code>defence</code> tag pushed.',
+  why:'The gate freezes the exact material shown in the room, so what was defended can be traced to a commit.',
+  before:['Gates <code>draft-v1</code> and <code>results-v1</code> exist; 8.1–8.7 done'],
+  do:['Full timed run with the supervisor or a colleague.',
+   'In the room: projector resolution, browser zoom, light/dark theme, sound off, laptop power, the deployed app\'s <code>/version</code>.',
+   'USB stick: <code>slides.pptx</code>, the demo video, the Compose image archive, a PDF export of the slides.',
+   C('git tag --list "draft-v1" "results-v1"','laptop'),
+   C('git tag -a defence -m "defence material" && git push origin defence','laptop (after the gate list)')],
+  expect:{text:'None yet. On 2026-12-09 neither <code>draft-v1</code> nor <code>results-v1</code> exists, so the gate cannot be met before P5 and P7 close.'},
+  checks:['Gate list below complete','README and roadmap updated (phase-complete 8)'],
+  pitfalls:['Changing slides on the morning of the defence without rebuilding and re-checking.','Relying on the room\'s Wi-Fi for anything — every fallback works offline.'],
+  decisions:['D-079','D-082','D-083']}
+]}];
+Kit.steps(STAGES,'p8',DIAGRAMS);
+
+Kit.checklist('taskList',[
+ '<b>Now (early, D-079)</b> — ask the supervisor for the defence format (8.1); rehearse the demo script; drill on the phase 0–7 banks',
+ '<b>W39 · 12 h</b> — slide content from draft-v1 + results-v1, speaker notes, build with the VGTU template, strict check (8.1–8.3)',
+ '<b>W40 · 8 h</b> — demo rehearsal ×3 incl. the recorded fallback; offline Compose check on the defence laptop (8.4–8.5)',
+ '<b>W41 · 12 h</b> — two mock defences from the shuffled bank; fix weak answers in the phase pages (8.6–8.7)',
+ '<b>W42 · 8 h</b> — final run-through, projector/room check, backups on USB (slides, video, Compose images), gate (8.8)'],'p8-tasks');
+
+Kit.checklist('gateList',[
+ 'Slides built; <code>python -m ppc.thesis check --config defence/slides.yaml --strict</code> passes (needs <code>results-v1</code>)',
+ 'Demo rehearsed live and from the recorded video',
+ 'Offline Compose demo tested on the defence laptop without network',
+ 'At least two mock defences held, answers self-rated on the phase pages',
+ 'Every phase page has ≥20 questions, including Phase 8 (<code>python -m ppc.defence.bank</code>, <code>tests/test_defence.py</code>)',
+ 'D-083 (defence format) decided and logged',
+ 'README and roadmap updated (phase-complete 8)',
+ 'Tag <code>defence</code> pushed'],'p8-gate');
+
+Kit.qbank(Q,'p8-rates');
+</script>
+</body>
+</html>

@@ -35,3 +35,7 @@ web/dist/
 thesis/build/
 thesis/reference.docx
 thesis/*.docx
+
+# defence build output and slide template (D-080)
+defence/build/
+defence/reference.pptx

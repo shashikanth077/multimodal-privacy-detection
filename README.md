@@ -21,7 +21,7 @@ interactive page per phase (diagrams, tasks, gate, defence questions).
 | P5 Evaluation | W23–W28 | current | [phase-05-evaluation.html](docs/phases/phase-05-evaluation.html) |
 | P6 Real API + Azure production | W29–W33 | current | [phase-06-azure.html](docs/phases/phase-06-azure.html) |
 | P7 Thesis writing | W9–W38 | current | [phase-07-writing.html](docs/phases/phase-07-writing.html) |
-| P8 Defence preparation | W39–W42 | planned | — |
+| P8 Defence preparation | W39–W42 | current | [phase-08-defence.html](docs/phases/phase-08-defence.html) |
 
 Status values: `planned` → `current` → `done`. This table, the roadmap page and each phase
 page must agree — `uv run pytest` fails otherwise (see `scripts/check_phase_docs.py`).
@@ -58,7 +58,7 @@ page must agree — `uv run pytest` fails otherwise (see `scripts/check_phase_do
 configs/   Hydra configs, one per experiment
 data/      manifests and label mapping (no images)
 policy/    rules.yaml, schema, golden scenarios
-src/ppc/   data labels features models policy evaluation explain api thesis
+src/ppc/   data labels features models policy evaluation explain api thesis defence
 results/   saved metrics (JSON) and figures
 web/       React 19 + TypeScript app: user check + report, research area (D-064, D-073)
 tests/     pytest
@@ -68,6 +68,7 @@ docker/    Dockerfiles, compose file
 infra/     Azure Bicep + one-time OIDC bootstrap
 docs/      phases/, decisions.md, reproduce.md, weekly/
 thesis/    chapters (Markdown → Word via pandoc), thesis.yaml, references.bib (Phase 7)
+defence/   slides (Markdown → .pptx), demo script, built drill sheet + demo video (Phase 8)
 scripts/   repo checks (phase-docs consistency) and, later, table/figure builders
 .claude/   Claude Code project agents and skills (see CLAUDE.md)
 ```
@@ -91,6 +92,7 @@ page is stale. [Phase 1](docs/phases/phase-01-data.html) (current) has 22 steps;
 [Phase 2](docs/phases/phase-02-detectors.html) runs in parallel (D-036): code and the FineViP image-encoder pilot now, M1–M4 runs after `splits-v1`.
 [Phase 5](docs/phases/phase-05-evaluation.html) runs in parallel for its code only (D-052): cluster bootstrap, the
 evaluation runner with its test-split refusals and the table generator, tested on synthetic scores; the single test run waits for `policy-v1.0`.
+[Phase 8](docs/phases/phase-08-defence.html) starts early for what needs no results (D-079): one drill sheet from every phase's question bank, slides built like the thesis (D-080), and a recorded demo fallback (D-082).
 [Phase 7](docs/phases/phase-07-writing.html) runs in parallel as planned (D-074): chapters in `thesis/` as Markdown → Word via pandoc (D-075), numbers only from `results/` placeholders checked by `python -m ppc.thesis check` (D-078).
 [Phase 6](docs/phases/phase-06-azure.html) runs in parallel for infrastructure (D-058): prod release rules, cost guardrails, the Policy
 screen, and an ops-check workflow (privacy check, log scan, load test); the frozen detectors wait for `policy-v1.0`.

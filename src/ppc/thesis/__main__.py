@@ -1,4 +1,4 @@
-"""CLI: python -m ppc.thesis check [--strict] | build | stats  (docs/phases/phase-07-writing.html).
+"""CLI: python -m ppc.thesis check [--strict] | build | stats [--config …]  (phase 7 and 8 pages).
 
 check     placeholders resolve or are listed as missing; no hand-typed numbers in the result
           chapters; every D-xxx exists. --strict also fails on missing values (draft-v1 gate).
@@ -27,9 +27,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m ppc.thesis", description=__doc__.splitlines()[0])
     ap.add_argument("command", choices=["check", "build", "stats"])
     ap.add_argument("--root", default=".", help="repository root")
+    ap.add_argument("--config", default="thesis/thesis.yaml", help="e.g. defence/slides.yaml")
     ap.add_argument("--strict", action="store_true", help="fail on values not available yet")
     a = ap.parse_args(argv)
-    cfg = Config.load(Path(a.root).resolve())
+    cfg = Config.load(Path(a.root).resolve(), a.config)
 
     if a.command == "stats":
         report, _ = process(cfg)
@@ -60,7 +61,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("thesis build refused: fix the errors above")
         return 1
     if out.suffix == ".md":
-        print(f"wrote {out}; pandoc not found, so no .docx (install pandoc on the laptop)")
+        print(f"wrote {out}; pandoc not found, so no {cfg.output} (install pandoc on the laptop)")
     else:
         print(f"wrote {out}")
     return 0
