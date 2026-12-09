@@ -59,9 +59,21 @@ jobs:
         id: infra
         run: |
           IMG="${{ steps.acr.outputs.name }}.azurecr.io/ppc-api:$SHA"
+          # What to serve comes from configs/serving.yaml (D-050): a reviewed file, not a click.
+          MODEL=$(python3 -c "import yaml;print(yaml.safe_load(open('configs/serving.yaml'))['model'] or '')")
+          POLICY=$(python3 -c "import yaml;print(yaml.safe_load(open('configs/serving.yaml'))['policy'])")
+          echo "serving model='${MODEL:-mock}' policy='$POLICY'"
+          if [ -n "$MODEL" ]; then
+            SA=$(az storage account list -g "$RG" --query '[0].name' -o tsv)
+            az storage blob exists --account-name "$SA" --auth-mode login -c models \
+              -n "$MODEL/SHA256SUMS" --query exists -o tsv | grep -q true \
+              || { echo "model $MODEL is not in Blob models/ — run the Publish model workflow first"; exit 1; }
+          fi
+          echo "model=$MODEL" >> "$GITHUB_OUTPUT"
           OUT=$(az deployment group create -g "$RG" -f infra/main.bicep \
             -p env="$ENV_NAME" apiImage="$IMG" apiPort=8000 gitSha="$SHA" \
             deployerPrincipalId="${{ vars.AZURE_DEPLOYER_OBJECT_ID }}" \
+            servingModel="$MODEL" servingPolicy="$POLICY" \
             --query properties.outputs -o json)
           echo "api_url=$(echo "$OUT" | jq -r .apiUrl.value)" >> "$GITHUB_OUTPUT"
           echo "web_url=$(echo "$OUT" | jq -r .webUrl.value)" >> "$GITHUB_OUTPUT"
@@ -114,10 +126,18 @@ jobs:
           # /analyze must accept a real upload (1x1 PNG generated here, never a real image).
           echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==' \
             | base64 -d > /tmp/smoke.png
-          R=$(curl -fs -F image=@/tmp/smoke.png -F "caption=smoke test hospital" -F variant=M2 "$API/analyze")
-          echo "$R" | jq -e '.action and (.findings | type == "array") and (.detector == "M2")' >/dev/null \
-            || { echo "POST /analyze failed: $R"; exit 1; }
-          echo "POST /analyze OK: $(echo "$R" | jq -c '{action, detector, mock, n: (.findings | length)}')"
+          MODEL="${{ steps.infra.outputs.model }}"
+          if [ -n "$MODEL" ]; then
+            # A real model must answer for real: M1, mock false, the configured bundle.
+            R=$(curl -fs -F image=@/tmp/smoke.png -F "caption=smoke test" -F variant=M1 "$API/analyze")
+            echo "$R" | jq -e --arg m "$MODEL" '.mock == false and .model == $m and .detector == "M1"' >/dev/null \
+              || { echo "real model not served: $R"; exit 1; }
+          else
+            R=$(curl -fs -F image=@/tmp/smoke.png -F "caption=smoke test hospital" -F variant=M2 "$API/analyze")
+            echo "$R" | jq -e '.action and (.findings | type == "array") and (.detector == "M2")' >/dev/null \
+              || { echo "POST /analyze failed: $R"; exit 1; }
+          fi
+          echo "POST /analyze OK: $(echo "$R" | jq -c '{action, detector, mock, model, n: (.findings | length)}')"
 
       - name: Summary
         run: |

@@ -20,6 +20,29 @@ param gitSha string = 'bootstrap'
 @description('Object id of the GitHub deployer (GitHub variable AZURE_DEPLOYER_OBJECT_ID). When set, it gets\nStorage Blob Data Contributor on this storage account only, to upload the web build (D-012).')
 param deployerPrincipalId string = ''
 
+@description('Model bundle served by the API (configs/serving.yaml): empty = Phase 3 mock (D-050).')
+param servingModel string = ''
+
+@description('Policy file applied by the engine (configs/serving.yaml), repo-relative.')
+param servingPolicy string = 'policy/rules.mock.yaml'
+
+// Health probes only for the real API image (the placeholder of the first bootstrap has no /health).
+var apiProbes = apiPort == 8000 ? [
+  {
+    type: 'Startup' // model download + load can take a while on a cold start
+    httpGet: { path: '/health', port: apiPort }
+    initialDelaySeconds: 3
+    periodSeconds: 10
+    failureThreshold: 30
+  }
+  {
+    type: 'Liveness'
+    httpGet: { path: '/health', port: apiPort }
+    periodSeconds: 30
+    failureThreshold: 3
+  }
+] : []
+
 var prefix = 'ppc-${env}'
 var unique = uniqueString(resourceGroup().id)
 var tags = { project: 'privacy-post-check', env: env, purpose: 'master-thesis-demo' }
@@ -160,10 +183,12 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
           name: 'api'
           image: apiImage
           resources: { cpu: json('1.0'), memory: '2Gi' }
+          probes: apiProbes
           env: [
             { name: 'PPC_ENV', value: env }
             { name: 'PPC_GIT_SHA', value: gitSha }
-            { name: 'PPC_DETECTOR', value: 'mock' } // Phase 3 mock until the real detector (Phase 6)
+            { name: 'PPC_MODEL', value: servingModel }
+            { name: 'PPC_POLICY_FILE', value: servingPolicy }
             { name: 'PPC_CORS_ORIGINS', value: webOrigin }
             { name: 'PPC_MODEL_BLOB_URL', value: '${storage.properties.primaryEndpoints.blob}models' }
             { name: 'AZURE_CLIENT_ID', value: apiIdentity.properties.clientId }

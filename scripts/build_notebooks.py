@@ -246,6 +246,71 @@ Every results JSON must carry config, seed, commit and GPU (`/experiment-run` ru
         code("!python -m ppc.runtime info"),
         *push_cells("P2 detector runs (Colab)"),
     ],
+    "03_interim_model.ipynb": [
+        md(
+            f"""
+# 03 · Interim model → Azure, end to end (real predictions, no thesis data needed)
+{badge("03_interim_model.ipynb")}
+
+Trains the **interim M1 image model** on FineViP's official split and puts it live in the
+Azure demo: Colab → GitHub Release → "Publish model" workflow → Azure Blob → API → web app.
+Image only, FineViP's 11 categories, provisional tiers — labelled *interim* in the app and
+**not a thesis result** (D-049). A CPU runtime is enough (~1-2 h, mostly the image download).
+
+What happens: FineViP images → ONNX image encoder (self-checked) → embeddings with the
+*same* code the API runs → heads + calibration + thresholds on validation → generated
+policy → bundle → the API's own loader reproduces the training scores → release.
+"""
+        ),
+        *bootstrap("data,gpu", need_gpu=False),
+        md(
+            """
+## 2 · FineViP images (skip what is already done — stages resume)
+`finevip.images` downloads ~17k images to `MyDrive/ppc/images`. Rerun the cell after a
+disconnect; the index resumes.
+"""
+        ),
+        code(
+            "!python scripts/run_pipeline.py --stages finevip.download finevip.build finevip.images"
+        ),
+        md("## 3 · Export the image encoder and embed FineViP train + val"),
+        code("!python scripts/run_pipeline.py --stages interim.encoder interim.features"),
+        md("## 4 · Train, calibrate, choose thresholds, bundle, verify the serve path"),
+        code(
+            "!python scripts/run_pipeline.py --stages interim.train interim.bundle interim.verify"
+        ),
+        code(
+            """
+import json
+m = json.load(open("results/interim/metrics.json"))
+v = json.load(open("results/interim/verify.json"))
+print("validation macro-AP:", round(m["val_macro_ap"], 3), "| serve-path parity:", v)
+for c, x in m["per_category"].items():
+    ap = "—" if x["val_ap"] is None else round(x["val_ap"], 3)
+    print(f"{c:26s} AP {ap!s:6} threshold {x['threshold']:.2f} val+ {x['val_positives']}")
+"""
+        ),
+        md(
+            """
+## 5 · Publish to Azure
+Creates the GitHub Release `model-<name>` (needs `GH_TOKEN` with *Contents: read & write*).
+The **Publish model** workflow then copies the verified bundle to Azure Blob. This also
+points `configs/serving.yaml` at the model; the PR below switches what the API serves.
+"""
+        ),
+        code("!python scripts/run_pipeline.py --stages interim.publish"),
+        *push_cells("interim model results + serving config"),
+        md(
+            """
+## 6 · Go live
+1. GitHub → Actions: check **Publish model** is green (bundle in Blob).
+2. Open the PR printed above and merge it → **Deploy to Azure** serves the model; its smoke
+   test fails if the API does not answer with `mock: false` and this model.
+3. Open the staging web app: the footer names the interim model; M2-M4 stay disabled until
+   the thesis labels exist (Phase 1).
+"""
+        ),
+    ],
     "99_end_to_end.ipynb": [
         md(
             f"""
