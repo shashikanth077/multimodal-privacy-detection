@@ -48,7 +48,7 @@ uv sync --extra data                      # Python 3.11 env from uv.lock (data =
 uv run ruff check . && uv run ruff format --check .
 uv run pytest                             # includes the phase-docs consistency test
 uv run python scripts/check_phase_docs.py # README ↔ roadmap ↔ phase pages agree
-uv run uvicorn ppc.api.main:app --reload  # API on :8000: /analyze, /policy, /policy/simulate, /results, /datasets, /version (mock or configured model)
+uv run uvicorn ppc.api.main:app --reload  # API on :8000: /analyze (optional compare, D-072), /policy, /policy/simulate, /results, /datasets, /version (mock or configured model)
 PPC_HISTORY_DB=.ppc/history.sqlite uv run uvicorn ppc.api.main:app --reload  # same, with the metadata-only /history (D-065)
 uv run python scripts/export_contract.py  # API contract → web/src/types/openapi.json (CI: --check)
 uv run python -m ppc.data.finevip build <dir> data/manifests/finevip_raw.parquet  # FineViP loader
@@ -101,6 +101,7 @@ configs/   Hydra configs, one per experiment         data/      manifests + labe
 policy/    rules.yaml, schema, golden scenarios      results/   metrics JSON + figures
 src/ppc/   data labels features models policy evaluation explain api
 web/       React 19 + TS + Vite + MUI + SCSS + Router + TanStack Query + Axios + RHF/Zod + Recharts (D-064)
+           user area: / check · /report · /checks · /how;  research area: /research/* (D-073)
 tests/     pytest   docker/  Dockerfiles + compose   infra/  Bicep + bootstrap
 scripts/   checks, pipeline runner, notebook builder docs/   phases/ colab.html decisions.md reproduce.md weekly/
 colab/     generated Colab notebooks + setup.sh + push_results.sh (GPU runs, D-024)
@@ -176,6 +177,12 @@ highlights → Dou et al. text-only → research dashboard → Azure prod (stagi
   E2E test. Feature folders under `web/src/features/`, API calls only in `web/src/services/`.
   Never show a number the API did not return from a committed file; say "not available yet".
   Colour is never the only signal (icon + word); reason before score.
+- UI shows only the thesis's three actions (`no_warning`, `specific_warning`, `request_review`);
+  code accepts five, policy files may use only the three (D-071, test-enforced). The report keeps
+  detector predictions visibly apart from the policy recommendation; image/caption disagreement is
+  shown only when both views are available (`/analyze` `compare`, D-072). Never invent evidence
+  regions, spans or progress percentages. Playwright: wait for elements (`expect(...).toBeVisible()`)
+  before `count()`, which does not retry.
 - Commits: imperative subject, scoped (`data:`, `models:`, `policy:`, `eval:`, `api:`, `web:`,
   `infra:`, `docs:`). Never commit secrets, `.env`, data or weights.
 - Keep the app thin. Do not add features the thesis does not measure.
@@ -189,4 +196,8 @@ highlights → Dou et al. text-only → research dashboard → Azure prod (stagi
   subject, scope prefix from above, and a body for non-trivial changes). Vague messages such as
   "update" or "fix stuff" are not allowed.
 - Push with upstream tracking: `git push -u origin feature/<name>`.
-- Commit and push only when the user asks for it.
+- **Always push the feature branch.** When a piece of work is finished and its checks pass, commit
+  it with a scoped message and push the current `feature/…` (or `fix/…`, `docs/…`) branch right
+  away; never leave committed work unpushed. A fix for a failing CI run is committed and pushed to
+  the same branch. This never extends to `master`, tags or deploys: those still need the user's
+  explicit request.
