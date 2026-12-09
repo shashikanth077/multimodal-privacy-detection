@@ -33,7 +33,7 @@ export const policy: Policy = {
       source: "placeholder (mock)",
     },
     {
-      id: "M07",
+      id: "M06",
       category: "financial",
       risk: "low",
       when: {
@@ -42,8 +42,8 @@ export const policy: Policy = {
         evidence: ["caption", "both"],
         disagreement_at_least: null,
       },
-      action: "mask_redact",
-      reason: "The caption may reveal financial details. Consider hiding them.",
+      action: "specific_warning",
+      reason: "The caption may reveal financial details.",
       source: "placeholder (mock)",
     },
   ],
@@ -57,6 +57,7 @@ export const analyzeResponse: AnalyzeResponse = {
   mock: true,
   model: null,
   analysis_id: null,
+  comparison: null,
   findings: [
     {
       category: "health",

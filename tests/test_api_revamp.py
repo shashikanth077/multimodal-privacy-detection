@@ -28,7 +28,8 @@ def app_with_history(tmp_path):
 
 def analyze(c: TestClient, save: bool, key: str | None = KEY, caption: str = CAPTION, **data):
     headers = {"X-PPC-Client": key} if key else {}
-    form = {"caption": caption, "variant": "M2", "save_history": str(save).lower(), **data}
+    form = {"caption": caption, "variant": "M2", "save_history": str(save).lower()}
+    form.update(data)
     return c.post("/analyze", files={"image": ("x", PNG)}, data=form, headers=headers)
 
 
@@ -64,15 +65,15 @@ def test_policy_off_uses_the_baseline_threshold() -> None:
 def test_simulate_applies_the_real_engine_and_stores_nothing(tmp_path) -> None:
     c = TestClient(create_app(Settings()))
     scores = [
-        {"category": "address_or_identifier", "score": 0.95, "evidence": "both"},
+        {"category": "health", "score": 0.7, "evidence": "image"},
         {"category": "financial", "score": 0.9, "evidence": "caption"},
     ]
     r = c.post("/policy/simulate", json={"policy": MOCK_POLICY, "scores": scores})
     assert r.status_code == 200
     d = r.json()["decision"]
-    assert d["action"] == "block" and d["policy_version"] == MOCK_POLICY["version"]
+    assert d["action"] == "request_review" and d["policy_version"] == MOCK_POLICY["version"]
     fin = next(x for x in r.json()["categories"] if x["category"] == "financial")
-    assert fin["action"] == "mask_redact" and fin["rule_id"] == "M07"
+    assert fin["action"] == "specific_warning" and fin["rule_id"] == "M06"
 
 
 def test_simulate_reports_schema_errors_without_echoing_input() -> None:
@@ -195,3 +196,25 @@ def test_history_retention_purges_old_rows(app_with_history) -> None:
     with sqlite3.connect(db) as con:
         con.execute("UPDATE analyses SET created_at = ?", (old,))
     assert c.get("/history", headers={"X-PPC-Client": KEY}).json()["total"] == 0
+
+
+# ---------------------------------------------------------------- modality comparison (D-072)
+def test_compare_returns_image_caption_and_combined_views_from_one_upload() -> None:
+    c = TestClient(create_app(Settings()))
+    body = analyze(c, save=False, variant="M4", compare="true").json()
+    views = {v["view"]: v for v in body["comparison"]}
+    assert [v["detector"] for v in body["comparison"]] == ["M1", "M2", "M4"]
+    assert all(v["available"] for v in views.values())
+    assert all(f["evidence"] == "image" for f in views["image"]["findings"])
+    assert all(f["evidence"] == "caption" for f in views["caption"]["findings"])
+    assert views["caption"]["action"] == "request_review"  # health in the caption (M03)
+    assert views["combined"]["action"] == body["action"]  # the main answer is the combined view
+    assert views["combined"]["categories"] == body["categories"]
+
+
+def test_compare_is_off_by_default_and_never_saved(app_with_history) -> None:
+    c, _ = app_with_history
+    assert analyze(c, save=False).json()["comparison"] is None
+    analyze(c, save=True, variant="M4", compare="true")
+    page = c.get("/history", headers={"X-PPC-Client": KEY}).json()
+    assert page["total"] == 1 and page["items"][0]["detector"] == "M4"  # one entry, main result

@@ -40,6 +40,17 @@ export interface CategoryResult {
   rule_id: string | null;
 }
 
+/** One modality's answer for the same post (D-072). Unavailable views carry the reason. */
+export interface ModalityView {
+  view: "image" | "caption" | "combined";
+  detector: Variant;
+  available: boolean;
+  reason: string | null;
+  action: Action | null;
+  findings: Finding[];
+  categories: CategoryResult[];
+}
+
 export interface AnalyzeResponse {
   action: Action;
   policy_on: boolean;
@@ -49,6 +60,7 @@ export interface AnalyzeResponse {
   model: string | null;
   findings: Finding[];
   categories: CategoryResult[];
+  comparison: ModalityView[] | null;
   analysis_id: string | null;
 }
 
@@ -58,6 +70,7 @@ export interface AnalyzeRequest {
   variant: Variant;
   policy_on: boolean;
   save_history: boolean;
+  compare?: boolean;
 }
 
 export interface VersionInfo {
@@ -282,6 +295,7 @@ export const RESPONSE_FIELDS = [
   "model",
   "findings",
   "categories",
+  "comparison",
   "analysis_id",
 ] as const;
 export const CATEGORY_RESULT_FIELDS = [
@@ -315,4 +329,6 @@ export const ACTIONS: readonly Action[] = [
   "request_review",
   "block",
 ];
+/** The three actions of the thesis (§1.5). Policy files use only these (D-071). */
+export const THESIS_ACTIONS: readonly Action[] = ["no_warning", "specific_warning", "request_review"];
 export const VARIANTS: readonly Variant[] = ["M1", "M2", "M3", "M4"];

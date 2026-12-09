@@ -8,13 +8,14 @@ from the model's: a silent fallback to the mock would misreport what the demo sh
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 from fastapi import HTTPException
 
 from ppc.api import mock
 from ppc.api.categories import category_results
-from ppc.api.schemas import AnalyzeResponse, Finding
+from ppc.api.schemas import AnalyzeResponse, Finding, ModalityView
 from ppc.api.settings import Settings
 from ppc.api.upload import Upload
 from ppc.policy.engine import CategoryScore, decide
@@ -93,3 +94,37 @@ class Service:
             findings=findings,
             categories=category_results(self.policy, scores, d),
         )
+
+    def compare(self, up: Upload, main: AnalyzeResponse) -> list[ModalityView]:
+        """Image-only (M1), caption-only (M2) and combined views of the same upload (D-072).
+
+        Each view runs the same detector path and the same policy as /analyze. A detector the
+        server does not serve gives `available: false` with the server's own reason.
+        """
+        combined = up.variant if up.variant in ("M3", "M4") else "M4"
+        out = []
+        for view, variant in (("image", "M1"), ("caption", "M2"), ("combined", combined)):
+            if variant == up.variant:
+                r: AnalyzeResponse | None = main
+                reason = None
+            else:
+                try:
+                    r, reason = self.analyze(replace(up, variant=variant)), None
+                except HTTPException as e:
+                    r, reason = None, str(e.detail)
+            if r is None:
+                out.append(
+                    ModalityView(view=view, detector=variant, available=False, reason=reason)
+                )
+            else:
+                out.append(
+                    ModalityView(
+                        view=view,
+                        detector=variant,
+                        available=True,
+                        action=r.action,
+                        findings=r.findings,
+                        categories=r.categories,
+                    )
+                )
+        return out

@@ -63,6 +63,23 @@ class CategoryResult(BaseModel):
     rule_id: str | None = None
 
 
+class ModalityView(BaseModel):
+    """One modality's answer for the same post (RQ1 view for the user, D-072).
+
+    image = M1 (image only), caption = M2 (caption only), combined = the requested fusion
+    detector (M3/M4, default M4). A view the server cannot produce has `available: false` and
+    the reason (e.g. the interim model serves M1 only until labels-v1) — it is never faked.
+    """
+
+    view: Literal["image", "caption", "combined"]
+    detector: Variant
+    available: bool
+    reason: str | None = None
+    action: Action | None = None
+    findings: list[Finding] = []
+    categories: list[CategoryResult] = []
+
+
 class AnalyzeResponse(BaseModel):
     action: Action
     policy_on: bool
@@ -73,6 +90,9 @@ class AnalyzeResponse(BaseModel):
     findings: list[Finding]
     categories: list[CategoryResult] = Field(
         default_factory=list, description="all policy categories with score, threshold, action"
+    )
+    comparison: list[ModalityView] | None = Field(
+        default=None, description="image-only, caption-only and combined views (compare=true)"
     )
     analysis_id: str | None = Field(
         default=None, description="history entry id (metadata only, D-065); null if not saved"

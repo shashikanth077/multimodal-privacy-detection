@@ -12,7 +12,7 @@ export function DatasetsPage() {
   return (
     <>
       <PageHeader
-        title="Dataset Explorer"
+        title="Datasets"
         subtitle="Facts from the committed Phase 1 load reports. No images, captions or item ids are shown or stored in the repository — only manifests and counts."
       />
       {q.isLoading && <LoadingState rows={5} />}

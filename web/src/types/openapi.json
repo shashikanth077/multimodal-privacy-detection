@@ -34,6 +34,21 @@
             "title": "Categories",
             "type": "array"
           },
+          "comparison": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ModalityView"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "image-only, caption-only and combined views (compare=true)",
+            "title": "Comparison"
+          },
           "detector": {
             "enum": [
               "M1",
@@ -714,6 +729,86 @@
         "title": "HistoryStatus",
         "type": "object"
       },
+      "ModalityView": {
+        "description": "One modality's answer for the same post (RQ1 view for the user, D-072).\n\nimage = M1 (image only), caption = M2 (caption only), combined = the requested fusion\ndetector (M3/M4, default M4). A view the server cannot produce has `available: false` and\nthe reason (e.g. the interim model serves M1 only until labels-v1) \u2014 it is never faked.",
+        "properties": {
+          "action": {
+            "anyOf": [
+              {
+                "enum": [
+                  "no_warning",
+                  "specific_warning",
+                  "mask_redact",
+                  "request_review",
+                  "block"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "categories": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CategoryResult"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "detector": {
+            "enum": [
+              "M1",
+              "M2",
+              "M3",
+              "M4"
+            ],
+            "title": "Detector",
+            "type": "string"
+          },
+          "findings": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "view": {
+            "enum": [
+              "image",
+              "caption",
+              "combined"
+            ],
+            "title": "View",
+            "type": "string"
+          }
+        },
+        "required": [
+          "view",
+          "detector",
+          "available"
+        ],
+        "title": "ModalityView",
+        "type": "object"
+      },
       "Policy": {
         "properties": {
           "baseline": {
@@ -1008,6 +1103,11 @@
                   "caption": {
                     "maxLength": 2200,
                     "type": "string"
+                  },
+                  "compare": {
+                    "default": false,
+                    "description": "also return image-only, caption-only and combined views of the same upload (D-072)",
+                    "type": "boolean"
                   },
                   "image": {
                     "format": "binary",

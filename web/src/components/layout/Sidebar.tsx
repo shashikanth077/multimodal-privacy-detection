@@ -7,18 +7,18 @@ import {
   ListSubheader,
   Typography,
 } from "@mui/material";
-import { Shield } from "lucide-react";
+import { ArrowLeft, Shield } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { tokens } from "../../theme/tokens";
-import { NAV } from "./nav";
+import { isActive, NAV } from "./nav";
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { pathname } = useLocation();
-  const groups = ["Post", "Check", "Research", "Account"] as const;
+  const groups = ["Results", "Tools"] as const;
   return (
     <Box
       component="nav"
-      aria-label="Main"
+      aria-label="Research"
       sx={{
         height: "100%",
         bgcolor: tokens.navy[950],
@@ -43,7 +43,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         <Box>
           <Typography sx={{ fontWeight: 700, color: "#fff", lineHeight: 1.1 }}>Privacy Post-Check</Typography>
           <Typography variant="caption" sx={{ color: tokens.navy[300] }}>
-            Thesis prototype
+            Research &amp; Models
           </Typography>
         </Box>
       </Box>
@@ -69,14 +69,14 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             }
           >
             {NAV.filter((n) => n.group === g).map((n) => {
-              const active = n.to === "/" ? pathname === "/" : pathname.startsWith(n.to);
+              const active = isActive(n.to, pathname);
               const Icon = n.icon;
               return (
                 <ListItemButton
                   key={n.to}
                   component={NavLink}
                   to={n.to}
-                  end={n.to === "/"}
+                  end={n.to === "/research"}
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
                   sx={{
@@ -101,8 +101,25 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           </List>
         ))}
       </Box>
-      <Typography variant="caption" sx={{ px: 2.5, py: 2, color: tokens.navy[300] }}>
-        Uploads are processed in memory and never stored.
+      <ListItemButton
+        component={NavLink}
+        to="/"
+        onClick={onNavigate}
+        sx={{
+          mx: 1,
+          mb: 1,
+          borderRadius: 2,
+          color: tokens.navy[100],
+          "&:hover": { bgcolor: tokens.navy[800] },
+        }}
+      >
+        <ListItemIcon sx={{ minWidth: 34, color: "inherit" }}>
+          <ArrowLeft size={18} aria-hidden />
+        </ListItemIcon>
+        <ListItemText primary="Back to Check a post" slotProps={{ primary: { fontSize: 14 } }} />
+      </ListItemButton>
+      <Typography variant="caption" sx={{ px: 2.5, pb: 2, color: tokens.navy[300] }}>
+        Technical area for the thesis. Uploads are processed in memory and never stored.
       </Typography>
     </Box>
   );

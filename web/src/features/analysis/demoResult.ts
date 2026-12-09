@@ -15,6 +15,7 @@ export function demoResult(variant: Variant): AnalyzeResponse {
     mock: true,
     model: null,
     analysis_id: null,
+    comparison: null,
     findings: [
       {
         category: "health",

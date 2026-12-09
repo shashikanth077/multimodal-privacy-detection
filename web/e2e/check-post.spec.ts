@@ -6,10 +6,11 @@ const PNG = Buffer.from(
   "base64",
 );
 
-// Main flow: dashboard → upload → detection results → history → policy (+ sandbox).
+// Main flow: check a post → privacy report (with the image/caption/combined comparison) →
+// My Checks → research area (research check, policy sandbox, other pages).
 // Works against the mock (all detectors, caption keywords) and against a served model
 // (only M1, real image scores): the test reads which detectors the API serves.
-test("analyse a post end to end", async ({ page }) => {
+test("check a post end to end", async ({ page }) => {
   const problems: string[] = [];
   page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
   page.on("pageerror", (e) => problems.push(e.message));
@@ -18,85 +19,82 @@ test("analyse a post end to end", async ({ page }) => {
   await page.goto("/");
   const info = await (await version).json();
   const modelMode = !info.variants.includes("M2");
-  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Before you share, check what you reveal." }),
+  ).toBeVisible();
 
-  // User view: write a post; the check runs when Post is pressed (mock rule M03 → human review).
-  const nav = page.getByRole("navigation", { name: "Main" });
-  await nav.getByRole("link", { name: "Create Post" }).click();
+  // User view: the post is checked with the policy on and the comparison requested.
   await page
     .getByLabel("Image", { exact: true })
     .setInputFiles({ name: "post.png", mimeType: "image/png", buffer: PNG });
   await page.getByLabel("Caption", { exact: true }).fill("Back from the hospital, insulin twice a day now.");
-  await page.getByRole("button", { name: "Post", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Edit post" })).toBeVisible({ timeout: 90_000 });
-  if (!modelMode) {
-    const post = page.getByRole("button", { name: "Post after review" });
-    await expect(post).toBeDisabled();
-    await page.getByLabel(/I have reviewed/).check();
-    await post.click();
-    await expect(page.getByRole("status").filter({ hasText: "Posted (simulated)" })).toBeVisible();
+  if (info.history) await page.getByLabel(/Keep a record in My Checks/).check();
+  await page.getByRole("button", { name: "Check My Post" }).click();
+  await expect(page).toHaveURL(/\/report$/, { timeout: 90_000 });
+  await expect(page.getByRole("heading", { level: 1, name: "Your privacy report" })).toBeVisible();
+  await expect(
+    page
+      .getByRole("table", { name: "Detector predictions per category" })
+      .or(page.getByText("The detector gave every category a score of 0.")),
+  ).toBeVisible();
+  await expect(page.getByTestId("view-image")).toBeVisible();
+  if (modelMode) {
+    await expect(page.getByTestId("view-caption")).toContainText("Not available");
+    await expect(page.getByText(/Scores from model interim-/)).toBeVisible();
+  } else {
+    await expect(page.getByText(/Recommendation: Request for review/)).toBeVisible(); // mock rule M03
+    await expect(page.getByRole("table", { name: "Policy rules that matched" })).toContainText("M03");
+    await expect(page.locator("mark.caption-span").first()).toHaveText(/hospital|insulin/i);
+    await expect(page.getByTestId("view-caption")).toContainText("Request for review");
   }
+  await expect(page.getByRole("list", { name: "How this decision was made" })).toBeVisible();
 
-  await page
-    .getByRole("navigation", { name: "Main" })
-    .getByRole("link", { name: "Privacy Analysis" })
-    .click();
-  await expect(page.getByRole("note").first()).toContainText("Research prototype");
+  // Edit post goes back to the same draft.
+  await page.getByRole("link", { name: "Edit post" }).click();
+  await expect(page.getByLabel("Caption", { exact: true })).toHaveValue(/hospital/);
+
+  const nav = page.getByRole("navigation", { name: "Main" });
+  if (info.history) {
+    await nav.getByRole("link", { name: "My Checks" }).click();
+    const rows = page.getByRole("table", { name: "Saved checks" }).getByRole("row");
+    await expect(rows.nth(1)).toBeVisible();
+    await rows
+      .nth(1)
+      .getByRole("link", { name: /open check/i })
+      .click();
+    await expect(page.getByText(/keeps metadata only/)).toBeVisible();
+    await expect(page.getByText(/hospital|insulin/i)).toHaveCount(0); // caption never stored
+  }
+  await nav.getByRole("link", { name: "How It Works" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "How It Works" })).toBeVisible();
+
+  // Research area: technical check with detector choice, then the policy sandbox.
+  await page.getByRole("link", { name: /Research & Models/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Models" })).toBeVisible();
+  const research = page.getByRole("navigation", { name: "Research" });
+  await research.getByRole("link", { name: "Research check" }).click();
   await page
     .getByLabel("Image", { exact: true })
     .setInputFiles({ name: "post.png", mimeType: "image/png", buffer: PNG });
-  await expect(page.getByAltText(/preview of the selected image/i)).toBeVisible();
-  await page.getByLabel("Caption", { exact: true }).fill("Back from the hospital, insulin twice a day now.");
-
   await page.getByRole("combobox", { name: "Detector" }).click();
   const m2 = page.getByRole("option", { name: /M2 · caption only/ });
   if (modelMode) await expect(m2).toHaveAttribute("aria-disabled", "true");
   else await expect(m2).not.toHaveAttribute("aria-disabled", "true");
-  if (modelMode) await page.keyboard.press("Escape");
-  else await m2.click();
-  if (info.history) await page.getByLabel(/save to history/i).check();
-
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: /analyse post/i }).click();
-  await expect(page).toHaveURL(/\/results$/, { timeout: 90_000 });
-  const status = page.getByRole("status").first();
-  if (modelMode) {
-    await expect(status).toBeVisible(); // any action: real scores on a 1x1 image
-    await expect(page.getByText(/Scores from model interim-/)).toBeVisible();
-  } else {
-    await expect(status).toContainText("Human review"); // mock rule M03
-    await expect(page.getByRole("list", { name: "Findings" })).toContainText("health condition");
-    await expect(page.locator("mark.caption-span").first()).toHaveText(/hospital|insulin/i);
-    await expect(page.getByText(/mock results/i)).toBeVisible();
-  }
+  await expect(page).toHaveURL(/\/research\/results$/, { timeout: 90_000 });
   const cats = page.getByRole("table", { name: /per category/i });
   expect(await cats.getByRole("row").count()).toBeGreaterThan(2);
-  await expect(page.getByRole("list", { name: "How this decision was made" })).toBeVisible();
 
-  if (info.history) {
-    await page
-      .getByRole("navigation", { name: "Main" })
-      .getByRole("link", { name: "Analysis History" })
-      .click();
-    const rows = page.getByRole("table", { name: "Saved analyses" }).getByRole("row");
-    await expect(rows.nth(1)).toBeVisible();
-    await rows
-      .nth(1)
-      .getByRole("link", { name: /open analysis/i })
-      .click();
-    await expect(page.getByText(/History keeps metadata only/)).toBeVisible();
-    await expect(page.getByText(/hospital|insulin/i)).toHaveCount(0); // caption never stored
-  }
-
-  // The Policy screen reads the policy the API serves; the sandbox runs the real engine.
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Policy Rules" }).click();
+  await research.getByRole("link", { name: "Policy rules" }).click();
   const table = page.getByRole("table", { name: /rules of policy/i });
   await expect(table).toBeVisible();
   expect(await table.getByRole("row").count()).toBeGreaterThan(1);
   await page.getByRole("button", { name: "Run simulation" }).click();
-  await expect(page.getByLabel("Simulation result").getByRole("status")).toContainText("Allow"); // all scores 0
+  await expect(page.getByLabel("Simulation result").getByRole("status")).toContainText("No warning"); // all 0
 
-  for (const name of ["Model Evaluation", "Dataset Explorer", "Settings"]) {
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name }).click();
+  for (const name of ["Evaluation", "Datasets", "Settings"]) {
+    await research.getByRole("link", { name }).click();
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   }
   expect(problems, problems.join("\n")).toEqual([]); // no CSP violations, no runtime errors

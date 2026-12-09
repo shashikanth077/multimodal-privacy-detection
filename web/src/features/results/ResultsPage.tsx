@@ -26,14 +26,14 @@ function LatestResult() {
   if (!run)
     return (
       <>
-        <PageHeader title="Detection Results" />
+        <PageHeader title="Check details" />
         <Card>
           <EmptyState
             title="No result yet"
             action={
               <Button
                 component={RouterLink}
-                to="/analyze"
+                to="/research/check"
                 variant="contained"
                 startIcon={<ScanSearch size={16} />}
               >
@@ -52,11 +52,11 @@ function LatestResult() {
   return (
     <>
       <PageHeader
-        title="Detection Results"
+        title="Check details"
         subtitle={`${run.fileName} · ${dateTime(run.at)} · detector ${r.detector} · policy ${r.policy_on ? r.policy_version : "off (baseline)"}`}
         actions={
           <>
-            <Button component={RouterLink} to="/analyze" variant="contained">
+            <Button component={RouterLink} to="/research/check" variant="contained">
               Check another post
             </Button>
             <Button color="inherit" onClick={() => setRun(null)}>
@@ -135,11 +135,11 @@ function HistoryResult({ id }: { id: string }) {
   return (
     <>
       <PageHeader
-        title="Detection Results"
+        title="Check details"
         subtitle="A saved analysis. History keeps metadata only: no image, no caption, no evidence spans."
         actions={
-          <Button component={RouterLink} to="/history" color="inherit">
-            Back to history
+          <Button component={RouterLink} to="/checks" color="inherit">
+            Back to My Checks
           </Button>
         }
       />

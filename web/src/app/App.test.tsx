@@ -8,6 +8,7 @@ import * as model from "../services/modelService";
 import * as policyService from "../services/policyService";
 import { ApiError } from "../services/apiClient";
 import { analyzeResponse, policy, version } from "../test/fixtures";
+import type { AnalyzeResponse, ModalityView } from "../types/api";
 import { pngFile, renderApp } from "../test/render";
 
 vi.mock("../services/modelService");
@@ -45,94 +46,138 @@ beforeEach(() => {
   vi.mocked(evaluation.getDatasets).mockResolvedValue({ datasets: [], label_inventory: null });
 });
 
-test("the sidebar offers the composer and all eight sections", async () => {
-  renderApp("/");
-  const nav = screen.getByRole("navigation", { name: "Main" });
-  for (const label of [
-    "Create Post",
-    "Dashboard",
-    "Privacy Analysis",
-    "Detection Results",
-    "Policy Rules",
-    "Model Evaluation",
-    "Dataset Explorer",
-    "Analysis History",
-    "Settings",
-  ]) {
-    expect(within(nav).getByRole("link", { name: label })).toBeInTheDocument();
-  }
-  expect(await screen.findByTestId("api-status")).toHaveTextContent("Mock detector");
+const view = (v: ModalityView["view"], over: Partial<ModalityView> = {}): ModalityView => ({
+  view: v,
+  detector: v === "image" ? "M1" : v === "caption" ? "M2" : "M4",
+  available: true,
+  reason: null,
+  action: "no_warning",
+  findings: [],
+  categories: [],
+  ...over,
 });
 
-test("upload → analyse → detection results with reasons and all categories", async () => {
-  vi.mocked(analysis.analyzePost).mockResolvedValue({ ...analyzeResponse, analysis_id: "abc" });
-  const { router } = renderApp("/analyze");
-  await userEvent.click(screen.getByRole("button", { name: /analyse post/i }));
-  expect(await screen.findByText("Please choose an image.")).toBeInTheDocument();
-  expect(analysis.analyzePost).not.toHaveBeenCalled();
-
+async function checkPost(path = "/", settings = {}) {
+  const r = renderApp(path, settings);
+  await waitFor(() => expect(model.getVersion).toHaveBeenCalled());
   await userEvent.upload(screen.getByLabelText("Image"), pngFile());
   await userEvent.type(screen.getByLabelText("Caption"), "Back from the hospital");
-  await userEvent.click(screen.getByRole("button", { name: /analyse post/i }));
-  await waitFor(() => expect(router.state.location.pathname).toBe("/results"));
-  const req = vi.mocked(analysis.analyzePost).mock.calls[0][0];
-  expect(req.caption).toBe("Back from the hospital");
-  expect(req.save_history).toBe(false); // opt-in only
-  expect(await screen.findByRole("status")).toHaveTextContent("Human review");
-  expect(screen.getByRole("note")).toHaveTextContent(/mock results/i);
+  await userEvent.click(screen.getByRole("button", { name: "Check My Post" }));
+  return r;
+}
+
+test("the user area has three places and a separate research link", async () => {
+  renderApp("/");
+  const nav = screen.getAllByRole("navigation", { name: "Main" })[0];
+  for (const label of ["Check a post", "My Checks", "How It Works"])
+    expect(within(nav).getByRole("link", { name: label })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /Research & Models/ })).toHaveAttribute("href", "/research");
   expect(
-    within(screen.getByRole("list", { name: "Findings" })).getByText(/health condition/),
+    screen.getByRole("heading", { level: 1, name: "Before you share, check what you reveal." }),
   ).toBeInTheDocument();
-  expect(screen.getByRole("table", { name: /per category/ })).toHaveTextContent("M03");
-  expect(screen.getByText("Saved to history (scores and action only).")).toBeInTheDocument();
+  expect(screen.getByText(/This app does not publish/)).toBeInTheDocument();
 });
 
-test("API errors are shown in plain words and nothing is invented", async () => {
-  vi.mocked(analysis.analyzePost).mockRejectedValue(
-    new ApiError(0, "The checking service cannot be reached."),
+test("check → report keeps predictions apart from the policy recommendation", async () => {
+  const comparison = [
+    view("image", {
+      categories: [{ ...analyzeResponse.categories[0], score: 0.1, above_threshold: false, rule_id: null }],
+    }),
+    view("caption", { action: "request_review", categories: analyzeResponse.categories }),
+    view("combined", { action: "request_review", categories: analyzeResponse.categories }),
+  ];
+  vi.mocked(analysis.analyzePost).mockResolvedValue({ ...analyzeResponse, comparison, analysis_id: "abc" });
+  const { router } = await checkPost();
+  await waitFor(() => expect(router.state.location.pathname).toBe("/report"));
+  const req = vi.mocked(analysis.analyzePost).mock.calls[0][0];
+  expect(req).toMatchObject({ variant: "M4", policy_on: true, compare: true, save_history: false });
+
+  expect(await screen.findByText("Please review before sharing")).toBeInTheDocument();
+  expect(screen.getByText(/Recommendation: Request for review/)).toBeInTheDocument();
+  expect(screen.getByRole("table", { name: "Detector predictions per category" })).toHaveTextContent(
+    "Health",
   );
-  renderApp("/analyze");
-  await userEvent.upload(screen.getByLabelText("Image"), pngFile());
-  await userEvent.click(screen.getByRole("button", { name: /analyse post/i }));
-  expect(await screen.findByText(/cannot be reached/)).toBeInTheDocument();
-  expect(screen.queryByRole("status", { name: "" })).toBeNull();
+  const rules = screen.getByRole("table", { name: "Policy rules that matched" });
+  expect(rules).toHaveTextContent("M03");
+  expect(rules).toHaveTextContent("health condition");
+  expect(screen.getByTestId("view-image")).toHaveTextContent("No warning");
+  expect(screen.getByTestId("view-caption")).toHaveTextContent("Request for review");
+  expect(screen.getByText(/disagree on Health/)).toBeInTheDocument();
+  expect(screen.getByText(/Saved to My Checks/)).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("link", { name: "Edit post" }));
+  expect(await screen.findByLabelText("Caption")).toHaveValue("Back from the hospital");
 });
 
-test("demonstration mode is labelled and never calls the API", async () => {
-  renderApp("/analyze", { demoMode: true });
-  await userEvent.upload(screen.getByLabelText("Image"), pngFile());
-  await userEvent.click(screen.getByRole("button", { name: /analyse post/i }));
-  expect(await screen.findByText(/Demonstration mode: a fixed example/)).toBeInTheDocument();
-  expect(analysis.analyzePost).not.toHaveBeenCalled();
-});
-
-test("detectors the API does not serve are disabled", async () => {
+test("unavailable views say why and no disagreement is claimed", async () => {
+  const comparison = [
+    view("image", { categories: analyzeResponse.categories, action: "request_review" }),
+    view("caption", { available: false, action: null, reason: "not served until labels-v1" }),
+    view("combined", { available: false, action: null, reason: "not served until labels-v1" }),
+  ];
+  vi.mocked(analysis.analyzePost).mockResolvedValue({
+    ...analyzeResponse,
+    detector: "M1",
+    comparison,
+  } as AnalyzeResponse);
   vi.mocked(model.getVersion).mockResolvedValue(
     version({ detector: "model", model: "interim-m1", variants: ["M1"] }),
   );
-  renderApp("/analyze");
+  await checkPost();
+  expect(await screen.findByTestId("view-caption")).toHaveTextContent(
+    "Not available: not served until labels-v1",
+  );
+  expect(vi.mocked(analysis.analyzePost).mock.calls[0][0].variant).toBe("M1");
+  expect(screen.getByText(/cannot be compared here/)).toBeInTheDocument();
+  expect(screen.queryByText(/disagree on/)).toBeNull();
+});
+
+test("API errors are shown in plain words and no report is invented", async () => {
+  vi.mocked(analysis.analyzePost).mockRejectedValue(
+    new ApiError(0, "The checking service cannot be reached."),
+  );
+  const { router } = await checkPost();
+  expect(await screen.findByText(/cannot be reached/)).toBeInTheDocument();
+  expect(router.state.location.pathname).toBe("/");
+});
+
+test("demonstration mode is labelled and never calls the API", async () => {
+  await checkPost("/", { demoMode: true });
+  expect(await screen.findByText(/Demonstration mode: a fixed example/)).toBeInTheDocument();
+  expect(screen.getByText(/Not available in demonstration mode/)).toBeInTheDocument();
+  expect(analysis.analyzePost).not.toHaveBeenCalled();
+});
+
+test("research check: detectors the API does not serve are disabled", async () => {
+  vi.mocked(model.getVersion).mockResolvedValue(
+    version({ detector: "model", model: "interim-m1", variants: ["M1"] }),
+  );
+  renderApp("/research/check");
   await waitFor(() => expect(screen.getByTestId("api-status")).toHaveTextContent("interim-m1"));
   await userEvent.click(screen.getByRole("combobox", { name: "Detector" }));
   expect(screen.getByRole("option", { name: /M2 · caption only/ })).toHaveAttribute("aria-disabled", "true");
 });
 
-test("policy page lists rules with the five-action ladder", async () => {
-  renderApp("/policy");
+test("research area: models, and a policy ladder with the three thesis actions only", async () => {
+  renderApp("/research");
+  expect(await screen.findByRole("table", { name: "Detectors" })).toHaveTextContent("Early fusion");
+  expect(await screen.findByText(/Model card: not available yet/)).toBeInTheDocument();
+
+  renderApp("/research/policy");
   const table = await screen.findByRole("table", { name: /rules of policy mock-0/i });
   expect(within(table).getAllByRole("row")).toHaveLength(3);
-  expect(screen.getByText("4. Block")).toBeInTheDocument();
-  expect(screen.getByText(/Policy mock-0 · status mock/)).toBeInTheDocument();
+  expect(screen.queryByText(/Block/)).toBeNull();
+  expect(screen.queryByText(/Mask/)).toBeNull();
 });
 
 test("evaluation page says 'not available yet' instead of numbers", async () => {
-  renderApp("/evaluation");
-  expect(await screen.findByText(/Model card: not available yet/)).toBeInTheDocument();
-  expect(screen.getByText(/Phase 5 \(val\): not available yet/)).toBeInTheDocument();
+  renderApp("/research/evaluation");
+  expect(await screen.findByText(/Phase 5 \(val\): not available yet/)).toBeInTheDocument();
 });
 
-test("history page explains when history is off", async () => {
+test("My Checks explains when it is switched off", async () => {
   vi.mocked(model.getVersion).mockResolvedValue(version({ history: false }));
-  renderApp("/history");
-  expect(await screen.findByText("History is switched off on this server")).toBeInTheDocument();
+  renderApp("/checks");
+  expect(await screen.findByText("My Checks is switched off on this server")).toBeInTheDocument();
   expect(history.listHistory).not.toHaveBeenCalled();
 });

@@ -33,14 +33,13 @@ export function EvaluationPage() {
   return (
     <>
       <PageHeader
-        title="Model Evaluation"
+        title="Evaluation"
         subtitle="Every number on this page is read from a committed result file. Where a run has not happened yet, the page says so instead of showing a number."
       />
       {q.isLoading && <LoadingState rows={5} />}
       {q.isError && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
       {q.data && (
         <>
-          <ServedModelCard m={q.data.served_model} />
           <Section title="Thesis evaluation (Phase 5)" id="p5">
             <Tabs value={split} onChange={(_, v) => setSplit(v)} sx={{ mb: 2 }} aria-label="Split">
               <Tab value="val" label="Validation (rehearsal)" />
@@ -54,7 +53,7 @@ export function EvaluationPage() {
   );
 }
 
-function ServedModelCard({ m }: { m: ServedModel }) {
+export function ServedModelCard({ m }: { m: ServedModel }) {
   if (!m.available)
     return (
       <Section title="Served model" id="model">
