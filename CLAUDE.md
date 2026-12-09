@@ -34,8 +34,11 @@ Science comes first: the app is capped at ~15% of the hours (≈110 h of ≈760 
   labels, split, sha256) and the label-mapping table. Weights go to Azure Blob `models/`.
 - Use only public or synthetic data under their access conditions. Never collect posts
   from real people. Never copy PRISM profile targets onto every post as if disclosed.
-- The API must never persist or log uploads: no temp files, no volume, no request-body
+- The API must never persist or log uploads: no temp files, no request-body
   logging, no image hashes in logs. Log only method, path, status, latency.
+- The only thing the API may write is the opt-in history (D-065): SQLite at `PPC_HISTORY_DB`,
+  metadata only (time, model, policy version, detector, action, per-category scores). Never the
+  image, the caption, or any hash/fingerprint of either; 30-day retention; user can delete.
 - Never claim "GDPR-compliant"; claim data minimisation / storage limitation by design.
 
 ## Commands
@@ -45,8 +48,9 @@ uv sync --extra data                      # Python 3.11 env from uv.lock (data =
 uv run ruff check . && uv run ruff format --check .
 uv run pytest                             # includes the phase-docs consistency test
 uv run python scripts/check_phase_docs.py # README ↔ roadmap ↔ phase pages agree
-uv run uvicorn ppc.api.main:app --reload  # API on :8000: /analyze, /policy, /version (mock or configured model)
-uv run python scripts/export_contract.py  # API contract → web/src/api/openapi.json (CI: --check)
+uv run uvicorn ppc.api.main:app --reload  # API on :8000: /analyze, /policy, /policy/simulate, /results, /datasets, /version (mock or configured model)
+PPC_HISTORY_DB=.ppc/history.sqlite uv run uvicorn ppc.api.main:app --reload  # same, with the metadata-only /history (D-065)
+uv run python scripts/export_contract.py  # API contract → web/src/types/openapi.json (CI: --check)
 uv run python -m ppc.data.finevip build <dir> data/manifests/finevip_raw.parquet  # FineViP loader
 uv run python -m ppc.data.prism inspect <dir>     # then fill configs/data/prism.yaml, then `build`
 uv run python -m ppc.data.links <manifest> results/p1/<ds>_links.json   # link audit (own machine)
@@ -76,8 +80,8 @@ uv run python -m ppc.ops.load_test <api> --n 100 --concurrency 10  # latency per
 # .github/workflows/ops-check.yml = privacy check + log scan (marker never in logs) + load test, manual/weekly
 uv run python -m ppc.runtime info|link    # run metadata · link persistent storage (Drive on Colab)
 uv run python scripts/build_notebooks.py  # regenerate colab/*.ipynb (CI checks with --check)
-cd web && npm ci && npm test && npm run typecheck && npm run build
-cd web && npm run dev                     # web on :5173
+cd web && npm ci && npm run lint && npm test && npm run typecheck && npm run build
+cd web && npm run dev                     # web on :5173 (API URL: VITE_API_BASE_URL, default http://localhost:8000)
 cd web && npm run e2e -- --trace off      # Playwright: production build + real API with the mock detector
 cd web && E2E_WEB_URL=<staging web url> npm run e2e:staging -- --trace off  # same test against Azure staging
 docker compose -f docker/compose.yaml up --build   # offline demo: web :8080, API :8000
@@ -96,7 +100,7 @@ website (`$web`) because Static Web Apps is not offered in the subscription's al
 configs/   Hydra configs, one per experiment         data/      manifests + label mapping (no images)
 policy/    rules.yaml, schema, golden scenarios      results/   metrics JSON + figures
 src/ppc/   data labels features models policy evaluation explain api
-web/       React 18 + TS + Vite + Tailwind + TanStack Query (no Redux)
+web/       React 19 + TS + Vite + MUI + SCSS + Router + TanStack Query + Axios + RHF/Zod + Recharts (D-064)
 tests/     pytest   docker/  Dockerfiles + compose   infra/  Bicep + bootstrap
 scripts/   checks, pipeline runner, notebook builder docs/   phases/ colab.html decisions.md reproduce.md weekly/
 colab/     generated Colab notebooks + setup.sh + push_results.sh (GPU runs, D-024)
@@ -168,7 +172,9 @@ highlights → Dou et al. text-only → research dashboard → Azure prod (stagi
 
 - Python 3.11, ruff (line 100), type hints, pydantic v2 for schemas, pytest for every module.
   Policy: one unit test per rule + golden scenario test.
-- Front-end: TypeScript strict, Vitest + React Testing Library, one Playwright E2E test.
+- Front-end: TypeScript strict, ESLint + Prettier, Vitest + React Testing Library, one Playwright
+  E2E test. Feature folders under `web/src/features/`, API calls only in `web/src/services/`.
+  Never show a number the API did not return from a committed file; say "not available yet".
   Colour is never the only signal (icon + word); reason before score.
 - Commits: imperative subject, scoped (`data:`, `models:`, `policy:`, `eval:`, `api:`, `web:`,
   `infra:`, `docs:`). Never commit secrets, `.env`, data or weights.
