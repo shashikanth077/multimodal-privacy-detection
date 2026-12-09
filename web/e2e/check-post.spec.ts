@@ -83,13 +83,13 @@ test("check a post end to end", async ({ page }) => {
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: /analyse post/i }).click();
   await expect(page).toHaveURL(/\/research\/results$/, { timeout: 90_000 });
+  // Wait for the table (count() does not retry): header + at least two category rows.
   const cats = page.getByRole("table", { name: /per category/i });
-  expect(await cats.getByRole("row").count()).toBeGreaterThan(2);
+  await expect(cats.getByRole("row").nth(2)).toBeVisible();
 
   await research.getByRole("link", { name: "Policy rules" }).click();
   const table = page.getByRole("table", { name: /rules of policy/i });
-  await expect(table).toBeVisible();
-  expect(await table.getByRole("row").count()).toBeGreaterThan(1);
+  await expect(table.getByRole("row").nth(1)).toBeVisible();
   await page.getByRole("button", { name: "Run simulation" }).click();
   await expect(page.getByLabel("Simulation result").getByRole("status")).toContainText("No warning"); // all 0
 
