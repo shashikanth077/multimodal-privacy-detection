@@ -30,3 +30,8 @@ web/dist/
 # local metadata-only history database (D-065)
 .ppc/
 *.sqlite
+
+# thesis build output and the VGTU Word template (personal data, D-075)
+thesis/build/
+thesis/reference.docx
+thesis/*.docx

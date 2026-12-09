@@ -282,10 +282,11 @@ const STAGES=[
  ['policy.sweep',4,false,true,'Threshold sweep and cost-based choice on validation (RQ4); waits for calibrated validation scores; then frozen as policy-v1.0','results/p4/thresholds.json'],
  ['evaluation.val',5,false,true,'Rehearsal of the evaluation on validation: same code, tables marked REHEARSAL (allowed any time)','results/p5/val/DONE'],
  ['evaluation.test',5,false,true,'Single test-set run: RQ1–RQ4, bootstrap CIs, calibration, error ids — refuses without tag policy-v1.0 and a frozen policy','results/p5/test/DONE'],
- ['tables.build',5,false,true,'Every thesis table (Markdown + LaTeX) and reliability figure generated from results/p5','results/p5/tables/test/DONE']
+ ['tables.build',5,false,true,'Every thesis table (Markdown + LaTeX) and reliability figure generated from results/p5','results/p5/tables/test/DONE'],
+ ['thesis.build',7,false,true,'Thesis chapters with numbers from results/ placeholders, checked (no hand-typed numbers), then pandoc → .docx on the laptop','thesis/build/thesis.md']
 ];
 (function(){const C=document.getElementById('stageChips');const P=document.getElementById('stagePanel');
- [1,2,4,5].forEach(ph=>{C.insertAdjacentHTML('beforeend',`<div class="muted" style="font-size:13px;margin-top:6px">Phase ${ph}</div>`);
+ [1,2,4,5,7].forEach(ph=>{C.insertAdjacentHTML('beforeend',`<div class="muted" style="font-size:13px;margin-top:6px">Phase ${ph}</div>`);
   const row=document.createElement('div');row.className='chips';
   STAGES.filter(s=>s[1]===ph).forEach(s=>{const b=document.createElement('button');b.className='chip'+(s[3]?'':' planned');
    b.innerHTML=s[0]+(s[2]?'<span class="g">GPU</span>':'');

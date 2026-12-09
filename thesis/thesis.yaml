@@ -1,0 +1,14 @@
+# Phase 7 — thesis build (python -m ppc.thesis check|build|stats; D-075, D-078).
+title: "Multimodal privacy violation detection in social media posts with policy-constrained decision rules"
+chapters: thesis/chapters            # built in file-name order
+bibliography: thesis/references.bib  # pandoc --citeproc; style: D-076 (open)
+reference_doc: thesis/reference.docx # the VGTU Word template — git-ignored, never committed
+build_dir: thesis/build              # git-ignored
+# Chapters where any decimal number or percentage must come from a {{num:…}} placeholder.
+numbers_from_results:
+  - 00-abstract.md
+  - 05-results.md
+  - 06-discussion.md
+  - 07-conclusions.md
+# Words per chapter: set once the VGTU length rules are confirmed (D-077).
+word_targets: {}
