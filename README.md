@@ -18,7 +18,7 @@ interactive page per phase (diagrams, tasks, gate, defence questions).
 | P2 Four detectors | W9–W15 | current | [phase-02-detectors.html](docs/phases/phase-02-detectors.html) |
 | P3 App on a mock API | W16–W18 | done | [phase-03-mock-app.html](docs/phases/phase-03-mock-app.html) |
 | P4 Policy layer (freeze) | W19–W22 | current | [phase-04-policy.html](docs/phases/phase-04-policy.html) |
-| P5 Evaluation | W23–W28 | planned | — |
+| P5 Evaluation | W23–W28 | current | [phase-05-evaluation.html](docs/phases/phase-05-evaluation.html) |
 | P6 Real API + Azure production | W29–W33 | planned | — |
 | P7 Thesis writing | W9–W38 | planned | — |
 | P8 Defence preparation | W39–W42 | planned | — |
@@ -88,6 +88,8 @@ Phase pages from Phase 1 on are step-by-step manuals generated from `docs/phases
 (shared kit + one source per phase): `uv run python scripts/build_docs.py`. CI fails if a built
 page is stale. [Phase 1](docs/phases/phase-01-data.html) (current) has 22 steps;
 [Phase 2](docs/phases/phase-02-detectors.html) runs in parallel (D-036): code and the FineViP image-encoder pilot now, M1–M4 runs after `splits-v1`.
+[Phase 5](docs/phases/phase-05-evaluation.html) runs in parallel for its code only (D-052): cluster bootstrap, the
+evaluation runner with its test-split refusals and the table generator, tested on synthetic scores; the single test run waits for `policy-v1.0`.
 
 ## Running on Google Colab (GPU)
 

@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 5 Evaluation</title>
+<style>
+/*KIT:CSS*/
+.hist rect.bar{fill:var(--accent);fill-opacity:.55}
+.hist rect.bar.out{fill:var(--muted);fill-opacity:.35}
+.flowbox{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.stat{display:inline-block;min-width:120px;margin:4px 8px 4px 0}
+.stat b{font-size:20px;display:block}
+</style>
+</head>
+<body data-phase="5" data-phase-status="current">
+<nav class="toc">
+  <a href="index.html">← Roadmap</a><a href="#overview">Bootstrap lab</a><a href="#guide">Step-by-step</a>
+  <a href="#gate">Gate</a><a href="#decisions">Decisions</a><a href="#risks">Risks</a><a href="#defence">Defence Q&amp;A</a>
+</nav>
+<button class="toggle" id="themeBtn">◐ Theme</button>
+<main>
+  <span class="pill">Phase 5 of 8</span> <span class="pill">Weeks 23–28 (code started early, D-052)</span> <span class="pill">≈ 100 h</span>
+  <span class="pill gate">Gate W28 · tag results-v1</span> <span class="pill">RQ1 · RQ2 · RQ3 · RQ4</span>
+  <h1>Evaluation: one test run, honest intervals</h1>
+  <div class="note"><b>Parallel mode (D-052).</b> The evaluation <i>code</i> is built and tested now on synthetic scores:
+    cluster bootstrap, paired comparisons, the runner with its safety rules, calibration report and table generator.
+    Rehearsing on validation waits for <code>models-v1</code>; the single test run waits for <code>policy-v1.0</code> — the
+    guard refuses the test split before that tag, and the runner also refuses a policy that is not frozen. Steps marked ⏳ wait.</div>
+  <p class="lede">Phase 5 answers the four research questions with numbers that are generated, never typed:
+    one run over the frozen test split, every metric with a 95% interval that respects who wrote the posts,
+    paired comparisons for the fusion question, the policy switched on and off on the scenario set, and a
+    table generator that writes every thesis table from <code>results/p5</code>. Synthetic and real data are reported
+    separately, always.</p>
+  <div class="progress" aria-label="Phase progress"><div id="pbar"></div></div>
+  <div class="muted" id="ptext" style="font-size:13px">0 steps done</div>
+
+  <h2 id="overview">Bootstrap lab · why intervals must resample people, not posts</h2>
+  <p class="muted">Toy data: 30 people with 1–8 posts each; detector B is slightly better than A on average, but how much better differs from person to person.
+    Draw resamples and watch the distribution of <i>B − A</i> build up. Switch the resampling unit to see why
+    resampling single posts gives intervals that are too narrow when one person writes many posts (D-053).</p>
+  <div class="card" id="lab"></div>
+
+  <h2 id="guide">Step-by-step guide</h2>
+  <div class="layout2">
+    <nav class="rail" id="rail" aria-label="Steps"></nav>
+    <div id="steps"></div>
+  </div>
+
+  <h2 id="gate">Gate W28 · tag <code>results-v1</code></h2>
+  <div class="card tasks" id="gateList"></div>
+
+  <h2 id="decisions">Decisions in this phase</h2>
+  <div class="card scrollx"><table>
+    <tr><th>ID</th><th>Decision</th><th>Status</th></tr>
+    <tr><td>D-052</td><td>Phase 5 starts in parallel for its code only; rehearsal after models-v1, test run after policy-v1.0</td><td>decided (user)</td></tr>
+    <tr><td>D-053</td><td>Cluster bootstrap by split group (person / image / scenario), 2,000 resamples, percentile 95% CI; metric per resample = mean over seeds</td><td><b>proposal</b> · supervisor</td></tr>
+    <tr><td>D-054</td><td>RQ2 family: M4−M3, M3−M1, M3−M2, M4−M1, M4−M2 on macro-F1 and high-risk recall; paired bootstrap, two-sided p, Holm adjustment</td><td><b>proposal</b> · supervisor</td></tr>
+    <tr><td>D-055</td><td>Calibration reported as ECE (10 equal-width bins), Brier score and reliability bins — same binning as Phase 2</td><td>decided</td></tr>
+    <tr><td>D-056</td><td>RQ1/RQ2 F1 at each detector's own validation thresholds (AP is threshold-free); RQ3/RQ4 apply rules.yaml to the detector it was tuned for (<code>policy_model</code>)</td><td><b>open</b> · policy model fixed at models-v1</td></tr>
+    <tr><td>D-057</td><td>One test run: a second run is refused unless a reason is given; the reason is stored in the results and logged here</td><td>decided</td></tr>
+    <tr><td>D-019</td><td>Caption–image disagreement subset: error analysis only</td><td>decided (Phase 1)</td></tr>
+  </table></div>
+
+  <h2 id="risks">Risks and fallbacks</h2>
+  <div class="card scrollx"><table>
+    <tr><th>Risk</th><th>Signal</th><th>Fallback</th></tr>
+    <tr><td>Test split read early</td><td>any test result older than tag policy-v1.0</td><td>Refused in code twice (guard before any file is opened; frozen-policy check); Git history shows the order</td></tr>
+    <tr><td>Bug found after the test run</td><td>a number looks impossible</td><td>Fix, rerun with <code>--rerun-reason</code>, log a D-entry, report both runs (D-057)</td></tr>
+    <tr><td>Too few test positives in a high-risk category</td><td>intervals flagged unstable (†)</td><td>Report the interval as is; pool only by a rule fixed before the test run; never drop the category silently</td></tr>
+    <tr><td>Differences between M3 and M4 inside the noise</td><td>CI of M4−M3 crosses 0</td><td>Report it as "no evidence of a difference" — a valid RQ2 answer, not a failure</td></tr>
+    <tr><td>Synthetic scenarios dominate a headline number</td><td>one table mixes sources</td><td>The runner reports per source only; tables are generated per source</td></tr>
+    <tr><td>Evaluation runs out of time</td><td>W27 without tables</td><td>Cut ablations first (cut order: CLAUDE.md); the four RQ tables stay</td></tr>
+  </table></div>
+
+  <h2 id="defence">Defence question bank — Phase 5</h2>
+  <div class="row" id="filters"></div>
+  <div class="row" style="margin:10px 0"><button class="btn primary" id="drillBtn">🎲 Drill: random question</button><span class="muted" id="rateSummary"></span></div>
+  <div class="card" id="drill" style="display:none"></div>
+  <div id="qList"></div>
+  <p class="muted" style="margin-top:40px">Previous: <a href="phase-04-policy.html">Phase 4</a> · Roadmap: <a href="index.html">all phases</a></p>
+</main>
+<script>
+/*KIT:JS*/
+
+// ======================================================================= toy data (deterministic)
+const rnd=i=>{const x=Math.sin(i*12.9898+78.233)*43758.5453;return x-Math.floor(x)};
+const PEOPLE=[...Array(30)].map((_,g)=>{const n=1+Math.floor(rnd(g+3)*8);const skill=(rnd(g+71)-0.5)*0.5;
+  const gain=0.03+(rnd(g+333)-0.5)*0.16;return [...Array(n)].map((_,k)=>{const i=g*10+k;const a=0.55+skill+(rnd(i+500)-0.5)*0.3;return {g,a,b:a+gain+(rnd(i+900)-0.5)*0.04}})});
+const POSTS=PEOPLE.flat();
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function diffOf(items){let s=0;items.forEach(p=>s+=p.b-p.a);return s/items.length}
+
+// ======================================================================= bootstrap lab
+(function(){const c=document.getElementById('lab');let unit='person',draws=[],rng=mulberry(1);
+ c.innerHTML=`<div class="row" style="gap:10px;flex-wrap:wrap">
+   <label><input type="radio" name="unit" value="person" checked> resample people (cluster, D-053)</label>
+   <label><input type="radio" name="unit" value="post"> resample posts</label></div>
+   <div class="row" style="gap:8px;margin:8px 0"><button class="btn" id="d1">Draw 1</button><button class="btn" id="d100">Draw 100</button><button class="btn primary" id="d2000">Draw to 2,000</button><button class="btn" id="dreset">Reset</button></div>
+   <div id="labStats"></div><div id="labHist"></div><div class="panel" id="labPanel">Point estimate on all ${POSTS.length} posts of ${PEOPLE.length} people: B − A = <b>${diffOf(POSTS).toFixed(3)}</b>.</div>`;
+ function one(){let items=[];if(unit==='person'){for(let k=0;k<PEOPLE.length;k++)items=items.concat(PEOPLE[Math.floor(rng()*PEOPLE.length)])}
+   else{for(let k=0;k<POSTS.length;k++)items.push(POSTS[Math.floor(rng()*POSTS.length)])}return diffOf(items)}
+ function draw(){const H=c.querySelector('#labHist');H.innerHTML='';const s=el('svg',{viewBox:'0 0 560 200',width:'100%',class:'hist',role:'img','aria-label':'Bootstrap distribution of B minus A'},H);
+  const lo=-0.06,hi=0.14,nb=40,bins=new Array(nb).fill(0);draws.forEach(v=>{const b=Math.max(0,Math.min(nb-1,Math.floor((v-lo)/(hi-lo)*nb)));bins[b]++});
+  const sorted=[...draws].sort((a,b)=>a-b);const q=p=>sorted.length?sorted[Math.min(sorted.length-1,Math.floor(p*sorted.length))]:null;const L=q(0.025),U=q(0.975);
+  const max=Math.max(1,...bins),X=v=>20+(v-lo)/(hi-lo)*520;
+  bins.forEach((n,i)=>{const v0=lo+i*(hi-lo)/nb,v1=v0+(hi-lo)/nb;const out=L!==null&&(v1<=L||v0>=U);el('rect',{x:X(v0)+1,y:160-n/max*140,width:520/nb-2,height:n/max*140,class:'bar'+(out?' out':'')},s)});
+  el('line',{x1:20,x2:540,y1:160,y2:160,stroke:'var(--muted)'},s);
+  el('line',{x1:X(0),x2:X(0),y1:14,y2:160,stroke:'var(--bad)','stroke-dasharray':'4 3'},s);txt(s,X(0)+3,24,'no difference','lbl');
+  [lo,0,0.05,0.1].forEach(v=>txt(s,X(v),178,v.toFixed(2),'lbl','middle'));txt(s,280,196,'B − A in one resample','lbl','middle');
+  const width=L!==null?U-L:null;
+  c.querySelector('#labStats').innerHTML=`<span class="stat"><span class="muted">resamples</span><b>${draws.length}</b></span>`+
+   `<span class="stat"><span class="muted">95% interval</span><b>${L!==null&&draws.length>=40?'['+L.toFixed(3)+', '+U.toFixed(3)+']':'—'}</b></span>`+
+   `<span class="stat"><span class="muted">width</span><b>${width!==null&&draws.length>=40?width.toFixed(3):'—'}</b></span>`+
+   `<span class="stat"><span class="muted">share ≤ 0</span><b>${draws.length?(draws.filter(v=>v<=0).length/draws.length).toFixed(3):'—'}</b></span>`;
+  if(draws.length>=2000)c.querySelector('#labPanel').innerHTML=`With ${unit==='person'?'people':'posts'} as the unit the interval is <b>[${L.toFixed(3)}, ${U.toFixed(3)}]</b>. `+(unit==='person'?'Switch to posts and draw again: the interval shrinks because posts of one person are treated as independent evidence — an overclaim.':'This is narrower than the person-level interval: it pretends 8 posts of one person are 8 independent people. The runner always resamples the split group.')+` Two-sided p ≈ ${Math.min(1,2*Math.min(draws.filter(v=>v<=0).length,draws.filter(v=>v>=0).length)/draws.length).toFixed(3)}.`}
+ function add(k){for(let i=0;i<k&&draws.length<2000;i++)draws.push(one());draw()}
+ c.querySelector('#d1').onclick=()=>add(1);c.querySelector('#d100').onclick=()=>add(100);c.querySelector('#d2000').onclick=()=>add(2000);
+ c.querySelector('#dreset').onclick=()=>{draws=[];rng=mulberry(1);draw()};
+ c.querySelectorAll('input[name=unit]').forEach(r=>r.onchange=()=>{unit=r.value;draws=[];rng=mulberry(1);draw()});draw()})();
+
+// ======================================================================= step diagrams
+const DIAGRAMS={
+ run(c){const s=el('svg',{viewBox:'0 0 560 250',width:'100%',role:'img','aria-label':'Evaluation run, step by step'},c);s.id='runsvg';const ar=arrowDef(s);
+  const N=[
+   {x:10,y:14,w:120,h:48,t:'--split test',s:'run starts',d:'<code>python -m ppc.evaluation.run --split test</code>. The config <code>configs/eval/p5.yaml</code> lists models, seeds, comparisons, bootstrap settings — fixed before the test run.'},
+   {x:150,y:14,w:120,h:48,t:'guard',s:'tag policy-v1.0?',cls:'hot',d:'<code>ppc.guard.assert_split_allowed("test")</code> runs <b>before any score file is opened</b>. No tag → <code>TestSplitLocked</code>. A test proves the refusal happens even when the scores folder does not exist.'},
+   {x:290,y:14,w:120,h:48,t:'policy check',s:'status: frozen?',cls:'hot',d:'The policy file must say <code>status: frozen</code>; draft, mock or interim policies are refused for test. And if <code>results/p5/test/DONE</code> exists, a second run needs <code>--rerun-reason</code> (D-057).'},
+   {x:430,y:14,w:120,h:48,t:'load scores',s:'M1–M4 × seeds',d:'Each file must contain only the requested split; all files must hold the same post ids and labels (rule 2). Any mismatch → <code>EvaluationRefused</code>.'},
+   {x:10,y:110,w:120,h:48,t:'per source',s:'never pooled',d:'Everything below is computed separately for each <code>source</code>. Synthetic scenarios and real posts are never pooled (rule 7).'},
+   {x:150,y:110,w:120,h:48,t:'RQ1',s:'F1 · AP · recall',d:'Per detector: macro-F1 (at its own validation thresholds, D-056), macro-AP (threshold-free), high-risk recall — each with a cluster-bootstrap 95% CI; per-category P/R/F1/AP per seed.'},
+   {x:290,y:110,w:120,h:48,t:'RQ2',s:'paired · Holm',d:'Differences B − A on the same resample for both detectors; two-sided bootstrap p-value, Holm-adjusted over the comparison family (D-054).'},
+   {x:430,y:110,w:120,h:48,t:'RQ3 · RQ4',s:'policy on/off',d:'Scenario rows: agreement with expected actions, missed required warnings, consistency across seeds — policy on vs off. All rows: post-level high-risk recall, false-warning rate, review rate of the frozen policy.'},
+   {x:150,y:196,w:120,h:44,t:'evaluation.json',s:'+ DONE (commit)',d:'One JSON with provenance (commit, dirty flag, time), policy version, bootstrap settings and every block — plus calibration and error ids.'},
+   {x:290,y:196,w:120,h:44,t:'tables.build',s:'MD · LaTeX · SVG',d:'<code>python -m ppc.evaluation.tables --split test</code> writes every RQ table and the reliability figure. Validation tables carry a REHEARSAL banner.'}];
+  const panel=document.createElement('div');panel.className='panel';panel.textContent='Click a box — or press “step through”.';
+  const g=N.map(n=>box(s,n,el2=>{select(s,el2);panel.innerHTML=n.d}));
+  [[0,1],[1,2],[2,3]].forEach(([a,b])=>el('line',{x1:N[a].x+N[a].w,x2:N[b].x-2,y1:38,y2:38,class:'edge','marker-end':ar},s));
+  el('path',{d:'M490,62 L490,86 L70,86 L70,108',fill:'none',class:'edge','marker-end':ar},s);
+  [[4,5],[5,6],[6,7]].forEach(([a,b])=>el('line',{x1:N[a].x+N[a].w,x2:N[b].x-2,y1:134,y2:134,class:'edge','marker-end':ar},s));
+  el('path',{d:'M490,158 L490,180 L210,180 L210,194',fill:'none',class:'edge','marker-end':ar},s);
+  el('line',{x1:270,x2:288,y1:218,y2:218,class:'edge','marker-end':ar},s);
+  const b=document.createElement('button');b.className='btn';b.textContent='▶ step through';let k=0;
+  b.onclick=()=>{select(s,g[k]);panel.innerHTML=`<b>${k+1}/${N.length}</b> · `+N[k].d;k=(k+1)%N.length};
+  c.appendChild(b);c.appendChild(panel)},
+ reliability(c){c.innerHTML=`<label>Model over-confidence (temperature) <b id="tv">1.8</b><input type="range" min="50" max="300" value="180" id="tr"></label>`;
+  const s=el('svg',{viewBox:'0 0 560 250',width:'100%',role:'img','aria-label':'Reliability diagram'},c);const out=document.createElement('div');c.appendChild(out);
+  const pts=[...Array(2000)].map((_,i)=>{const z=(rnd(i+11)-0.5)*8;const pTrue=1/(1+Math.exp(-z));return {z,y:rnd(i+3333)<pTrue?1:0}});
+  function draw(){const T=c.querySelector('#tr').value/100;c.querySelector('#tv').textContent=T.toFixed(2);while(s.lastChild)s.removeChild(s.lastChild);
+   const X=v=>40+v*200,Y=v=>220-v*200;el('rect',{x:40,y:20,width:200,height:200,fill:'none',stroke:'var(--line)'},s);el('line',{x1:X(0),y1:Y(0),x2:X(1),y2:Y(1),stroke:'var(--muted)','stroke-dasharray':'4 3'},s);
+   const bins=[...Array(10)].map(()=>({n:0,p:0,y:0}));pts.forEach(q=>{const p=1/(1+Math.exp(-q.z*T));const b=Math.min(9,Math.floor(p*10));bins[b].n++;bins[b].p+=p;bins[b].y+=q.y});
+   let ece=0;bins.forEach((b,i)=>{if(!b.n)return;const mp=b.p/b.n,fy=b.y/b.n;ece+=b.n/pts.length*Math.abs(mp-fy);el('rect',{x:X(i/10)+2,y:Y(fy),width:16,height:220-Y(fy),fill:'var(--accent)','fill-opacity':.5},s);el('circle',{cx:X(mp),cy:Y(mp),r:2.5,fill:'var(--bad)'},s)});
+   txt(s,140,244,'mean score in bin','lbl','middle');txt(s,270,40,'bars: share of positives in bin','lbl');txt(s,270,58,'dashed: perfect calibration','lbl');
+   txt(s,270,100,'ECE = '+ece.toFixed(3),'').setAttribute('style','font-size:18px;font-weight:700;fill:var(--text)');
+   txt(s,270,124,T>1.05?'over-confident: scores too extreme':T<0.95?'under-confident: scores too timid':'calibrated','lbl');
+   out.innerHTML=`<p class="muted">Toy scores. ECE averages the gap between bar and diagonal, weighted by bin size (10 equal bins, D-055). The thresholds of the policy assume calibrated scores, so the test ECE tells whether the frozen thresholds still mean what they meant on validation.</p>`}
+  c.querySelector('#tr').addEventListener('input',draw);draw()},
+ order(c){const s=el('svg',{viewBox:'0 0 560 130',width:'100%',role:'img','aria-label':'Order of freezes and runs'},c);s.id='ordsvg';const ar=arrowDef(s);
+  const B=[['models-v1','W15','Models and calibration frozen; validation scores exported.'],['val rehearsal','W23','The whole evaluation runs on validation: same code, same tables, banner REHEARSAL. Bugs are found here, not on test.'],['policy-v1.0','W22–23','Thresholds and rules frozen; configs/eval/p5.yaml committed — the analysis plan is fixed before the test.'],['test run','W24','One run. The guard and the frozen-policy check let it through only now.'],['results-v1','W28','Results, tables and reproduce.md entries frozen and tagged.']];
+  const panel=document.createElement('div');panel.className='panel';panel.textContent='Click a stage.';
+  B.forEach(([t,w,d],i)=>{const x=6+i*111;if(i)el('line',{x1:x-14,x2:x-2,y1:45,y2:45,class:'edge','marker-end':ar},s);box(s,{x,y:20,w:98,h:50,t,s:w,cls:i===3?'hot':''},g=>{select(s,g);panel.innerHTML=d})});
+  txt(s,6,104,'The Git tags prove the order: no test number can be older than policy-v1.0.','lbl');c.appendChild(panel)}
+};
+
+// ======================================================================= steps
+const C=(cmd,where)=>({cmd,where});
+const STAGES=[
+{id:'stA',title:'A · Evaluation code (built now)',sub:'≈ 22 h · synthetic scores · D-052',steps:[
+ {n:'5.1',title:'Scope the parallel start',week:'W23 (started W2)',hours:2,who:['you'],diagram:'order',
+  goal:'Know which part of Phase 5 is valid now and which waits for frozen artefacts.',
+  why:'An evaluation that is written after seeing test numbers can be bent towards them; writing it first, on synthetic data, is the safeguard.',
+  do:['Now: bootstrap, runner, calibration, tables — tested on synthetic scores (5.2–5.5).','After models-v1: export scores and rehearse on validation (5.6–5.8).','After policy-v1.0: the single test run and the RQ tables (5.9–5.12).'],
+  checks:['D-052 read and agreed'],decisions:['D-052']},
+ {n:'5.2',title:'Cluster bootstrap and paired comparisons',week:'W23',hours:6,who:['laptop'],
+  goal:'95% intervals for every metric and paired differences for RQ2/RQ3, resampling the split group.',
+  why:'Posts of one person are not independent. Resampling posts would make intervals too narrow and comparisons look significant when they are not (try it in the lab above).',
+  do:['<code>src/ppc/evaluation/bootstrap.py</code>: <code>resamples</code> (whole groups drawn with replacement), <code>ci</code> (percentile), <code>paired</code> (same resample for both systems, two-sided p), <code>holm</code>.','A metric undefined in a resample (no positives drawn) is dropped and counted; fewer than 90% valid resamples → flagged unstable (†).',C('uv run pytest tests/test_evaluation_p5.py -k "bootstrap or paired or holm or cluster"','laptop')],
+  checks:['Same seed → identical interval','Identical systems → difference 0, p = 1','Holm matches a hand-checked example'],decisions:['D-053','D-054']},
+ {n:'5.3',title:'The evaluation runner and its refusals',week:'W23',hours:8,who:['laptop'],diagram:'run',
+  goal:'<code>python -m ppc.evaluation.run</code>: RQ1–RQ4, calibration and error ids per source, in one JSON with provenance.',
+  why:'Rule 1 must hold in code, not in good intentions: the runner refuses the test split before the tag, a non-frozen policy, mismatched posts across models, wrong split rows and a silent second test run.',
+  do:['Config: <code>configs/eval/p5.yaml</code> (models, seeds, comparisons, bootstrap, policy model).','Score format: <code>results/p2/scores/&lt;split&gt;/&lt;model&gt;_seed&lt;k&gt;.parquet</code> with id, group, split, source, y_&lt;cat&gt;, p_&lt;cat&gt; (+ optional evidence, image/caption scores, expected_action, disagreement).',C('uv run pytest tests/test_evaluation_p5.py','laptop')],
+  expect:{pre:'12 passed',src:'tests/test_evaluation_p5.py on 2026-12-09 (whole suite: 141 passed) — synthetic scores, no real data'},
+  checks:['Test split refused even when the scores folder does not exist (guard runs first)','Draft policy refused for test; second test run refused without a reason','RQ blocks reported per source; never pooled'],
+  pitfalls:['Never add a "quick look" flag that bypasses the guard — the tests would catch it, the examiner would too.'],decisions:['D-056','D-057']},
+ {n:'5.4',title:'Table generator (rule 5)',week:'W23',hours:4,who:['laptop'],
+  goal:'Every RQ table as Markdown and LaTeX, plus a reliability figure, written from <code>evaluation.json</code>.',
+  why:'No number in the thesis is typed by hand; regenerating a table is one command and the table names the commit it came from.',
+  do:[C('uv run python -m ppc.evaluation.tables --split val','laptop'),'Rehearsal tables carry the banner "VALIDATION REHEARSAL — not a thesis result" in Markdown and in the LaTeX caption.'],
+  checks:['Cells read "estimate [low, high]"; unstable intervals marked †','DONE lists every file written and the source commit']},
+ {n:'5.5',title:'Calibration report',week:'W23',hours:2,who:['laptop'],diagram:'reliability',
+  goal:'ECE, Brier and reliability bins per category and detector, on the same 10 bins as Phase 2.',
+  why:'The frozen thresholds assume calibrated scores; if test calibration drifts, a threshold no longer means what it meant on validation — a threat to validity to report.',
+  checks:['Categories without positives flagged, not averaged in'],decisions:['D-055']}
+]},
+{id:'stB',title:'B · Rehearsal on validation',sub:'≈ 16 h · after models-v1',steps:[
+ {n:'5.6',title:'Export calibrated scores in the Phase 5 format',week:'W23',hours:5,tags:['after models-v1'],who:['Colab','laptop'],
+  goal:'<code>results/p2/scores/val/M1…M4_seed0…2.parquet</code>: same posts in every file, calibrated scores, evidence per category.',
+  why:'Rule 2: the four detectors must be compared on exactly the same posts; the runner checks ids and labels file by file.',
+  do:[C('python scripts/run_pipeline.py --stages models.predict','Colab (GPU)'),'Do not score the test split yet — the guard refuses it before policy-v1.0 anyway.'],
+  checks:['12 files, identical ids and labels','Scenario rows carry expected_action; PRISM rows carry group = person']},
+ {n:'5.7',title:'Full rehearsal on validation',week:'W24',hours:6,tags:['after models-v1'],who:['laptop'],
+  goal:'Run the complete evaluation and tables on validation; fix every bug now.',
+  why:'Every bug found on validation is a bug that does not force a second test run. Validation numbers are not thesis results; they only prove the pipeline.',
+  do:[C('python scripts/run_pipeline.py --stages evaluation.val','laptop'),C('uv run python -m ppc.evaluation.tables --split val','laptop')],
+  checks:['Tables render; intervals plausible; no category silently missing','Runtime noted (2,000 resamples × 4 detectors × 3 seeds)']},
+ {n:'5.8',title:'Pre-register the analysis',week:'W24',hours:5,tags:['after models-v1'],who:['you','supervisor'],
+  goal:'Freeze <code>configs/eval/p5.yaml</code> (comparisons, policy model, bootstrap) together with policy-v1.0.',
+  why:'Choosing comparisons after seeing test numbers is a forking path. Fixing them first makes every p-value mean what it says.',
+  do:['Supervisor confirms D-053, D-054 and D-056; the config is part of the policy-v1.0 freeze.'],
+  checks:['configs/eval/p5.yaml hash recorded with policy-v1.0'],decisions:['D-053','D-054','D-056']}
+]},
+{id:'stC',title:'C · The single test run',sub:'≈ 22 h · after policy-v1.0',steps:[
+ {n:'5.9',title:'Score the test split',week:'W24',hours:4,tags:['after policy-v1.0','GPU'],who:['Colab'],
+  goal:'Test scores for M1–M4 × 3 seeds with the frozen models and calibration.',
+  why:'Only now does the guard allow reading test features; the tag proves the order.',
+  do:[C('python -m ppc.models.predict --splits test --out results/p2/scores','Colab (GPU)')],
+  checks:['Scores produced by the models-v1 checkpoints (hashes match)']},
+ {n:'5.10',title:'Run the evaluation once',week:'W24',hours:4,tags:['after policy-v1.0','gate'],who:['laptop'],
+  goal:'<code>results/p5/test/evaluation.json</code> — the thesis numbers.',
+  why:'One run with frozen everything is the strongest evidence a master thesis can offer.',
+  do:[C('python scripts/run_pipeline.py --stages evaluation.test','laptop')],
+  checks:['Clean tree (git_dirty false) recorded in provenance','No --rerun-reason, or a logged D-entry if there had to be one']},
+ {n:'5.11',title:'Generate tables and figures; record them',week:'W25',hours:6,tags:['after policy-v1.0'],who:['laptop'],
+  goal:'Every RQ table and figure in <code>results/p5/tables/test</code>, each listed in <code>docs/reproduce.md</code> with its command and tag.',
+  why:'Rule 5. The examiner can regenerate any number in the thesis with one command.',
+  do:[C('python scripts/run_pipeline.py --stages tables.build','laptop')],
+  checks:['reproduce.md has a row per table and figure']},
+ {n:'5.12',title:'Ablations (validation-tuned, test-reported)',week:'W25–26',hours:8,tags:['after policy-v1.0'],who:['laptop','Colab'],
+  goal:'Frozen vs fine-tuned encoders, calibration method, CLIP joint reference — each from runs fixed before the test.',
+  why:'They explain <i>why</i> the main result holds; they are cut first if time runs short.',
+  checks:['Each ablation listed in the config before the test run','Reported as secondary, separately from the RQ tables']}
+]},
+{id:'stD',title:'D · Analysis and close',sub:'≈ 40 h · gate',steps:[
+ {n:'5.13',title:'Error analysis',week:'W26',hours:12,tags:['after policy-v1.0'],who:['you'],
+  goal:'Categorise missed and false detections from the error id lists; the disagreement subset (D-019) analysed separately.',
+  why:'Numbers say how often; errors say why — the discussion chapter needs both.',
+  do:['Inspect only public FineViP/PRISM items and synthetic scenarios; write error types, not personal details.'],
+  checks:['Error types counted per category; examples are synthetic or public'],decisions:['D-019']},
+ {n:'5.14',title:'Threats to validity',week:'W27',hours:8,who:['you'],
+  goal:'A written list: dataset shift, small high-risk counts, synthetic scenarios, label noise (κ), calibration drift, single policy norm.',
+  why:'Rule 7: never overclaim. Examiners trust results whose limits are stated by the author first.',
+  checks:['Each threat links to the number that measures it (κ, ECE, unstable intervals)']},
+ {n:'5.15',title:'Review and freeze results-v1',week:'W28',hours:8,tags:['gate'],who:['Claude','you'],
+  goal:'methodology-reviewer without blockers; results hashed and tagged.',
+  do:[C('uv run python scripts/freeze.py freeze results v1 results/p5/test/evaluation.json results/p5/tables/test/DONE','laptop'),C('git tag -a results-v1 -m "freeze results-v1" && git push origin results-v1','laptop')],
+  checks:['Reviewer: no test-set leakage, intervals per source, no hand-typed number']},
+ {n:'5.16',title:'Hand the results to the writing phase',week:'W28',hours:8,who:['you'],
+  goal:'Results chapter skeleton in P7 that includes the generated tables rather than copying numbers.',
+  checks:['Thesis source includes tables from results/p5/tables/test']},
+ {n:'5.17',title:'Close the phase',week:'W28',hours:4,tags:['gate'],who:['Claude','you'],
+  goal:'README, roadmap and this page say done, with an outcome section citing results-v1.',
+  do:['Ask Claude: "complete phase 5".'],checks:['uv run pytest green']}
+]}];
+Kit.steps(STAGES,'p5',DIAGRAMS);
+
+Kit.checklist('gateList',[
+ 'Evaluation code tested on synthetic scores: bootstrap, runner refusals, calibration, tables (5.2–5.5)',
+ 'Validation rehearsal ran end to end; bugs fixed before any test read (5.6–5.7)',
+ 'Analysis config (comparisons, policy model, bootstrap) frozen with policy-v1.0; supervisor agreed D-053/D-054/D-056 (5.8)',
+ 'Single test run done with a clean tree; any rerun has a logged reason (5.9–5.10)',
+ 'Every RQ table and figure generated and listed in docs/reproduce.md (5.11)',
+ 'Error analysis and threats to validity written; synthetic and real reported separately (5.13–5.14)',
+ 'methodology-reviewer: no blockers; results-v1 frozen and tagged (5.15)',
+ 'README + roadmap + this page updated via /phase-complete 5 (5.17)'],'p5-gate');
+
+const Q=[
+ ['Methodology','Why do you resample people and not posts in the bootstrap?','Posts by one person share style, topics and how they disclose, so they are not independent. Resampling posts treats eight posts of one person as eight independent observations and gives intervals that are too narrow. A cluster bootstrap draws whole split groups — persons for PRISM, images for FineViP, scenarios for the scenario set — which matches how the data was split.','Mention that the unit equals the split group: consistent with rule 2.'],
+ ['Methodology','How do you account for the three seeds in the intervals?','In each resample the metric is computed for every seed and averaged, so the interval reflects both sampling noise over people and training noise over seeds. Per-seed values are also reported so the seed spread is visible on its own.',''],
+ ['Methodology','Why a paired bootstrap for RQ2?','Both detectors are scored on exactly the same posts. Computing B − A on the same resample removes the variation that is common to both — the hard posts are hard for both — so the interval reflects the comparison itself and is much tighter than comparing two independent intervals.','Do not compare overlapping CIs; that test is too conservative.'],
+ ['Methodology','How do you get a p-value from a bootstrap?','Two-sided: twice the smaller share of resampled differences that fall on either side of zero, capped at 1. I report the interval first; the p-value only supports it.',''],
+ ['Methodology','You make several comparisons. What about multiple testing?','The RQ2 family — early vs late fusion, each fusion vs each single modality, on macro-F1 and high-risk recall — is fixed in the config before the test run, and p-values are Holm-adjusted over that family (D-054). Holm controls the family-wise error and is uniformly more powerful than Bonferroni.',''],
+ ['Methodology','Why is the analysis configuration frozen before the test run?','Choosing which comparisons to report after seeing results is a garden of forking paths. Committing configs/eval/p5.yaml with the policy freeze makes it a pre-registration: the Git history shows the plan predates the numbers.',''],
+ ['Methodology','What happens if you find a bug after the test run?','The runner refuses a second test run unless a reason is given; the reason is stored in the results and logged as a decision. Both runs are reported. Hiding the first run would be selective reporting.','The rerun is allowed; silence is not.'],
+ ['Methodology','How is the test split protected in code?','Twice. The guard refuses the test split until the policy-v1.0 tag exists and runs before any score file is opened. The runner then refuses any policy whose status is not frozen. A unit test proves the refusal even when the score folder does not exist.',''],
+ ['Methodology','Why rehearse on validation first?','The whole pipeline — loading, metrics, tables — runs on validation, where mistakes are harmless. Every bug found there is one that does not force a second test run. Rehearsal tables carry a banner and never enter the results chapter.',''],
+ ['RQ1','At which threshold do you report F1?','Each detector at its own thresholds chosen on validation by the same cost rule, so no detector is disadvantaged by another\'s thresholds (D-056). Average precision is reported as well because it is threshold-free.',''],
+ ['RQ1','Why macro and not only micro averages?','Micro averages are dominated by frequent categories; macro gives a rare high-risk category the same weight as a frequent low-risk one, which matches the thesis concern. Categories without positives in the test split are listed and left out of the macro average, never counted as zero.',''],
+ ['RQ2','What if M4 and M3 do not differ significantly?','Then the answer to RQ2 is that there is no evidence of a difference at this sample size, with the interval showing how large a difference could still be. That is a valid finding and it matters in practice: late fusion is cheaper and easier to explain.','Never call a non-significant result "equal".'],
+ ['RQ3','How do you measure the effect of the policy layer?','On the scenario set with expected actions: agreement, missed required warnings and consistency across seeds, with the policy on versus the model-only baseline from the same file. The on − off difference gets a paired bootstrap interval.',''],
+ ['RQ3','Isn\'t the scenario set written by you, so it favours your rules?','It was written before any threshold existed and checked by a second person, and the Git history shows the order. Still, scenarios are synthetic, so RQ3 is reported separately from real data and named as a threat to validity.',''],
+ ['RQ4','What does RQ4 report on test?','The operating point of the frozen policy: post-level high-risk recall, false-warning rate and review rate, each with an interval. The full threshold sweep comes from validation; test only shows where the frozen choice lands.',''],
+ ['Calibration','Why report calibration on test?','The policy compares scores with fixed thresholds chosen on validation. If calibration drifts on test, 0.7 no longer means 70% and the thresholds act differently from what they were chosen for. ECE and reliability bins on test make that visible.',''],
+ ['Calibration','What are the limits of ECE?','It depends on the binning and is unstable with few positives; a category that is almost never positive can look well calibrated by always predicting low. So I fix the binning (10 equal bins, as in Phase 2), also report the Brier score and flag categories without positives.',''],
+ ['Reporting','Why are synthetic and real data reported separately?','They answer different questions and differ in difficulty. Pooling would let the easier synthetic scenarios lift the headline number. The runner computes every block per source, so a pooled number cannot appear by accident.',''],
+ ['Reporting','How can an examiner check a number in your thesis?','Every table is generated from results/p5 by one command listed in docs/reproduce.md with its tag. The results file records the commit, the policy version and the bootstrap settings; rerunning the command reproduces the table exactly because the bootstrap seed is fixed.',''],
+ ['Engineering','What if a resample contains no positive for a category?','Then the metric is undefined for that resample; it is dropped and counted. If fewer than 90% of resamples are valid, the interval is marked unstable (†) instead of being reported as if it were reliable.',''],
+ ['Limitations','What can your evaluation not show?','How real users react to warnings, performance on other platforms or languages, and robustness to adversarial captions. The test sets are public or synthetic, labels have measured disagreement, and one policy encodes one set of norms. These go into the threats-to-validity section.',''],
+ ['What if','What if the interim model served in the demo scores better than the thesis M1?','The interim model is trained on a different label space and never evaluated on the frozen test split, so its numbers are not comparable and are not cited. The thesis M1 is evaluated under the same splits and policy as M2–M4.','Keep the demo model and the thesis result apart.']
+];
+Kit.qbank(Q,'p5-rates');
+</script>
+</body>
+</html>

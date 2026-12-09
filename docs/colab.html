@@ -278,9 +278,11 @@ const STAGES=[
  ['features.extract',2,true,true,'Features of the final manifests — waits for splits-v1 and configs/model/encoders.yaml','results/p2/features_prism.json'],
  ['models.train',2,true,false,'M1–M4 × 3 seeds, fine-tuned and frozen-feature runs','results/p2/train/DONE'],
  ['models.calibrate',2,false,false,'Temperature / isotonic calibration on validation','results/p2/calibration/DONE'],
+ ['models.predict',2,true,false,'Calibrated scores per detector × seed for val; test is scored only after tag policy-v1.0 (guard)','results/p2/scores/val/M4_seed2.parquet'],
  ['policy.sweep',4,false,true,'Threshold sweep and cost-based choice on validation (RQ4); waits for calibrated validation scores; then frozen as policy-v1.0','results/p4/thresholds.json'],
- ['evaluation.test',5,true,false,'Single test-set run with frozen thresholds — refuses without tag policy-v1.0','results/p5/test/DONE'],
- ['tables.build',5,false,false,'Every thesis table and figure generated from results/','results/p5/tables/DONE']
+ ['evaluation.val',5,false,true,'Rehearsal of the evaluation on validation: same code, tables marked REHEARSAL (allowed any time)','results/p5/val/DONE'],
+ ['evaluation.test',5,false,true,'Single test-set run: RQ1–RQ4, bootstrap CIs, calibration, error ids — refuses without tag policy-v1.0 and a frozen policy','results/p5/test/DONE'],
+ ['tables.build',5,false,true,'Every thesis table (Markdown + LaTeX) and reliability figure generated from results/p5','results/p5/tables/test/DONE']
 ];
 (function(){const C=document.getElementById('stageChips');const P=document.getElementById('stagePanel');
  [1,2,4,5].forEach(ph=>{C.insertAdjacentHTML('beforeend',`<div class="muted" style="font-size:13px;margin-top:6px">Phase ${ph}</div>`);
