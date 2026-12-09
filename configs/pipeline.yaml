@@ -259,3 +259,16 @@ stages:
     module: ppc.thesis
     run: python -m ppc.thesis build
     outputs: [thesis/build/thesis.md]
+
+  # ---------------------------------------------------------------- Phase 8 · defence
+  - name: defence.bank         # every phase page's question bank in one drill sheet (D-081)
+    phase: 8
+    module: ppc.defence.bank
+    run: python -m ppc.defence.bank --out defence/build/question-bank.md
+    outputs: [defence/build/question-bank.md]
+
+  - name: defence.slides       # slides with numbers from results/ placeholders → .pptx (D-080)
+    phase: 8
+    module: ppc.thesis
+    run: python -m ppc.thesis build --config defence/slides.yaml
+    outputs: [defence/build/slides.md]

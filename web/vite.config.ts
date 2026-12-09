@@ -55,7 +55,7 @@ export default defineConfig(({ mode }) => {
       environment: "jsdom",
       globals: true,
       setupFiles: ["./src/setupTests.ts"],
-      exclude: ["e2e/**", "node_modules/**"],
+      exclude: ["e2e/**", "demo/**", "node_modules/**"],
       css: false,
       clearMocks: true,
     },

@@ -77,6 +77,7 @@ class Config:
     build_dir: Path
     word_targets: dict[str, int]
     title: str
+    output: str = "thesis.docx"  # file name in build_dir; its suffix picks the pandoc writer
 
     @classmethod
     def load(cls, root: Path, path: str = "thesis/thesis.yaml") -> Config:
@@ -90,10 +91,15 @@ class Config:
             build_dir=root / raw.get("build_dir", "thesis/build"),
             word_targets={str(k): int(v) for k, v in (raw.get("word_targets") or {}).items()},
             title=str(raw.get("title", "")),
+            output=str(raw.get("output", "thesis.docx")),
         )
 
     def chapter_files(self) -> list[Path]:
         return sorted(self.chapters.glob("*.md"))
+
+    def is_results_chapter(self, name: str) -> bool:
+        """``numbers_from_results: ["*"]`` puts every file under the numbers rule (slides)."""
+        return "*" in self.numbers_from_results or name in self.numbers_from_results
 
 
 def _lookup(data: Any, dotted: str) -> Any:
@@ -217,14 +223,14 @@ def process(cfg: Config) -> tuple[Report, dict[str, str]]:
     files = cfg.chapter_files()
     names = {p.name for p in files}
     for name in cfg.numbers_from_results:
-        if name not in names:
+        if name != "*" and name not in names:
             report.errors.append(
                 Issue("thesis/thesis.yaml", 1, f"numbers_from_results lists missing chapter {name}")
             )
     for path in files:
         rel = path.relative_to(cfg.root).as_posix()
         text = path.read_text(encoding="utf-8")
-        results_chapter = path.name in cfg.numbers_from_results
+        results_chapter = cfg.is_results_chapter(path.name)
         report.words[path.name] = word_count(text)
 
         comments = [m.span() for m in COMMENT.finditer(text)]
@@ -268,18 +274,18 @@ def process(cfg: Config) -> tuple[Report, dict[str, str]]:
 
 
 def build(cfg: Config, pandoc: str | None = None) -> tuple[Report, Path | None]:
-    """Write build/thesis.md and, if pandoc is available, build/thesis.docx."""
+    """Write build/<output>.md and, if pandoc is available, build/<output> (.docx or .pptx)."""
     report, resolved = process(cfg)
     if report.errors:
         return report, None
     cfg.build_dir.mkdir(parents=True, exist_ok=True)
-    md = cfg.build_dir / "thesis.md"
+    md = cfg.build_dir / f"{Path(cfg.output).stem}.md"
     head = f"---\ntitle: {json.dumps(cfg.title)}\n---\n\n" if cfg.title else ""
     md.write_text(head + "\n\n".join(t.strip() for t in resolved.values()) + "\n", encoding="utf-8")
     exe = pandoc or shutil.which("pandoc")
     if not exe:
         return report, md
-    out = cfg.build_dir / "thesis.docx"
+    out = cfg.build_dir / cfg.output
     cmd = [exe, str(md), "-o", str(out), f"--resource-path={cfg.root}"]
     bib = cfg.bibliography
     if bib.is_file() and re.search(r"@\w+\s*\{", bib.read_text(encoding="utf-8")):
