@@ -7,11 +7,14 @@ COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY src ./src
 COPY policy ./policy
+# Committed result reports only (served read-only by GET /results and GET /datasets).
+COPY results ./results
 RUN uv sync --frozen --no-dev
 ARG GIT_SHA=dev
 ENV PPC_GIT_SHA=${GIT_SHA} PATH="/app/.venv/bin:$PATH"
-# Run as non-root; the container has no writable volume, so uploads cannot be persisted.
-RUN useradd --uid 10001 --no-create-home app
+# Run as non-root; uploads are never written anywhere. The only file the API may write is the
+# metadata-only history database at PPC_HISTORY_DB (D-065), when that is set.
+RUN useradd --uid 10001 --no-create-home app && mkdir /history && chown 10001 /history
 USER 10001
 EXPOSE 8000
 HEALTHCHECK CMD python -c "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"

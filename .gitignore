@@ -26,3 +26,7 @@ web/dist/
 .env.*
 *.local.json
 *.tsbuildinfo
+
+# local metadata-only history database (D-065)
+.ppc/
+*.sqlite

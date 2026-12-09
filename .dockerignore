@@ -2,7 +2,9 @@
 .venv
 **/node_modules
 web/dist
-results
+results/**
+!results/p1/*.json
+!results/p5/*/evaluation.json
 mlruns
 data/raw
 **/__pycache__
