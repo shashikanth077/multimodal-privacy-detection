@@ -141,7 +141,14 @@ def test_openapi_documents_the_upload() -> None:
     props = spec["paths"]["/analyze"]["post"]["requestBody"]["content"]["multipart/form-data"][
         "schema"
     ]["properties"]
-    assert set(props) == {"image", "caption", "variant", "policy_on", "save_history"}
+    assert set(props) == {
+        "image",
+        "caption",
+        "variant",
+        "policy_on",
+        "save_history",
+        "compare",
+    }
     assert "AnalyzeResponse" in spec["components"]["schemas"]
 
 

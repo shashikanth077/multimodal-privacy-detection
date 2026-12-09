@@ -229,6 +229,25 @@ def test_api_refuses_variants_the_model_cannot_serve(pipeline) -> None:
     assert r.status_code == 409 and "labels-v1" in r.json()["detail"]
 
 
+def test_compare_reports_views_the_model_cannot_serve(pipeline) -> None:
+    """D-072: the interim model serves image only; the other views say why, nothing is faked."""
+    c = TestClient(
+        create_app(Settings(model_dir=str(pipeline["bundle"]), policy_file=str(pipeline["policy"])))
+    )
+    r = c.post(
+        "/analyze",
+        files={"image": ("x.png", png((250, 10, 10)))},
+        data={"variant": "M1", "compare": "true"},
+    )
+    assert r.status_code == 200
+    views = {v["view"]: v for v in r.json()["comparison"]}
+    assert views["image"]["available"] and views["image"]["detector"] == "M1"
+    assert views["image"]["categories"] == r.json()["categories"]
+    for name in ("caption", "combined"):
+        assert views[name]["available"] is False and "labels-v1" in views[name]["reason"]
+        assert views[name]["categories"] == [] and views[name]["action"] is None
+
+
 def test_api_refuses_to_start_with_a_mismatched_policy(pipeline) -> None:
     with pytest.raises(bundle.BundleError, match="categories differ"):
         create_app(

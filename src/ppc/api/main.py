@@ -149,6 +149,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                                     "default": "M4",
                                 },
                                 "policy_on": {"type": "boolean", "default": True},
+                                "compare": {
+                                    "type": "boolean",
+                                    "default": False,
+                                    "description": "also return image-only, caption-only and "
+                                    "combined views of the same upload (D-072)",
+                                },
                                 "save_history": {
                                     "type": "boolean",
                                     "default": False,
@@ -167,6 +173,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         up = await upload.parse(request)
         save = up.save_history
         result = service.analyze(up)
+        if up.compare:
+            result.comparison = service.compare(up, result)
         del up  # drop the only reference to the image bytes before responding
         client = client_key(request) if save and history.enabled else None
         if client:  # opt-in, history on, browser key present; otherwise nothing is kept
