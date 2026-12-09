@@ -1,0 +1,106 @@
+name: Ops check (load + privacy)
+
+# Evidence for the deployment chapter (Phase 6, D-061), against a deployed environment:
+# 1. privacy check: no-store, CORS limited to the web app, errors never echo input, https only;
+# 2. log scan: the random marker sent in captions/files never appears in the container logs,
+#    while the access lines of the same requests do (so an empty search is not vacuous);
+# 3. small load test: cold start, p50/p95/p99 latency, error rate.
+# Results are numbers only and come back as a workflow artifact (results/p6/*.json).
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [staging, prod]
+        default: staging
+      requests:
+        description: Load-test requests (keep small; the API scales to two replicas)
+        default: "100"
+  schedule:
+    - cron: "17 5 * * 1"   # Mondays, staging only: catches regressions in headers/CORS/logging
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment || 'staging' }}
+    env:
+      RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+      ENV_NAME: ${{ inputs.environment || 'staging' }}
+      N: ${{ inputs.requests || '100' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv python install 3.11 && uv sync --frozen
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Find the deployed API, web origin and log workspace
+        id: env
+        run: |
+          API="https://$(az containerapp show -g "$RG" -n "ca-ppc-$ENV_NAME-api" --query properties.configuration.ingress.fqdn -o tsv)"
+          SA=$(az storage account list -g "$RG" --query '[0].name' -o tsv)
+          WEB=$(az storage account show -n "$SA" --query primaryEndpoints.web -o tsv)
+          WS=$(az monitor log-analytics workspace show -g "$RG" -n "log-ppc-$ENV_NAME" --query customerId -o tsv)
+          echo "api=$API" >> "$GITHUB_OUTPUT"; echo "web=${WEB%/}" >> "$GITHUB_OUTPUT"; echo "ws=$WS" >> "$GITHUB_OUTPUT"
+          echo "API $API · web ${WEB%/}"
+
+      - name: Privacy check
+        id: privacy
+        run: |
+          uv run python -m ppc.ops.privacy_check "${{ steps.env.outputs.api }}" \
+            --web-origin "${{ steps.env.outputs.web }}" --out "results/p6/privacy_$ENV_NAME.json" | tee privacy.txt
+          echo "marker=$(grep '^marker=' privacy.txt | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+
+      - name: Load test
+        run: |
+          uv run python -m ppc.ops.load_test "${{ steps.env.outputs.api }}" --n "$N" --concurrency 10 \
+            --out "results/p6/load_$ENV_NAME.json"
+
+      - name: Log scan — the marker must never reach the logs
+        env:
+          WS: ${{ steps.env.outputs.ws }}
+          MARKER: ${{ steps.privacy.outputs.marker }}
+        run: |
+          az config set extension.use_dynamic_install=yes_without_prompt >/dev/null
+          q() { az monitor log-analytics query -w "$WS" --analytics-query "$1" --query '[0].n' -o tsv; }
+          APP="ca-ppc-$ENV_NAME-api"
+          # Wait for ingestion: the access lines of this run's POSTs must be visible first.
+          for i in $(seq 1 20); do
+            SEEN=$(q "ContainerAppConsoleLogs_CL | where TimeGenerated > ago(1h) and ContainerAppName_s == '$APP' and Log_s has '\"path\": \"/analyze\"' | count | project n=Count")
+            [ "${SEEN:-0}" -gt 0 ] && break
+            echo "waiting for log ingestion ($i/20)"; sleep 30
+          done
+          [ "${SEEN:-0}" -gt 0 ] || { echo "no access lines ingested — cannot prove the marker is absent"; exit 1; }
+          HITS=$(q "union isfuzzy=true ContainerAppConsoleLogs_CL, ContainerAppSystemLogs_CL | where TimeGenerated > ago(1h) | where tostring(pack_all()) has '$MARKER' | count | project n=Count")
+          echo "access lines seen: $SEEN · marker hits: ${HITS:-0}"
+          python3 - "$ENV_NAME" "$SEEN" "${HITS:-0}" <<'PY'
+          import json, sys
+          env, seen, hits = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+          json.dump({"access_lines_seen": seen, "marker_hits": hits, "passed": hits == 0},
+                    open(f"results/p6/logscan_{env}.json", "w"), indent=2)
+          PY
+          [ "${HITS:-0}" -eq 0 ] || { echo "uploaded content reached the logs"; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ops-check-${{ env.ENV_NAME }}
+          path: results/p6/*.json
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Ops check \`$ENV_NAME\`"
+            for f in results/p6/*.json; do echo "- \`$f\`"; done
+            echo; echo '```'; jq -c '.latency_ms? // .passed? // empty' results/p6/*.json; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
