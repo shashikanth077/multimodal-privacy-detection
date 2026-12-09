@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 6 Azure Production</title>
+<style>
+/*KIT:CSS*/
+.rung{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:start}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.tok{font-family:var(--mono);font-size:12px;padding:1px 5px;border-radius:4px;background:var(--accent-soft)}
+</style>
+</head>
+<body data-phase="6" data-phase-status="current">
+<nav class="toc">
+  <a href="index.html">← Roadmap</a><a href="#overview">Release ladder</a><a href="#guide">Step-by-step</a>
+  <a href="#gate">Gate</a><a href="#decisions">Decisions</a><a href="#risks">Risks</a><a href="#defence">Defence Q&amp;A</a>
+</nav>
+<button class="toggle" id="themeBtn">◐ Theme</button>
+<main>
+  <span class="pill">Phase 6 of 8</span> <span class="pill">Weeks 29–33 (infra started early, D-058)</span> <span class="pill">≈ 80 h</span>
+  <span class="pill gate">Gate W33 · tag app-v1.0 (release v1.0.0)</span> <span class="pill">Objective 5 · demo</span>
+  <h1>Real API and Azure production</h1>
+  <div class="note"><b>Parallel mode (D-058).</b> Built now, with no frozen artefact needed: the prod release rules,
+    cost guardrails, the read-only Policy screen (<code>GET /policy</code>), an automated privacy check with a log scan,
+    and a load test. A real detector already runs in Azure: the interim image-only model (D-049, D-050). Swapping in the
+    frozen thesis detectors and the frozen policy waits for <code>policy-v1.0</code>. Steps marked ⏳ wait.</div>
+  <p class="lede">The app is a thin demo of the thesis result: one image and caption in, one action with a fixed reason out,
+    nothing stored. This phase makes that demo production-grade without making it bigger: only tagged, checked releases reach
+    prod; spending is capped and alerted; and the claim "uploads are never stored or logged" is tested against the running
+    system, not just asserted.</p>
+  <div class="progress" aria-label="Phase progress"><div id="pbar"></div></div>
+  <div class="muted" id="ptext" style="font-size:13px">0 steps done</div>
+
+  <h2 id="overview">Release ladder · what may run where (D-059)</h2>
+  <p class="muted">Pick a target and what <code>configs/serving.yaml</code> serves. The verdict mirrors
+    <code>ppc.ops.release_check</code>, which <code>deploy.yml</code> runs before it builds anything.</p>
+  <div class="card" id="ladder"></div>
+
+  <h2 id="guide">Step-by-step guide</h2>
+  <div class="layout2">
+    <nav class="rail" id="rail" aria-label="Steps"></nav>
+    <div id="steps"></div>
+  </div>
+
+  <h2 id="gate">Gate W33 · tag <code>app-v1.0</code></h2>
+  <div class="card tasks" id="gateList"></div>
+
+  <h2 id="decisions">Decisions in this phase</h2>
+  <div class="card scrollx"><table>
+    <tr><th>ID</th><th>Decision</th><th>Status</th></tr>
+    <tr><td>D-058</td><td>Phase 6 starts in parallel for infrastructure, ops checks and the Policy screen; frozen detectors wait for policy-v1.0</td><td>decided (user)</td></tr>
+    <tr><td>D-059</td><td>Release rules: prod only from a vX.Y.Z tag on master, never the mock, policy interim or frozen; v1+ (app-v1.0) only the frozen rules.yaml and a non-interim model</td><td>decided</td></tr>
+    <tr><td>D-060</td><td>Cost guardrails: scale to zero, ≤ 2 replicas, Log Analytics daily cap, monthly budget alerts (10 staging / 20 prod in billing currency); recipients only in a GitHub variable</td><td>decided · amounts open</td></tr>
+    <tr><td>D-061</td><td>Ops evidence: privacy check + log scan with a random marker + small load test, run by a manual/weekly workflow; results as JSON artefacts</td><td>decided</td></tr>
+    <tr><td>D-062</td><td>GET /policy and a read-only Policy screen show exactly the served policy (no copy in the front-end)</td><td>decided</td></tr>
+    <tr><td>D-063</td><td>Every API response carries Cache-Control: no-store</td><td>decided</td></tr>
+    <tr><td>D-049 · D-050</td><td>Interim model and its Release → Blob → API path (already live)</td><td>decided</td></tr>
+  </table></div>
+
+  <h2 id="risks">Risks and fallbacks</h2>
+  <div class="card scrollx"><table>
+    <tr><th>Risk</th><th>Signal</th><th>Fallback</th></tr>
+    <tr><td>Uploaded content reaches logs</td><td>log scan finds the marker</td><td>Workflow fails; fix before any release; privacy-reviewer re-runs</td></tr>
+    <tr><td>Cold start too slow for a live demo</td><td>first_response_ms in the load result</td><td>Open the app 2 minutes early; offline Docker Compose fallback (P8); never set minReplicas > 0 without a decision</td></tr>
+    <tr><td>Costs grow unnoticed</td><td>budget alert e-mail</td><td>Scale-to-zero and caps limit damage; delete prod (cut order: prod goes before staging)</td></tr>
+    <tr><td>Interim model mistaken for the thesis result</td><td>screenshots without the label</td><td>Result footer, Policy screen status note and model name in every response say "interim"</td></tr>
+    <tr><td>Frozen M4 too large or slow on CPU</td><td>p95 latency on staging</td><td>ONNX + smaller batch; serve M3 (late fusion) if equal within the RQ2 interval — a decision with numbers</td></tr>
+    <tr><td>Prod deployed from an unreviewed commit</td><td>tag not on master</td><td>Release check refuses; prod environment needs a reviewer's approval</td></tr>
+  </table></div>
+
+  <h2 id="defence">Defence question bank — Phase 6</h2>
+  <div class="row" id="filters"></div>
+  <div class="row" style="margin:10px 0"><button class="btn primary" id="drillBtn">🎲 Drill: random question</button><span class="muted" id="rateSummary"></span></div>
+  <div class="card" id="drill" style="display:none"></div>
+  <div id="qList"></div>
+  <p class="muted" style="margin-top:40px">Previous: <a href="phase-05-evaluation.html">Phase 5</a> · Roadmap: <a href="index.html">all phases</a></p>
+</main>
+<script>
+/*KIT:JS*/
+
+// ======================================================================= release ladder (mirrors ppc.ops.release_check.check)
+(function(){const c=document.getElementById('ladder');
+ const st={env:'prod',ref:'refs/tags/v0.2.0',serving:'interim',master:true,tag:false};
+ const SERV={mock:{model:null,policy:'policy/rules.mock.yaml',status:'mock'},interim:{model:'interim-m1-clip-b32-v0.1',policy:'policy/rules.interim.yaml',status:'interim'},frozen:{model:'m4-early-v1',policy:'policy/rules.yaml',status:'frozen'}};
+ function check(){if(st.env==='staging')return [];const e=[];const s=SERV[st.serving];const m=/^refs\/tags\/v(\d+)\.(\d+)\.(\d+)$/.exec(st.ref);
+  if(!m)e.push('prod deploys only from a version tag vX.Y.Z');if(!st.master)e.push('the tagged commit is not on master');
+  if(!s.model)e.push('serving.yaml serves the mock detector; prod never does');
+  if(!['interim','frozen'].includes(s.status))e.push(`policy status '${s.status}': prod needs interim or frozen`);
+  if(m&&+m[1]>=1){if(s.policy!=='policy/rules.yaml'||s.status!=='frozen')e.push('v1+ (app-v1.0) must serve the frozen policy/rules.yaml');
+   if(!st.tag)e.push('v1+ needs the tag policy-v1.0');if(s.model&&s.model.startsWith('interim'))e.push('v1+ must not serve the interim model')}return e}
+ const sel=(k,opts,label)=>`<label style="display:block;margin:4px 0">${label} <select data-k="${k}" style="font:inherit;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:6px">${opts.map(o=>`<option value="${o[0]}" ${st[k]===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label>`;
+ c.innerHTML=`<div class="grid g2"><div>${sel('env',[['staging','staging (push to master)'],['prod','prod (tag, approval)']],'Target')}
+  ${sel('ref',[['refs/heads/master','branch master'],['refs/tags/v0.2.0','tag v0.2.0'],['refs/tags/v1.0.0','tag v1.0.0 (app-v1.0)']],'Git ref')}
+  ${sel('serving',[['mock','mock detector + mock policy'],['interim','interim M1 + interim policy'],['frozen','frozen M4 + rules.yaml']],'serving.yaml')}
+  <label style="display:block;margin:4px 0"><input type="checkbox" data-c="master" checked> tagged commit is on master</label>
+  <label style="display:block;margin:4px 0"><input type="checkbox" data-c="tag"> tag policy-v1.0 exists</label></div><div id="verdict"></div></div>`;
+ function draw(){const e=check();c.querySelector('#verdict').innerHTML=e.length?`<div class="banner" style="border-left:8px solid var(--bad);background:var(--bad-soft);border-radius:10px;padding:8px 12px"><b>✗ Refused</b><ul style="margin:6px 0 0 18px">${e.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:
+  `<div style="border-left:8px solid var(--ok);background:var(--ok-soft);border-radius:10px;padding:8px 12px"><b>✓ Release check passed</b><p class="muted" style="margin:6px 0 0">${st.env==='prod'?'The prod environment still needs a reviewer\'s approval in GitHub before the job runs.':'Every push to master deploys staging; the smoke test then requires the configured model to answer.'}</p></div>`}
+ c.querySelectorAll('select').forEach(s=>s.onchange=()=>{st[s.dataset.k]=s.value;draw()});
+ c.querySelectorAll('input[data-c]').forEach(i=>i.onchange=()=>{st[i.dataset.c]=i.checked;draw()});draw()})();
+
+// ======================================================================= step diagrams
+const DIAGRAMS={
+ marker(c){const s=el('svg',{viewBox:'0 0 560 230',width:'100%',role:'img','aria-label':'Where the marker may and may not go'},c);s.id='mksvg';const ar=arrowDef(s);
+  const N=[{x:10,y:90,w:110,h:50,t:'privacy_check',s:'caption + marker',d:'Sends captions and a fake "image" containing a fresh random marker (<span class="tok">ppcmark…</span>, 31 characters). No real image is ever used.'},
+   {x:170,y:90,w:110,h:50,t:'API (memory)',s:'parse → score',cls:'hot',d:'The upload is parsed in memory (spool limit above the size cap, D-042), scored and dropped. Nothing is written to disk.'},
+   {x:340,y:14,w:200,h:50,t:'response',s:'offsets, not text · no-store',d:'Checked: the answer contains caption <i>offsets</i>, never the caption itself; errors (413/415/422) never echo input; <code>Cache-Control: no-store</code> so no browser or proxy keeps it.'},
+   {x:340,y:90,w:200,h:50,t:'access log',s:'method · path · status · ms',d:'The only log line per request. The workflow first waits until these lines for this run are ingested in Log Analytics — otherwise "no marker found" would prove nothing.'},
+   {x:340,y:166,w:200,h:50,t:'Log Analytics search',s:'marker hits must be 0',cls:'hot',d:'Searches console and system logs of the last hour for the marker. One hit fails the workflow and blocks the release.'}];
+  const panel=document.createElement('div');panel.className='panel';panel.textContent='Click a box — or step through.';
+  const g=N.map(n=>box(s,n,e=>{select(s,e);panel.innerHTML=n.d}));
+  el('line',{x1:120,x2:168,y1:115,y2:115,class:'edge','marker-end':ar},s);
+  [[39],[115],[191]].forEach(([y])=>el('path',{d:`M280,115 C310,115 310,${y} 338,${y}`,fill:'none',class:'edge','marker-end':ar},s));
+  const b=document.createElement('button');b.className='btn';b.textContent='▶ step through';let k=0;b.onclick=()=>{select(s,g[k]);panel.innerHTML=`<b>${k+1}/${N.length}</b> · `+N[k].d;k=(k+1)%N.length};
+  c.appendChild(b);c.appendChild(panel)},
+ guards(c){const s=el('svg',{viewBox:'0 0 560 190',width:'100%',role:'img','aria-label':'Cost guardrails'},c);s.id='gdsvg';
+  const L=[['scale to zero','minReplicas 0','No requests → no compute cost. The price is a cold start of the first request (measured by the load test).'],
+   ['≤ 2 replicas','maxReplicas 2','A traffic spike cannot multiply compute beyond two replicas; requests queue instead.'],
+   ['log cap','0.2 GB / day','Log Analytics stops ingesting above the daily cap; logs only hold method, path, status, latency anyway.'],
+   ['Basic ACR · LRS','smallest tiers','The registry and storage use the cheapest tiers that work; no premium features are needed for a demo.'],
+   ['budget alerts','50 · 80 · 100 % + forecast','E-mails when spending crosses the monthly budget (D-060). Alerts warn — they do not stop spending; the layers above do the limiting.']];
+  const panel=document.createElement('div');panel.className='panel';panel.textContent='Click a layer.';
+  L.forEach(([t,sub,d],i)=>box(s,{x:10+i*22,y:10+i*34,w:300,h:30,t:`${t} · ${sub}`,cls:i===4?'hot':''},g=>{select(s,g);panel.innerHTML=d}));
+  txt(s,446,30,'↑ hard limits','lbl');txt(s,446,166,'↓ early warning','lbl');c.appendChild(panel)}
+};
+
+// ======================================================================= steps
+const C=(cmd,where)=>({cmd,where});
+const STAGES=[
+{id:'stA',title:'A · Production foundations (built now)',sub:'≈ 30 h · D-058',steps:[
+ {n:'6.1',title:'Scope the parallel start',week:'W29 (started W2)',hours:2,who:['you'],
+  goal:'Know what of Phase 6 is valid before the frozen detectors exist.',
+  why:'The deployment chapter needs evidence about privacy, cost and reliability; that evidence does not depend on which model is served.',
+  do:['Now: release rules, guardrails, Policy screen, privacy check, load test (6.2–6.7).','After policy-v1.0: frozen detectors in the app (6.8–6.12).','Release v1.0.0 = app-v1.0 (6.13–6.17).'],
+  checks:['D-058 agreed'],decisions:['D-058']},
+ {n:'6.2',title:'Release rules in code',week:'W29',hours:5,who:['laptop'],
+  goal:'<code>ppc.ops.release_check</code> decides what may be deployed where; <code>deploy.yml</code> runs it first.',
+  why:'"Only the frozen thesis policy in the v1 demo" must not depend on remembering it on release day.',
+  do:[C('uv run python -m ppc.ops.release_check --env prod --ref refs/tags/v0.1.0','laptop'),'Try the ladder above: prod refuses the mock, a branch, an untagged or off-master commit; v1+ refuses anything but the frozen policy.'],
+  expect:{pre:'REFUSED: configs/serving.yaml serves the mock detector; prod never does\nREFUSED: policy status \'mock\': prod needs an interim or frozen policy',src:'run on this branch, 2026-12-09 (serving.yaml still serves the mock)'},
+  checks:['7 release-check cases in tests/test_api_policy_privacy.py pass','The prod GitHub environment has a required reviewer'],decisions:['D-059']},
+ {n:'6.3',title:'Cost guardrails',week:'W29',hours:4,who:['laptop','you'],diagram:'guards',
+  goal:'Spending is limited by design and alerted by a budget per resource group.',
+  why:'A student subscription must not be drained by a forgotten demo; examiners ask about operating cost.',
+  do:['<code>infra/main.bicep</code>: budget (alerts at 50/80/100% actual, 100% forecast), created only when recipients are given.','GitHub → Settings → Environments (staging, prod) → variable <code>BUDGET_ALERT_EMAILS</code> (comma-separated). Never commit an address.'],
+  checks:['Bicep builds in CI','Budget visible in Azure Cost Management after the next deploy'],
+  pitfalls:['A budget does not stop spending. The limits are scale-to-zero, maxReplicas and the log cap.'],decisions:['D-060']},
+ {n:'6.4',title:'Policy screen from GET /policy',week:'W30',hours:5,who:['laptop'],
+  goal:'A read-only table of the served rules: id, category, condition, action (icon + word), reason, source, version and status.',
+  why:'"Rules that others can read and question" — shown live at the defence. Reading it from the API means the screen can never drift from what is applied.',
+  do:[C('cd web && npm test','laptop'),C('cd web && npm run e2e -- --trace off','laptop')],
+  expect:{pre:'Tests  16 passed (16)\n1 passed (E2E, now also opens the Policy screen)',src:'web tests and Playwright E2E on 2026-12-09 (mock and interim-model modes)'},
+  checks:['Status note says mock / interim / draft / frozen in plain words','No threshold is typed in the front-end'],decisions:['D-062']},
+ {n:'6.5',title:'Privacy check and log scan',week:'W30',hours:8,who:['laptop','GitHub'],diagram:'marker',
+  goal:'Evidence that uploads are not cached, echoed or logged — measured on the running deployment.',
+  why:'"Never stored or logged" is the central privacy claim. A test against the code is good; a check against the deployed system and its real logs is evidence.',
+  do:[C('uv run python -m ppc.ops.privacy_check http://localhost:8000 --web-origin http://localhost:5173','laptop'),'GitHub → Actions → <b>Ops check (load + privacy)</b> → Run workflow (staging). It runs weekly on staging too.'],
+  checks:['All checks PASS; log scan: access lines seen > 0 and marker hits = 0','results/p6/privacy_staging.json and logscan_staging.json downloaded from the artifact'],
+  pitfalls:['An empty log search proves nothing unless the same run\'s access lines are visible — the workflow waits for them.'],decisions:['D-061','D-063']},
+ {n:'6.6',title:'Load test',week:'W30',hours:4,who:['GitHub'],
+  goal:'Cold start, p50/p95/p99 latency and error rate of POST /analyze on staging.',
+  why:'Numbers for the deployment chapter and a check that the CPU model is fast enough for a live demo.',
+  do:[C('uv run python -m ppc.ops.load_test https://<staging-api> --n 100 --concurrency 10 --out results/p6/load_staging.json','laptop or workflow')],
+  checks:['error rate ≤ 1%','numbers cited only from results/p6/load_staging.json']},
+ {n:'6.7',title:'First prod release with the interim model (v0.x)',week:'W30',hours:2,tags:['needs you'],who:['you'],
+  goal:'Prod exists and serves the interim model, clearly labelled, before the thesis model is ready.',
+  why:'Finds prod-only problems (approval, identity, model download) months before the defence.',
+  do:['Publish the interim bundle to the prod Blob: Actions → Publish model → environment prod.','Merge the serving.yaml PR; then tag from master: <code>git tag v0.1.0 && git push origin v0.1.0</code>; approve the prod job.'],
+  checks:['Release check passed in the prod job','Ops check (prod) green']}
+]},
+{id:'stB',title:'B · Thesis detectors in the app',sub:'≈ 30 h · after policy-v1.0',steps:[
+ {n:'6.8',title:'Export the frozen detectors to ONNX bundles',week:'W29–30',hours:8,tags:['after policy-v1.0','GPU'],who:['Colab'],
+  goal:'Bundles for the served detector(s): image and text encoders, fusion head, calibration, SHA256SUMS.',
+  why:'The same bundle format as the interim model (D-050): hash-verified, CPU-only, no train/serve skew.',
+  checks:['Bundle hashes recorded with models-v1']},
+ {n:'6.9',title:'Serve M1–M4 with real evidence',week:'W30–31',hours:10,tags:['after policy-v1.0'],who:['laptop'],
+  goal:'Per-category scores with evidence image / caption / both, image and caption scores for disagreement rules, caption spans.',
+  why:'The policy\'s evidence and disagreement conditions need them; the UI explains findings with them.',
+  checks:['409 disappears for M2–M4','API tests cover each variant']},
+ {n:'6.10',title:'Parity with the frozen validation scores',week:'W31',hours:4,tags:['after policy-v1.0'],who:['laptop'],
+  goal:'The API reproduces the frozen validation scores within 1e-3.',
+  why:'The demo must show the evaluated model, not a near copy.',
+  checks:['verify step green for every served bundle']},
+ {n:'6.11',title:'Switch staging to the frozen model and rules.yaml',week:'W31',hours:4,tags:['after policy-v1.0'],who:['you'],
+  goal:'<code>configs/serving.yaml</code> → frozen model + <code>policy/rules.yaml</code>, via a reviewed PR.',
+  checks:['Deploy smoke test requires the configured model','Policy screen says "frozen"']},
+ {n:'6.12',title:'Ops check with the real model',week:'W32',hours:4,tags:['after policy-v1.0'],who:['GitHub'],
+  goal:'Privacy check, log scan and load test against staging serving the frozen detector.',
+  checks:['results/p6/*_staging.json committed via PR and listed in docs/reproduce.md']}
+]},
+{id:'stC',title:'C · Release and close',sub:'≈ 20 h · gate',steps:[
+ {n:'6.13',title:'Reviews',week:'W32',hours:4,tags:['gate'],who:['Claude'],
+  goal:'privacy-reviewer and azure-devops reviews without blockers.',
+  checks:['No secrets, no upload persistence, least-privilege roles confirmed']},
+ {n:'6.14',title:'Release v1.0.0 to prod',week:'W33',hours:4,tags:['gate'],who:['you'],
+  goal:'Tag v1.0.0 from master; the release check accepts only the frozen policy and model; approve.',
+  do:[C('git tag -a v1.0.0 -m "app-v1.0" && git push origin v1.0.0','laptop'),C('git tag -a app-v1.0 -m "app-v1.0" && git push origin app-v1.0','laptop')],
+  checks:['Ops check (prod) green','Release check passed in the job log']},
+ {n:'6.15',title:'Offline fallback',week:'W33',hours:4,who:['laptop'],
+  goal:'Docker Compose runs the same frozen bundle without Azure (for the defence room).',
+  checks:['docker compose up serves the frozen model offline']},
+ {n:'6.16',title:'Deployment material for the thesis',week:'W33',hours:4,who:['you'],
+  goal:'Architecture figure, costs from the bill, ops results, threats (cold start, single region).',
+  checks:['Every number from results/p6 or the Azure bill, listed in reproduce.md']},
+ {n:'6.17',title:'Close the phase',week:'W33',hours:4,tags:['gate'],who:['Claude','you'],
+  goal:'README, roadmap and this page say done, with an outcome section.',do:['Ask Claude: "complete phase 6".'],checks:['uv run pytest green']}
+]}];
+Kit.steps(STAGES,'p6',DIAGRAMS);
+
+Kit.checklist('gateList',[
+ 'Release rules in code and run by deploy.yml; prod environment needs approval (6.2)',
+ 'Cost guardrails deployed; budget alerts reach the owner (6.3)',
+ 'Policy screen reads GET /policy; E2E covers it (6.4)',
+ 'Privacy check + log scan green on staging and prod; results saved (6.5, 6.12)',
+ 'Load test results for staging with the frozen model (6.6, 6.12)',
+ 'Frozen detector(s) served with parity < 1e-3 and rules.yaml (6.8–6.11)',
+ 'privacy-reviewer and azure-devops: no blockers (6.13)',
+ 'v1.0.0 released to prod; tag app-v1.0; offline fallback works (6.14–6.15)',
+ 'README + roadmap + this page updated via /phase-complete 6 (6.17)'],'p6-gate');
+
+const Q=[
+ ['Privacy','How do you know uploads are never logged?','Three layers. In code, the only log line holds method, path, status and latency, and uploads stay in memory (tests prove no temp file is written). Against the deployment, the ops-check workflow sends a random marker in captions and files and searches Log Analytics for it: zero hits. And that search only counts because the same run\'s access lines are visible in the logs, so an empty result is not just missing data.','Mention the non-vacuous check — it is the part examiners like.'],
+ ['Privacy','Why Cache-Control: no-store?','Without it a browser or a proxy may keep a copy of the answer, which contains what the post may reveal. no-store tells every cache not to keep it, so nothing about a post outlives the request on the network path we control.',''],
+ ['Privacy','Can another website call your API with users\' posts?','CORS allows only the web app\'s own origin; the privacy check confirms that a foreign origin gets no allow-origin header. CORS is a browser protection, not authentication — but the API stores nothing, so there is nothing to steal from it.','Don\'t oversell CORS as security.'],
+ ['Privacy','Is your system GDPR-compliant?','I do not claim that — compliance is a legal assessment of a whole processing context. I claim data minimisation and storage limitation by design: nothing is stored, logs carry no content, data stays in an EU region, and these properties are tested.','Never say "GDPR-compliant".'],
+ ['Privacy','Where is data processed?','In Azure Sweden Central: the API, the model weights and the logs. The browser sends the image straight to the API; nothing goes to a third-party service and no language model is called.',''],
+ ['Deployment','How does a change reach production?','A merge to master deploys staging automatically, with a smoke test that requires the configured model. Production deploys only from a version tag on master, after a release check in code and a reviewer\'s approval in the GitHub prod environment.',''],
+ ['Deployment','What does the release check enforce?','Prod never serves the mock; its policy must be interim or frozen; it must come from a vX.Y.Z tag on master. From v1.0.0 — the thesis demo — only the frozen rules.yaml with the policy-v1.0 tag and a non-interim model are accepted.',''],
+ ['Deployment','Why is there an interim model in production at all?','To find production-only problems early — identity, model download, approval — and to have a real model in the demo while labels are being made. It is labelled as interim in every response and on the Policy screen, and v1.0.0 refuses it.',''],
+ ['Deployment','How does the API get the model without secrets?','The Container App has a managed identity with read access to the models/ container only. It fetches the bundle, verifies every file against SHA256SUMS and refuses to start on a mismatch or if the policy\'s categories differ from the model\'s.',''],
+ ['Deployment','How does GitHub deploy without a stored secret?','OpenID Connect: GitHub issues a short-lived token for a job in a named environment, and Azure trusts only that subject. There is no client secret anywhere to leak.',''],
+ ['Cost','What does the demo cost and what stops it from growing?','The numbers come from the Azure bill. The design keeps them small: the API scales to zero, at most two replicas, the smallest registry and storage tiers, and a daily cap on log ingestion. A monthly budget per resource group sends alerts at 50, 80 and 100% and on forecast.','Say "from the bill", not a typed number.'],
+ ['Cost','Does a budget stop spending?','No, Azure budgets only alert. The hard limits are architectural: scale to zero, the replica cap and the log cap. The budget is the early warning on top.',''],
+ ['Performance','What is the price of scale-to-zero?','A cold start on the first request after idle time; the load test measures it separately from the steady-state latency. For the defence I open the app a few minutes early, and an offline Docker Compose version is the fallback.',''],
+ ['Performance','How did you test load?','A small load test against staging: generated 1x1 images, 10 concurrent requests, percentiles of latency and the error rate, saved as JSON. Small on purpose — it is a demo with two replicas, and I am measuring whether a live demonstration is responsive, not building a product.',''],
+ ['Design','Why does the Policy screen read the policy from the API?','So it can never show something different from what is applied. A copy in the front-end would drift the first time a threshold changed.',''],
+ ['Design','Why not add user accounts or history?','Both would mean storing data about people, contradicting the storage-limitation design, and the thesis does not measure them. The app stays a thin demo of the result.',''],
+ ['Design','Why ONNX on CPU instead of a GPU endpoint?','A GPU endpoint costs money while idle and cannot scale to zero cheaply. Frozen encoders run acceptably on CPU through onnxruntime, and the same file and preprocessing are used in the parity check, so serving equals evaluation.',''],
+ ['Reliability','What happens if the model bundle in Blob is corrupted?','The API verifies every file\'s hash before loading and refuses to start; the deploy smoke test then fails because the configured model does not answer. A broken model never serves silently.',''],
+ ['Reliability','What if Azure is down on defence day?','The same images and policy run locally with Docker Compose, without network access, and a recorded video is the last fallback (Phase 8).',''],
+ ['Limitations','What does your deployment not show?','It is not a scalability study, has no real users and runs in one region. The ops evidence covers privacy properties, cost guardrails and demo responsiveness — what the thesis claims about the app, and no more.','']
+];
+Kit.qbank(Q,'p6-rates');
+</script>
+</body>
+</html>

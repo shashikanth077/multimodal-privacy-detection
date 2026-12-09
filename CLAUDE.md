@@ -45,7 +45,7 @@ uv sync --extra data                      # Python 3.11 env from uv.lock (data =
 uv run ruff check . && uv run ruff format --check .
 uv run pytest                             # includes the phase-docs consistency test
 uv run python scripts/check_phase_docs.py # README ↔ roadmap ↔ phase pages agree
-uv run uvicorn ppc.api.main:app --reload  # API on :8000 (POST /analyze answers with the mock detector, D-041)
+uv run uvicorn ppc.api.main:app --reload  # API on :8000: /analyze, /policy, /version (mock or configured model)
 uv run python scripts/export_contract.py  # API contract → web/src/api/openapi.json (CI: --check)
 uv run python -m ppc.data.finevip build <dir> data/manifests/finevip_raw.parquet  # FineViP loader
 uv run python -m ppc.data.prism inspect <dir>     # then fill configs/data/prism.yaml, then `build`
@@ -70,6 +70,10 @@ uv run python -m ppc.models.interim features|train|bundle|verify   # interim M1 
 uv run python scripts/export_clip_onnx.py --out data/features/encoder-clip-vit-b-32  # ONNX image tower (gpu extra)
 bash colab/publish_model.sh <bundle_dir> policy/rules.interim.yaml  # pre-release model-<name> + set configs/serving.yaml (D-050)
 # configs/serving.yaml = model + policy the API serves; .github/workflows/publish-model.yml → Blob models/<name>/
+uv run python -m ppc.ops.release_check --env prod --ref refs/tags/vX.Y.Z  # what may be deployed where (D-059)
+uv run python -m ppc.ops.privacy_check <api> --web-origin <web>   # no-store, CORS, no echo, https (D-061)
+uv run python -m ppc.ops.load_test <api> --n 100 --concurrency 10  # latency percentiles, cold start
+# .github/workflows/ops-check.yml = privacy check + log scan (marker never in logs) + load test, manual/weekly
 uv run python -m ppc.runtime info|link    # run metadata · link persistent storage (Drive on Colab)
 uv run python scripts/build_notebooks.py  # regenerate colab/*.ipynb (CI checks with --check)
 cd web && npm ci && npm test && npm run typecheck && npm run build
