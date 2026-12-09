@@ -252,3 +252,10 @@ stages:
     needs: [results/p5/test/evaluation.json]
     run: python -m ppc.evaluation.tables --split test
     outputs: [results/p5/tables/test/DONE]
+
+  # ---------------------------------------------------------------- Phase 7 · thesis writing
+  - name: thesis.build         # placeholders from results/, numbers rule, docx via pandoc (D-075, D-078)
+    phase: 7
+    module: ppc.thesis
+    run: python -m ppc.thesis build
+    outputs: [thesis/build/thesis.md]
