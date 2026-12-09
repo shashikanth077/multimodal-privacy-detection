@@ -215,6 +215,13 @@ stages:
     run: python -m ppc.models.calibrate split=val
     outputs: [results/p2/calibration/DONE]
 
+  - name: models.predict      # calibrated scores per model x seed in the Phase 5 format (D-056)
+    phase: 2
+    gpu: true
+    module: ppc.models.predict
+    run: python -m ppc.models.predict --splits val --out results/p2/scores  # test: after policy-v1.0
+    outputs: [results/p2/scores/val/M4_seed2.parquet]
+
   # ---------------------------------------------------------------- Phase 4–5 · policy, evaluation
   - name: policy.sweep      # RQ4: thresholds chosen on calibrated VALIDATION scores (D-046, D-047)
     phase: 4
@@ -225,15 +232,23 @@ stages:
       --tiers data/label_mapping.csv --out results/p4/thresholds.json
     outputs: [results/p4/thresholds.json]
 
-  - name: evaluation.test      # refuses to run without tag policy-v1.0 (CLAUDE.md rule 1)
+  - name: evaluation.val       # rehearsal of the single test run on VALIDATION (allowed any time)
     phase: 5
-    gpu: true
     module: ppc.evaluation.run
-    run: python -m ppc.evaluation.run split=test
+    needs: [results/p2/scores/val/M4_seed2.parquet, results/p4/thresholds/M4.json, policy/rules.yaml]
+    run: python -m ppc.evaluation.run --config configs/eval/p5.yaml --split val
+    outputs: [results/p5/val/DONE]
+
+  - name: evaluation.test      # once; refuses without tag policy-v1.0 + frozen policy (rule 1, D-057)
+    phase: 5
+    module: ppc.evaluation.run
+    needs: [results/p2/scores/test/M4_seed2.parquet, results/p4/thresholds/M4.json, policy/rules.yaml]
+    run: python -m ppc.evaluation.run --config configs/eval/p5.yaml --split test
     outputs: [results/p5/test/DONE]
 
-  - name: tables.build
+  - name: tables.build         # every RQ table + reliability figure from results/p5 (rule 5)
     phase: 5
     module: ppc.evaluation.tables
-    run: python -m ppc.evaluation.tables
-    outputs: [results/p5/tables/DONE]
+    needs: [results/p5/test/evaluation.json]
+    run: python -m ppc.evaluation.tables --split test
+    outputs: [results/p5/tables/test/DONE]
