@@ -66,6 +66,7 @@ def main() -> None:
             output_names=["embedding"],
             dynamic_axes={"pixel_values": {0: "batch"}, "embedding": {0: "batch"}},
             opset_version=17,
+            dynamo=False,  # torch>=2.5 defaults to the dynamo exporter (needs onnxscript)
         )
     spec = {
         "arch": ARCH,
