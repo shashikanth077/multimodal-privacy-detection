@@ -80,9 +80,13 @@ jobs:
           echo "model=$MODEL" >> "$GITHUB_OUTPUT"
           # Budget alert recipients live only in a GitHub variable, never in the repository (D-060).
           BUDGET_EMAILS=$(python3 -c "import json,os;print(json.dumps([e.strip() for e in os.environ.get('E','').split(',') if e.strip()]))")
+          # Prod: the deployer's blob role was granted outside Bicep (D-012). Bicep would create the
+          # same assignment under another name and Azure rejects the duplicate, so prod passes no id.
+          DEPLOYER_ID="${{ vars.AZURE_DEPLOYER_OBJECT_ID }}"
+          [ "$ENV_NAME" = prod ] && DEPLOYER_ID=""
           OUT=$(az deployment group create -g "$RG" -f infra/main.bicep \
             -p env="$ENV_NAME" apiImage="$IMG" apiPort=8000 gitSha="$SHA" \
-            deployerPrincipalId="${{ vars.AZURE_DEPLOYER_OBJECT_ID }}" \
+            deployerPrincipalId="$DEPLOYER_ID" \
             servingModel="$MODEL" servingPolicy="$POLICY" \
             budgetContactEmails="$BUDGET_EMAILS" \
             --query properties.outputs -o json)
