@@ -13,6 +13,7 @@ from pathlib import Path
 from fastapi import HTTPException
 
 from ppc.api import mock
+from ppc.api.categories import category_results
 from ppc.api.schemas import AnalyzeResponse, Finding
 from ppc.api.settings import Settings
 from ppc.api.upload import Upload
@@ -68,12 +69,9 @@ class Service:
                 f"frozen thesis labels (labels-v1). Available: "
                 f"{', '.join(self.detector.variants)}.",
             )
-        scores = self.detector.predict(up.image)
-        d = decide(
-            self.policy,
-            [CategoryScore(category=c, score=s, evidence="image") for c, s in scores.items()],
-            up.policy_on,
-        )
+        raw = self.detector.predict(up.image)
+        scores = [CategoryScore(category=c, score=s, evidence="image") for c, s in raw.items()]
+        d = decide(self.policy, scores, up.policy_on)
         findings = [
             Finding(
                 category=f.category,
@@ -93,4 +91,5 @@ class Service:
             mock=False,
             model=self.detector.name,
             findings=findings,
+            categories=category_results(self.policy, scores, d),
         )

@@ -17,7 +17,8 @@ import zlib
 from functools import lru_cache
 from pathlib import Path
 
-from ppc.api.schemas import AnalyzeResponse, Finding, Region, Span
+from ppc.api.categories import category_results
+from ppc.api.schemas import AnalyzeResponse, CategoryResult, Finding, Region, Span
 from ppc.policy.engine import CategoryScore, decide
 from ppc.policy.schema import Policy
 
@@ -87,23 +88,26 @@ def merge(img: list[Finding], cap: list[Finding]) -> list[Finding]:
     return sorted(by_cat.values(), key=lambda f: -f.score)
 
 
-def apply_policy(findings: list[Finding], policy_on: bool) -> tuple[str, list[Finding]]:
+def apply_policy(
+    findings: list[Finding], policy_on: bool
+) -> tuple[str, list[Finding], list[CategoryResult]]:
     """Delegate to the real policy engine (ppc.policy.engine); only the detector is mock."""
     scores = [
         CategoryScore(category=f.category, score=f.score, evidence=f.evidence) for f in findings
     ]
-    d = decide(load_policy(), scores, policy_on)
+    policy = load_policy()
+    d = decide(policy, scores, policy_on)
     out = [
         f.model_copy(update={"rule_id": fd.rule_id, "reason": fd.reason})
         for f, fd in zip(findings, d.findings, strict=True)
     ]
-    return d.action, out
+    return d.action, out, category_results(policy, scores, d)
 
 
 def analyze(image: bytes, caption: str, variant: str, policy_on: bool) -> AnalyzeResponse:
     img = image_findings(image) if variant in ("M1", "M3", "M4") else []
     cap = caption_findings(caption) if variant in ("M2", "M3", "M4") else []
-    action, findings = apply_policy(merge(img, cap), policy_on)
+    action, findings, categories = apply_policy(merge(img, cap), policy_on)
     return AnalyzeResponse(
         action=action,
         policy_on=policy_on,
@@ -111,4 +115,5 @@ def analyze(image: bytes, caption: str, variant: str, policy_on: bool) -> Analyz
         detector=variant,
         mock=True,
         findings=findings,
+        categories=categories,
     )

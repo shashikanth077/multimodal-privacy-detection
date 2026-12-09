@@ -1,0 +1,197 @@
+"""Per-category results (D-067), policy sandbox, results/datasets views and the metadata-only
+SQLite history (D-065)."""
+
+import json
+import sqlite3
+from datetime import UTC, datetime, timedelta
+
+import pytest
+import yaml
+from fastapi.testclient import TestClient
+
+from ppc.api import reports
+from ppc.api.main import create_app
+from ppc.api.settings import REPO, Settings
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+CAPTION = "Back from the hospital, insulin again. Our new address is 12 Elm street."
+KEY = "test-browser-key-0123456789abcdef"
+MOCK_POLICY = yaml.safe_load((REPO / "policy" / "rules.mock.yaml").read_text())
+
+
+@pytest.fixture
+def app_with_history(tmp_path):
+    db = tmp_path / "h" / "history.sqlite"
+    settings = Settings(history_db=str(db), history_days=30)
+    return TestClient(create_app(settings)), db
+
+
+def analyze(c: TestClient, save: bool, key: str | None = KEY, caption: str = CAPTION, **data):
+    headers = {"X-PPC-Client": key} if key else {}
+    form = {"caption": caption, "variant": "M2", "save_history": str(save).lower(), **data}
+    return c.post("/analyze", files={"image": ("x", PNG)}, data=form, headers=headers)
+
+
+# ---------------------------------------------------------------- per-category results
+def test_categories_cover_every_policy_category_with_threshold_from_the_file() -> None:
+    c = TestClient(create_app(Settings()))
+    body = analyze(c, save=False).json()
+    cats = {x["category"]: x for x in body["categories"]}
+    assert set(cats) == set(MOCK_POLICY["categories"])
+    health = cats["health"]
+    assert health["detected"] and health["evidence"] == "caption"
+    assert health["action"] == "request_review" and health["rule_id"] == "M03"
+    lows = [r["when"]["score_at_least"] for r in MOCK_POLICY["rules"] if r["category"] == "health"]
+    assert health["threshold"] == min(lows) and health["above_threshold"]
+    assert cats["religion"] == {
+        **cats["religion"],
+        "detected": False,
+        "score": 0.0,
+        "action": "no_warning",
+        "above_threshold": False,
+    }
+    assert body["analysis_id"] is None  # not saved unless asked
+
+
+def test_policy_off_uses_the_baseline_threshold() -> None:
+    c = TestClient(create_app(Settings()))
+    body = analyze(c, save=False, policy_on="false").json()
+    base = MOCK_POLICY["baseline"]["warn_at_least"]
+    assert all(x["threshold"] == base and x["rule_id"] is None for x in body["categories"])
+
+
+# ---------------------------------------------------------------- policy sandbox
+def test_simulate_applies_the_real_engine_and_stores_nothing(tmp_path) -> None:
+    c = TestClient(create_app(Settings()))
+    scores = [
+        {"category": "address_or_identifier", "score": 0.95, "evidence": "both"},
+        {"category": "financial", "score": 0.9, "evidence": "caption"},
+    ]
+    r = c.post("/policy/simulate", json={"policy": MOCK_POLICY, "scores": scores})
+    assert r.status_code == 200
+    d = r.json()["decision"]
+    assert d["action"] == "block" and d["policy_version"] == MOCK_POLICY["version"]
+    fin = next(x for x in r.json()["categories"] if x["category"] == "financial")
+    assert fin["action"] == "mask_redact" and fin["rule_id"] == "M07"
+
+
+def test_simulate_reports_schema_errors_without_echoing_input() -> None:
+    c = TestClient(create_app(Settings()))
+    bad = json.loads(json.dumps(MOCK_POLICY))
+    bad["rules"][0]["action"] = "block"
+    bad["rules"][0]["when"]["score_below"] = 0.95
+    bad["rules"][0]["reason"] = "SECRET-REASON-MARKER text"
+    r = c.post("/policy/simulate", json={"policy": bad, "scores": []})
+    assert r.status_code == 422 and r.json()["detail"] == "invalid policy"
+    assert "SECRET-REASON-MARKER" not in r.text
+    assert any("uncertain band" in e["msg"] for e in r.json()["errors"])
+
+
+def test_simulate_rejects_unknown_categories() -> None:
+    c = TestClient(create_app(Settings()))
+    r = c.post(
+        "/policy/simulate",
+        json={
+            "policy": MOCK_POLICY,
+            "scores": [{"category": "x", "score": 1, "evidence": "image"}],
+        },
+    )
+    assert r.status_code == 422 and r.json()["detail"] == "invalid scores"
+
+
+# ---------------------------------------------------------------- results / datasets
+def test_results_say_not_available_instead_of_inventing_numbers(tmp_path) -> None:
+    res = reports.results(None, root=tmp_path)
+    assert res["served_model"]["available"] is False
+    for split in ("val", "test"):
+        assert res["evaluation"][split]["available"] is False
+        assert "ppc.evaluation.run" in res["evaluation"][split]["command"]
+
+
+def test_results_pass_through_a_p5_run_without_error_lists(tmp_path) -> None:
+    out = tmp_path / "results" / "p5" / "val"
+    out.mkdir(parents=True)
+    run = {
+        "split": "val",
+        "rehearsal": True,
+        "models": ["M1"],
+        "provenance": {"git_sha": "abc", "timestamp_utc": "t", "host": "secret-host"},
+        "by_source": {"finevip": {"n_posts": 3, "rq1": {"M1": {}}, "errors": [{"id": "x"}]}},
+    }
+    (out / "evaluation.json").write_text(json.dumps(run))
+    ev = reports.evaluation("val", root=tmp_path)
+    assert ev["available"] and ev["rehearsal"]
+    assert "errors" not in ev["by_source"]["finevip"]
+    assert "host" not in ev["provenance"]
+
+
+def test_datasets_come_from_committed_reports_without_local_paths() -> None:
+    c = TestClient(create_app(Settings()))
+    body = c.get("/datasets").json()
+    by_id = {d["id"]: d for d in body["datasets"]}
+    assert set(by_id) == {"finevip", "prism"}
+    fv = json.loads((REPO / "results/p1/finevip_load.json").read_text())
+    assert by_id["finevip"]["counts"]["images"] == fv["images"]
+    assert "C:/" not in json.dumps(body) and 'manifest"' not in json.dumps(body)
+
+
+# ---------------------------------------------------------------- history
+def test_history_is_off_without_a_database() -> None:
+    c = TestClient(create_app(Settings()))
+    assert c.get("/version").json()["history"] is False
+    assert analyze(c, save=True).json()["analysis_id"] is None
+    assert c.get("/history", headers={"X-PPC-Client": KEY}).status_code == 503
+
+
+def test_history_saves_metadata_only_on_opt_in(app_with_history) -> None:
+    c, db = app_with_history
+    assert analyze(c, save=False).json()["analysis_id"] is None
+    body = analyze(c, save=True).json()
+    item_id = body["analysis_id"]
+    assert item_id
+    page = c.get("/history", headers={"X-PPC-Client": KEY}).json()
+    assert page["total"] == 1 and page["items"][0]["action"] == body["action"]
+    raw = db.read_bytes()
+    for secret in (b"hospital", b"insulin", b"Elm street", PNG, KEY.encode()):
+        assert secret not in raw  # no caption, image or raw browser key in the file
+    with sqlite3.connect(db) as con:
+        cols = {r[1] for r in con.execute("PRAGMA table_info(analyses)")}
+    assert not cols & {"caption", "image", "image_hash", "sha256", "ip", "spans", "region"}
+
+
+def test_history_is_scoped_per_browser_and_deletable(app_with_history) -> None:
+    c, _ = app_with_history
+    item_id = analyze(c, save=True).json()["analysis_id"]
+    other = {"X-PPC-Client": "another-browser-key-000000000"}
+    assert c.get(f"/history/{item_id}", headers=other).status_code == 404
+    assert c.get("/history", headers=other).json()["total"] == 0
+    assert c.get("/history", headers={"X-PPC-Client": "short"}).status_code == 400
+    mine = {"X-PPC-Client": KEY}
+    assert c.get(f"/history/{item_id}", headers=mine).json()["id"] == item_id
+    assert c.delete(f"/history/{item_id}", headers=mine).json() == {"deleted": 1}
+    assert c.delete(f"/history/{item_id}", headers=mine).status_code == 404
+    analyze(c, save=True)
+    analyze(c, save=True)
+    assert c.delete("/history", headers=mine).json() == {"deleted": 2}
+
+
+def test_history_search_filter_and_pagination(app_with_history) -> None:
+    c, _ = app_with_history
+    h = {"X-PPC-Client": KEY}
+    analyze(c, save=True)  # request_review (health)
+    analyze(c, save=True, caption="nice sunset")  # no_warning
+    analyze(c, save=True, caption="my salary went to the bank")  # financial
+    assert c.get("/history?action=no_warning", headers=h).json()["total"] == 1
+    assert c.get("/history?q=M03", headers=h).json()["total"] == 1
+    p = c.get("/history?limit=2&offset=2", headers=h).json()
+    assert p["total"] == 3 and len(p["items"]) == 1
+    assert c.get("/history?action=nonsense", headers=h).status_code == 422
+
+
+def test_history_retention_purges_old_rows(app_with_history) -> None:
+    c, db = app_with_history
+    analyze(c, save=True)
+    old = (datetime.now(UTC) - timedelta(days=31)).isoformat()
+    with sqlite3.connect(db) as con:
+        con.execute("UPDATE analyses SET created_at = ?", (old,))
+    assert c.get("/history", headers={"X-PPC-Client": KEY}).json()["total"] == 0
