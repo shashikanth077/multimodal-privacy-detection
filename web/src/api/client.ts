@@ -1,4 +1,4 @@
-import type { AnalyzeRequest, AnalyzeResponse, VersionInfo } from "./types";
+import type { AnalyzeRequest, AnalyzeResponse, Policy, VersionInfo } from "./types";
 
 export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -22,6 +22,12 @@ export async function getVersion(): Promise<VersionInfo> {
   const r = await fetch(`${API_URL}/version`);
   if (!r.ok) throw new ApiError(r.status, "version unavailable");
   return (await r.json()) as VersionInfo;
+}
+
+export async function getPolicy(): Promise<Policy> {
+  const r = await fetch(`${API_URL}/policy`);
+  if (!r.ok) throw new ApiError(r.status, "The policy could not be loaded.");
+  return (await r.json()) as Policy;
 }
 
 export async function analyze(req: AnalyzeRequest, signal?: AbortSignal): Promise<AnalyzeResponse> {

@@ -38,6 +38,30 @@ export interface VersionInfo {
   variants: Variant[];
 }
 
+// GET /policy — the written policy the API applies now (src/ppc/policy/schema.py, D-062).
+export interface PolicyRule {
+  id: string;
+  category: string;
+  risk: "low" | "high";
+  when: {
+    score_at_least: number;
+    score_below: number | null;
+    evidence: Evidence[];
+    disagreement_at_least: number | null;
+  };
+  action: Exclude<Action, "no_warning">;
+  reason: string;
+  source: string;
+}
+
+export interface Policy {
+  version: string;
+  status: "mock" | "interim" | "draft" | "frozen";
+  categories: Record<string, "low" | "high">;
+  baseline: { warn_at_least: number };
+  rules: PolicyRule[];
+}
+
 export interface AnalyzeRequest {
   image: File;
   caption: string;

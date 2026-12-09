@@ -66,6 +66,77 @@
         "title": "AnalyzeResponse",
         "type": "object"
       },
+      "Baseline": {
+        "description": "Model-only comparison for RQ3 (policy switched off).",
+        "properties": {
+          "warn_at_least": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Warn At Least",
+            "type": "number"
+          }
+        },
+        "required": [
+          "warn_at_least"
+        ],
+        "title": "Baseline",
+        "type": "object"
+      },
+      "Condition": {
+        "properties": {
+          "disagreement_at_least": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "|image score - caption score| must reach this",
+            "title": "Disagreement At Least"
+          },
+          "evidence": {
+            "items": {
+              "enum": [
+                "image",
+                "caption",
+                "both"
+              ],
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "score_at_least": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Score At Least",
+            "type": "number"
+          },
+          "score_below": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "uncertain band upper bound",
+            "title": "Score Below"
+          }
+        },
+        "required": [
+          "score_at_least"
+        ],
+        "title": "Condition",
+        "type": "object"
+      },
       "ErrorResponse": {
         "properties": {
           "detail": {
@@ -149,6 +220,54 @@
         "title": "Finding",
         "type": "object"
       },
+      "Policy": {
+        "properties": {
+          "baseline": {
+            "$ref": "#/components/schemas/Baseline"
+          },
+          "categories": {
+            "additionalProperties": {
+              "enum": [
+                "low",
+                "high"
+              ],
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "object"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/Rule"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "mock",
+              "interim",
+              "draft",
+              "frozen"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "status",
+          "categories",
+          "baseline",
+          "rules"
+        ],
+        "title": "Policy",
+        "type": "object"
+      },
       "Region": {
         "properties": {
           "h": {
@@ -183,6 +302,61 @@
           "h"
         ],
         "title": "Region",
+        "type": "object"
+      },
+      "Rule": {
+        "properties": {
+          "action": {
+            "enum": [
+              "no_warning",
+              "specific_warning",
+              "request_review"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[A-Z][0-9]{2,3}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "minLength": 10,
+            "title": "Reason",
+            "type": "string"
+          },
+          "risk": {
+            "enum": [
+              "low",
+              "high"
+            ],
+            "title": "Risk",
+            "type": "string"
+          },
+          "source": {
+            "description": "e.g. 'Tsaprazlis et al. (2026), PII tier'",
+            "minLength": 3,
+            "title": "Source",
+            "type": "string"
+          },
+          "when": {
+            "$ref": "#/components/schemas/Condition"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "risk",
+          "when",
+          "action",
+          "reason",
+          "source"
+        ],
+        "title": "Rule",
         "type": "object"
       },
       "Span": {
@@ -330,6 +504,25 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/policy": {
+      "get": {
+        "description": "The written policy /analyze applies now: rules, thresholds, reasons, sources (D-062).",
+        "operationId": "policy_policy_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Policy"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Policy"
       }
     },
     "/version": {

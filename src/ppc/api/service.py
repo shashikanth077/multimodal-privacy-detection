@@ -50,8 +50,13 @@ class Service:
         return list(self.detector.variants) if self.detector else ["M1", "M2", "M3", "M4"]
 
     @property
+    def served_policy(self) -> Policy:
+        """The policy /analyze applies right now (shown read-only by GET /policy)."""
+        return self.policy if self.detector else mock.load_policy()
+
+    @property
     def policy_version(self) -> str:
-        return self.policy.version if self.detector else mock.load_policy().version
+        return self.served_policy.version
 
     def analyze(self, up: Upload) -> AnalyzeResponse:
         if self.detector is None:

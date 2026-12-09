@@ -26,6 +26,15 @@ param servingModel string = ''
 @description('Policy file applied by the engine (configs/serving.yaml), repo-relative.')
 param servingPolicy string = 'policy/rules.mock.yaml'
 
+@description('Monthly cost budget for this resource group, in the billing currency (D-060).')
+param budgetAmount int = env == 'prod' ? 20 : 10
+
+@description('Who gets budget alerts (GitHub variable BUDGET_ALERT_EMAILS, comma-separated). Empty = no budget; never committed.')
+param budgetContactEmails array = []
+
+@description('First month of the budget (must be the first day of a month; keep it fixed once created).')
+param budgetStartDate string = '2026-12-01'
+
 // Health probes only for the real API image (the placeholder of the first bootstrap has no /health).
 var apiProbes = apiPort == 8000 ? [
   {
@@ -204,9 +213,30 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
   }
 }
 
+// Cost guardrail (D-060): alerts at 50/80/100% of actual and 100% of forecast spend. A budget
+// warns, it does not stop spending; the hard limits are scale-to-zero, maxReplicas and the
+// Log Analytics daily cap above.
+resource budget 'Microsoft.Consumption/budgets@2023-05-01' = if (!empty(budgetContactEmails)) {
+  name: 'budget-${prefix}'
+  properties: {
+    category: 'Cost'
+    amount: budgetAmount
+    timeGrain: 'Monthly'
+    timePeriod: { startDate: budgetStartDate }
+    notifications: {
+      actual50: { enabled: true, operator: 'GreaterThanOrEqualTo', threshold: 50, thresholdType: 'Actual', contactEmails: budgetContactEmails }
+      actual80: { enabled: true, operator: 'GreaterThanOrEqualTo', threshold: 80, thresholdType: 'Actual', contactEmails: budgetContactEmails }
+      actual100: { enabled: true, operator: 'GreaterThanOrEqualTo', threshold: 100, thresholdType: 'Actual', contactEmails: budgetContactEmails }
+      forecast100: { enabled: true, operator: 'GreaterThanOrEqualTo', threshold: 100, thresholdType: 'Forecasted', contactEmails: budgetContactEmails }
+    }
+  }
+}
+
 output acrName string = acr.name
 output acrLoginServer string = acr.properties.loginServer
 output containerAppName string = api.name
 output apiUrl string = 'https://${api.properties.configuration.ingress.fqdn}'
 output webUrl string = storage.properties.primaryEndpoints.web
 output storageAccountName string = storage.name
+output logWorkspaceId string = logs.properties.customerId
+output budgetName string = empty(budgetContactEmails) ? '' : 'budget-${prefix}'

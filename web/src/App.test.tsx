@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, vi } from "vitest";
 import { App } from "./App";
-import type { AnalyzeResponse, VersionInfo } from "./api/types";
+import type { AnalyzeResponse, Policy, VersionInfo } from "./api/types";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -150,4 +150,34 @@ test("explains an unavailable detector (409)", async () => {
   await user.upload(screen.getByLabelText("Image"), png());
   await user.click(screen.getByRole("button", { name: /check my post/i }));
   expect(await screen.findByText(/not available yet/i)).toBeInTheDocument();
+});
+
+const POLICY: Policy = {
+  version: "mock-0", status: "mock", categories: { health: "high", financial: "low" },
+  baseline: { warn_at_least: 0.5 },
+  rules: [
+    { id: "M03", category: "health", risk: "high", action: "request_review", source: "placeholder (mock)",
+      reason: "The post may reveal a health condition. Please review before posting.",
+      when: { score_at_least: 0.5, score_below: null, evidence: ["image", "caption", "both"], disagreement_at_least: null } },
+    { id: "M06", category: "financial", risk: "low", action: "specific_warning", source: "placeholder (mock)",
+      reason: "The post may reveal financial information.",
+      when: { score_at_least: 0.6, score_below: null, evidence: ["caption"], disagreement_at_least: null } },
+  ],
+};
+
+test("the Policy screen shows the served rules with icon and word, read from /policy", async () => {
+  const spy = vi.spyOn(globalThis, "fetch").mockImplementation((input) =>
+    Promise.resolve(new Response(JSON.stringify(String(input).endsWith("/policy") ? POLICY : MOCK_VERSION))));
+  const user = setup();
+  await user.click(screen.getByRole("button", { name: "Policy" }));
+  expect(screen.getByRole("button", { name: "Policy" })).toHaveAttribute("aria-pressed", "true");
+  const table = await screen.findByRole("table", { name: /rules of policy mock-0/i });
+  const rows = within(table).getAllByRole("row");
+  expect(rows).toHaveLength(3);
+  expect(rows[1]).toHaveTextContent("✋ Please review");
+  expect(rows[2]).toHaveTextContent("found in the caption");
+  expect(screen.getByText(/placeholder rules for the demo/i)).toBeInTheDocument();
+  expect(spy.mock.calls.some((c) => String(c[0]).endsWith("/policy"))).toBe(true);
+  await user.click(screen.getByRole("button", { name: "Check a post" }));
+  expect(screen.getByLabelText("Caption", { exact: true })).toBeInTheDocument();
 });
