@@ -9,10 +9,19 @@
 ![Azure](https://img.shields.io/badge/deploy-Azure%20Container%20Apps-0078d4)
 ![Status: research prototype](https://img.shields.io/badge/status-research%20prototype-orange)
 
+**▶ Live demo (Azure staging):** <https://stppcstaging53gt3oz7.z1.web.core.windows.net/> ·
+**📖 Interactive roadmap:** [`docs/phases/index.html`](docs/phases/index.html) ·
+**📸 [Screenshots](#screenshots)**
+
+<p align="center">
+  <img src="docs/screenshots/check-filled.png" alt="Check a post: a draft image and caption ready to be checked" width="49%">
+  <img src="docs/screenshots/report-top.png" alt="Privacy report: recommendation first, then what was found" width="49%">
+</p>
+
 Master's thesis research prototype (VILNIUS TECH, Engineering of AI). Before a post goes online,
 Privacy Post-Check reads **one image and one caption** and does four things:
 
-1. It scores selected privacy risks, one **calibrated** score per category (location, faces, documents, …).
+1. It scores selected privacy risks, one **calibrated** score per category (sensitive location, health condition, minors, financial information, …).
 2. It applies a **written, versioned policy** (`policy/rules.yaml`). No machine learning runs in this step.
 3. It returns exactly one of three actions: **no warning**, **specific warning** or **request review**.
 4. It gives a fixed, human-readable reason for that action.
@@ -31,6 +40,7 @@ Privacy Post-Check reads **one image and one caption** and does four things:
 - [Research questions](#research-questions)
 - [Highlights](#highlights)
 - [The app](#the-app)
+- [Screenshots](#screenshots)
 - [Tech stack](#tech-stack)
 - [Quick start](#quick-start)
 - [Reproducibility rules](#reproducibility-rules)
@@ -137,6 +147,53 @@ Design rules the UI follows:
 - Progress steps are real steps, not invented percentages.
 - The API serves the **mock detector** (`mock: true`, D-041) or the clearly labelled **interim
   M1 model** (D-049). Either way, the app says so.
+
+## Screenshots
+
+Taken from the live Azure staging app on 2026-12-10. The post is a **synthetic drawing** (no real
+person, no real photo). The scores come from the **interim image-only model**
+`interim-m1-clip-b32-v0.1` (D-049): it is demo-only and **not a thesis result**. The caption-only
+and combined views say "not available" because M2–M4 wait for the frozen thesis labels.
+
+### User area
+
+| Check a post | Draft ready to check |
+|:---:|:---:|
+| <a href="docs/screenshots/check-empty.png"><img src="docs/screenshots/check-empty.png" alt="Empty check page" width="420"></a> | <a href="docs/screenshots/check-filled.png"><img src="docs/screenshots/check-filled.png" alt="Image and caption added, with a draft preview" width="420"></a> |
+| Add one photo and one caption. The image is checked in memory and never stored. | A preview shows the draft. History is opt-in and keeps only scores and the recommendation. |
+
+**Privacy report.** The recommendation and its reason come first. Then the report shows (1) what
+the detector predicted, with the policy threshold marked on each bar; (2) which written rules
+fired and why; (3) image-only vs caption-only vs both; (4) how the recommendation was made, step
+by step.
+
+<p align="center"><img src="docs/screenshots/report.png" alt="Full privacy report" width="760"></p>
+
+| My Checks (opt-in history) | How It Works |
+|:---:|:---:|
+| <a href="docs/screenshots/my-checks.png"><img src="docs/screenshots/my-checks.png" alt="My Checks, empty state" width="420"></a> | <a href="docs/screenshots/how-it-works.png"><img src="docs/screenshots/how-it-works.png" alt="How It Works page" width="420"></a> |
+| Metadata only, auto-deleted after 30 days, deletable by the user. | The four steps, the three recommendations, what happens to your data, and the limits. |
+
+### Research area
+
+| Models | Evaluation |
+|:---:|:---:|
+| <a href="docs/screenshots/research-models.png"><img src="docs/screenshots/research-models.png" alt="Models page with the detector table and served-model card" width="420"></a> | <a href="docs/screenshots/research-evaluation.png"><img src="docs/screenshots/research-evaluation.png" alt="Evaluation page" width="420"></a> |
+| M1–M4 and which of them the API serves; the served model's validation card, read from committed files. | Thesis evaluation (Phase 5). Until the run exists, it says "not available yet" and shows the command. |
+
+| Datasets | Policy rules |
+|:---:|:---:|
+| <a href="docs/screenshots/research-datasets.png"><img src="docs/screenshots/research-datasets.png" alt="Datasets page with FineViP and PRISM audits" width="420"></a> | <a href="docs/screenshots/research-policy.png"><img src="docs/screenshots/research-policy.png" alt="Policy rules table" width="420"></a> |
+| FineViP and PRISM audits from the committed Phase 1 reports. No images or captions. | Every rule of the served policy: category, condition, action, reason and source. |
+
+| Policy sandbox | Research check |
+|:---:|:---:|
+| <a href="docs/screenshots/policy-sandbox.png"><img src="docs/screenshots/policy-sandbox.png" alt="Policy sandbox with score sliders and draft thresholds" width="420"></a> | <a href="docs/screenshots/research-check.png"><img src="docs/screenshots/research-check.png" alt="Research check with detector and policy switches" width="420"></a> |
+| Move the scores and thresholds and replay the policy. Nothing is saved. | Choose a detector (M1–M4) and switch the policy off to see the model-only baseline. |
+
+| Settings | Dark mode | Phone (390 px) |
+|:---:|:---:|:---:|
+| <a href="docs/screenshots/research-settings.png"><img src="docs/screenshots/research-settings.png" alt="Settings page" width="280"></a> | <a href="docs/screenshots/check-dark.png"><img src="docs/screenshots/check-dark.png" alt="Check page in dark mode" width="280"></a> | <a href="docs/screenshots/check-mobile.png"><img src="docs/screenshots/check-mobile.png" alt="Check page on a phone" width="140"></a> |
 
 ## Tech stack
 
@@ -319,7 +376,7 @@ colab/     generated Colab notebooks, setup.sh, push_results.sh
 tools/     annotator.html: offline, blind, keyboard-driven annotation tool
 docker/    Dockerfiles and compose file (offline demo)
 infra/     Azure Bicep + one-time OIDC bootstrap
-docs/      phases/ (interactive pages), decisions.md, reproduce.md, colab.html, weekly/
+docs/      phases/ (interactive pages), decisions.md, reproduce.md, colab.html, weekly/, screenshots/
 thesis/    chapters (Markdown → Word), thesis.yaml, references.bib
 defence/   slides (Markdown → PowerPoint), demo script
 scripts/   pipeline runner, docs/notebook builders, freeze, consistency checks
