@@ -1,15 +1,249 @@
-# multimodal-privacy-detection
+# Privacy Post-Check
 
-Master-thesis research prototype (**Privacy Post-Check**). It reads one image and one caption,
-scores selected privacy risks, applies a written policy (`policy/rules.yaml`) and returns one of
-three actions: *no warning*, *specific warning*, *request review*. The thesis result is the
-comparison of four detectors (image-only, text-only, late fusion, early fusion) and the effect of
-the policy layer. The app is a thin demo of that result — **not a finished product**.
+**Multimodal privacy violation detection in social media posts with policy-constrained decision rules**
 
-## Phase documentation
+[![CI](https://github.com/shashikanth077/multimodal-privacy-detection/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/shashikanth077/multimodal-privacy-detection/actions/workflows/ci.yml)
+![Python 3.11](https://img.shields.io/badge/python-3.11-blue)
+![React 19](https://img.shields.io/badge/react-19-61dafb)
+![FastAPI](https://img.shields.io/badge/api-FastAPI-009688)
+![Azure](https://img.shields.io/badge/deploy-Azure%20Container%20Apps-0078d4)
+![Status: research prototype](https://img.shields.io/badge/status-research%20prototype-orange)
 
-Open [`docs/phases/index.html`](docs/phases/index.html) in a browser: roadmap, architecture and one
-interactive page per phase (diagrams, tasks, gate, defence questions).
+Master's thesis research prototype (VILNIUS TECH, Engineering of AI). Before a post goes online,
+Privacy Post-Check reads **one image and one caption** and does four things:
+
+1. It scores selected privacy risks, one **calibrated** score per category (location, faces, documents, …).
+2. It applies a **written, versioned policy** (`policy/rules.yaml`). No machine learning runs in this step.
+3. It returns exactly one of three actions: **no warning**, **specific warning** or **request review**.
+4. It gives a fixed, human-readable reason for that action.
+
+> **The thesis result is the comparison, not the app.** Four detectors (image-only, text-only,
+> late fusion, early fusion) are trained on the same splits and features. The evaluation asks
+> what each modality adds and what a rule layer changes. The web app is a thin, honest demo of
+> that result. It is **not a finished product**.
+
+---
+
+## Contents
+
+- [Why this project](#why-this-project)
+- [How it works](#how-it-works)
+- [Research questions](#research-questions)
+- [Highlights](#highlights)
+- [The app](#the-app)
+- [Tech stack](#tech-stack)
+- [Quick start](#quick-start)
+- [Reproducibility rules](#reproducibility-rules)
+- [Privacy by design](#privacy-by-design)
+- [Roadmap and status](#roadmap-and-status)
+- [Repository layout](#repository-layout)
+- [GPU work on Colab](#gpu-work-on-colab)
+- [Thesis and defence tooling](#thesis-and-defence-tooling)
+- [Working with Claude Code](#working-with-claude-code)
+
+---
+
+## Why this project
+
+People often share more than they mean to: a house number in the background, a boarding pass on
+the table, a caption that names a child's school. Most privacy-risk detectors look at only one
+modality, and they hand back a raw score that a user cannot act on. This project tests three ideas:
+
+- **Do image and caption together catch more than either alone?** And does *how* they are fused matter?
+- **Can a transparent rule layer turn scores into consistent, explainable actions?** The thresholds
+  live in a file you can read, diff and freeze, not inside a model.
+- **Can a demo be honest about uncertainty?** The app never shows a number that the API did not
+  return from a committed file. Where no number exists yet, it says "not available yet".
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Image] --> E1[Image encoder]
+    B[Caption] --> E2[Text encoder]
+    E1 --> M1[M1 image-only]
+    E2 --> M2[M2 text-only]
+    M1 --> M3[M3 late fusion]
+    M2 --> M3
+    E1 --> M4[M4 early fusion]
+    E2 --> M4
+    M1 & M2 & M3 & M4 --> C[Calibrated scores per category]
+    C --> P{{"Policy engine<br/>policy/rules.yaml<br/>deterministic, most severe wins"}}
+    P --> R1[no_warning]
+    P --> R2[specific_warning]
+    P --> R3[request_review]
+```
+
+| Detector | Input | Idea |
+|----------|-------|------|
+| **M1** image-only | image embedding | what the picture alone reveals |
+| **M2** text-only | caption embedding | what the words alone reveal |
+| **M3** late fusion | M1 + M2 scores | combine two independent opinions |
+| **M4** early fusion | joint embedding | learn image–text interactions |
+
+All four use the **same splits, posts and features**, so any difference comes only from modality
+or fusion. Splits are made by person for PRISM and by image for FineViP. The **policy engine** is
+deterministic: the same scores always give the same action and the same fixed reason text. No
+language model sits in the decision path. Both the evaluation code and the API read one policy
+file, so thresholds are never copied into code.
+
+## Research questions
+
+| RQ | Question | Measured by |
+|----|----------|-------------|
+| **RQ1** | Image, caption or both? | P / R / F1 per category, macro & micro, 95% bootstrap CI |
+| **RQ2** | Late vs early fusion? | Δ macro-F1, Δ high-risk recall, paired bootstrap |
+| **RQ3** | What does the rule layer change? | agreement with scenarios, missed required warnings, unnecessary warnings, consistency across seeds |
+| **RQ4** | How do the thresholds trade off? | high-risk recall vs false-warning rate vs review rate (swept on validation, frozen for test) |
+
+Results are filled in only after the policy freeze (`policy-v1.0`) and the single test run.
+Until then the repository shows the pipeline, the guards and the tests, not invented numbers.
+
+## Highlights
+
+- **Leakage guard in code.** Every loader that reads labels or features calls
+  `ppc.guard.assert_split_allowed`. The test split cannot be read unless the run config asks for
+  it *and* the `policy-v1.0` tag exists (D-038).
+- **Freeze before test.** Label scheme, splits and thresholds are hashed, tagged and logged in
+  `docs/decisions.md` before the test split is touched (`scripts/freeze.py`).
+- **No number typed by hand.** Thesis chapters and defence slides use placeholders such as
+  `{{num:results/…json#key:fmt}}`. `python -m ppc.thesis check` resolves them from `results/` and
+  refuses validation-only or interim sources in results chapters (D-078).
+- **Policy as data.** The YAML policy has a JSON schema, one unit test per rule and golden
+  scenarios. A sandbox in the app lets you replay a post against edited thresholds without
+  saving anything.
+- **Image vs caption, side by side.** `/analyze` with the optional `compare` field returns the image view (M1), the caption
+  view (M2) and the combined view separately. The report shows where the two views disagree only
+  when both views exist (D-072).
+- **Uploads are never stored.** The API keeps the image in memory, never writes it to disk and
+  never logs it. An automated ops check scans the logs for a marker to prove it (D-061).
+- **Reproducible end to end.** Hydra configs, fixed seeds, the commit SHA, at least 3 seeds per
+  model, results JSON in `results/` and local MLflow tracking.
+
+## The app
+
+React app with two separate areas (D-073):
+
+| Area | Routes | For whom |
+|------|--------|----------|
+| **User area** | `/` check a post · `/report` · `/checks` (opt-in history) · `/how` | someone about to post |
+| **Research area** | `/research/*`: models, evaluation, datasets, policy rules + sandbox, research check, check details, settings | the examiner and the author |
+
+Design rules the UI follows:
+- The reason comes before the score.
+- Colour is never the only signal (icon + word).
+- Detector predictions stay visibly separate from the policy recommendation.
+- Only the thesis's three actions are ever shown.
+- Progress steps are real steps, not invented percentages.
+- The API serves the **mock detector** (`mock: true`, D-041) or the clearly labelled **interim
+  M1 model** (D-049). Either way, the app says so.
+
+## Tech stack
+
+| Layer | Tools |
+|-------|-------|
+| Research | Python 3.11, `uv`, PyTorch, CLIP / text encoders, scikit-learn calibration, Hydra, MLflow, pandas / Parquet |
+| Policy | YAML + pydantic v2 schema, deterministic engine, golden scenario tests |
+| API | FastAPI, ONNX Runtime (interim model), opt-in metadata-only SQLite history (D-065) |
+| Web | React 19, TypeScript (strict), Vite, MUI, SCSS, React Router, TanStack Query, Axios, React Hook Form + Zod, Recharts |
+| Quality | ruff, pytest, ESLint + Prettier, Vitest + React Testing Library, Playwright E2E |
+| Infra | Azure Container Apps (scale to zero), ACR, Blob Storage, static website, Bicep, GitHub Actions with OIDC (no stored secrets), region Sweden Central |
+| Writing | Markdown chapters → Word, Markdown slides → PowerPoint (pandoc), numbers resolved from `results/` |
+
+## Quick start
+
+Requirements: [uv](https://docs.astral.sh/uv/), Node.js (LTS), and optionally Docker.
+
+```bash
+uv sync --extra data
+```
+
+```bash
+uv run pytest
+```
+
+```bash
+uv run uvicorn ppc.api.main:app --reload
+```
+
+The API runs on :8000 with `/analyze`, `/policy`, `/policy/simulate`, `/results`, `/datasets` and `/version`.
+
+```bash
+cd web && npm ci && npm run dev
+```
+
+The web app runs on :5173 and uses `VITE_API_BASE_URL` (default `http://localhost:8000`).
+
+Fully offline demo (web on :8080, API on :8000):
+
+```bash
+docker compose -f docker/compose.yaml up --build
+```
+
+Optional metadata-only history (time, model, policy version, action, scores; never the image or caption):
+
+```bash
+PPC_HISTORY_DB=.ppc/history.sqlite uv run uvicorn ppc.api.main:app --reload
+```
+
+Checks that CI runs:
+
+```bash
+uv run ruff check . && uv run ruff format --check .
+```
+
+```bash
+cd web && npm run lint && npm test && npm run typecheck && npm run build
+```
+
+```bash
+cd web && npm run e2e -- --trace off
+```
+
+Every command, with its purpose, is listed in [`CLAUDE.md`](CLAUDE.md#commands). Every thesis
+table and figure has its command and tag in [`docs/reproduce.md`](docs/reproduce.md).
+
+**Deployment:**
+- Run the one-time `infra/bootstrap-azure.sh <owner/repo>` (see the Phase 0 page, "Azure bootstrap").
+- After that, every push to `master` deploys staging.
+- A `v*` tag deploys production after a manual approval. Release rules: `python -m ppc.ops.release_check` (D-059).
+
+## Reproducibility rules
+
+1. **Freeze before you test.** Labels, splits and thresholds are frozen (hash + Git tag +
+   decisions-log entry) before the test split is used. Tuning uses validation only.
+2. **Same splits, posts and features** for M1–M4.
+3. **Rules stay outside the model.** No language model in the decision path.
+4. **One policy file**, read by both the evaluation and the API.
+5. **No number typed by hand.** Every table and figure is generated from `results/`.
+6. **Every run is reproducible:** a config, a fixed seed and the commit SHA, with at least 3 seeds per model.
+7. **Synthetic and real data are reported separately**, with threats to validity stated.
+
+Every methodological choice is logged with a date, a reason and a status in
+[`docs/decisions.md`](docs/decisions.md) (D-001 onward).
+
+## Privacy by design
+
+- **No data in Git.** No images, model weights or raw datasets, only manifests (id, url, labels,
+  split, sha256) and the label-mapping table. Weights live in Azure Blob `models/`.
+- **Only public or synthetic data,** used under its access conditions. No posts are collected from
+  real people.
+- **Uploads stay in memory.** No temp files, no request-body logging, no image hashes. The API
+  logs only method, path, status and latency.
+- **Opt-in history stores metadata only.** It keeps a 30-day retention and the user can delete it.
+  It never stores the image, the caption or any fingerprint of either.
+- **Automated checks.** The ops-check workflow verifies `no-store` headers, CORS, no echo of
+  uploads and HTTPS, scans the logs, and runs a load test.
+
+This project claims **data minimisation and storage limitation by design**. It does not claim
+legal compliance with any regulation.
+
+## Roadmap and status
+
+The full interactive roadmap is in [`docs/phases/index.html`](docs/phases/index.html). Open it in a
+browser for the architecture and one page per phase with diagrams, tasks, gate, decisions and a
+defence question bank. The roadmap covers 42 weeks at about 18 h/week. The app is capped at about
+15% of the hours, because the science comes first.
 
 | Phase | Weeks | Status | Page |
 |-------|-------|--------|------|
@@ -23,8 +257,18 @@ interactive page per phase (diagrams, tasks, gate, defence questions).
 | P7 Thesis writing | W9–W38 | current | [phase-07-writing.html](docs/phases/phase-07-writing.html) |
 | P8 Defence preparation | W39–W42 | current | [phase-08-defence.html](docs/phases/phase-08-defence.html) |
 
-Status values: `planned` → `current` → `done`. This table, the roadmap page and each phase
-page must agree — `uv run pytest` fails otherwise (see `scripts/check_phase_docs.py`).
+Status values: `planned` → `current` → `done`. This table, the roadmap page and each phase page
+must agree. `uv run pytest` fails otherwise (see `scripts/check_phase_docs.py`).
+
+Several phases run in parallel for the parts that need no frozen data:
+- **P2** (D-036): code and the FineViP image-encoder pilot now; M1–M4 runs after `splits-v1`.
+- **P5** (D-052): bootstrap, the evaluation runner with its test-split refusals, and the table
+  generator, tested on synthetic scores.
+- **P6** (D-058): prod release rules, cost guardrails and the ops-check workflow.
+- **P7** (D-074): chapters in `thesis/`.
+- **P8** (D-079): drill sheet, slides and a recorded demo.
+
+The single test run waits for `policy-v1.0`.
 
 ### Completed phases
 
@@ -52,55 +296,44 @@ page must agree — `uv run pytest` fails otherwise (see `scripts/check_phase_do
 - Incident: bootstrap re-deployed a placeholder over the API; fixed and guarded (D-045).
 - Details: [phase-03-mock-app.html](docs/phases/phase-03-mock-app.html#outcome).
 
-## Layout
+### Live model in Azure (interim, D-049/D-050)
+
+Until the thesis labels are frozen, the deployed app serves an **interim image-only model**:
+CLIP ViT-B/32 with calibrated logistic heads, trained on FineViP train/val. The UI labels it
+clearly, and it is **not a thesis result**. Requests for M2–M4 get HTTP 409 ("needs the thesis
+labels"). The model is trained in `colab/03_interim_model.ipynb`, published as a GitHub
+pre-release, uploaded hash-checked to Blob `models/<name>/`, and selected in
+`configs/serving.yaml`. Without a model there, the API keeps the mock detector.
+
+## Repository layout
 
 ```
-configs/   Hydra configs, one per experiment
+configs/   Hydra configs, one per experiment; pipeline.yaml; serving.yaml
 data/      manifests and label mapping (no images)
 policy/    rules.yaml, schema, golden scenarios
-src/ppc/   data labels features models policy evaluation explain api thesis defence
+src/ppc/   data · labels · features · models · policy · evaluation · explain · api · ops · thesis · defence
 results/   saved metrics (JSON) and figures
-web/       React 19 + TypeScript app: user check + report, research area (D-064, D-073)
-tests/     pytest
+web/       React 19 + TypeScript app: user check + report, research area
+tests/     pytest (incl. README ↔ roadmap ↔ phase-page consistency)
 colab/     generated Colab notebooks, setup.sh, push_results.sh
-tools/     annotator.html — offline annotation tool (blind, keyboard-driven)
-docker/    Dockerfiles, compose file
+tools/     annotator.html: offline, blind, keyboard-driven annotation tool
+docker/    Dockerfiles and compose file (offline demo)
 infra/     Azure Bicep + one-time OIDC bootstrap
-docs/      phases/, decisions.md, reproduce.md, weekly/
-thesis/    chapters (Markdown → Word via pandoc), thesis.yaml, references.bib (Phase 7)
-defence/   slides (Markdown → .pptx), demo script, built drill sheet + demo video (Phase 8)
-scripts/   repo checks (phase-docs consistency) and, later, table/figure builders
-.claude/   Claude Code project agents and skills (see CLAUDE.md)
+docs/      phases/ (interactive pages), decisions.md, reproduce.md, colab.html, weekly/
+thesis/    chapters (Markdown → Word), thesis.yaml, references.bib
+defence/   slides (Markdown → PowerPoint), demo script
+scripts/   pipeline runner, docs/notebook builders, freeze, consistency checks
+.claude/   Claude Code project agents and skills
 ```
 
-## Quick start
+Phase pages from Phase 1 on are generated from `docs/phases/_src/`
+(`uv run python scripts/build_docs.py`). They are self-contained, so they open offline in the
+defence room. They work in light and dark mode and down to 390 px wide.
 
-```bash
-uv sync --extra data && uv run pytest
-cd web && npm ci && npm test && npm run dev
-docker compose -f docker/compose.yaml up --build
-```
+## GPU work on Colab
 
-Deployment: one-time `infra/bootstrap-azure.sh <owner/repo>` (see the Phase 0 page → "Azure bootstrap");
-then every push to `master` deploys staging, and a `v*` tag deploys prod after approval.
-
-### Phase documentation workflow
-
-Phase pages from Phase 1 on are step-by-step manuals generated from `docs/phases/_src/`
-(shared kit + one source per phase): `uv run python scripts/build_docs.py`. CI fails if a built
-page is stale. [Phase 1](docs/phases/phase-01-data.html) (current) has 22 steps;
-[Phase 2](docs/phases/phase-02-detectors.html) runs in parallel (D-036): code and the FineViP image-encoder pilot now, M1–M4 runs after `splits-v1`.
-[Phase 5](docs/phases/phase-05-evaluation.html) runs in parallel for its code only (D-052): cluster bootstrap, the
-evaluation runner with its test-split refusals and the table generator, tested on synthetic scores; the single test run waits for `policy-v1.0`.
-[Phase 8](docs/phases/phase-08-defence.html) starts early for what needs no results (D-079): one drill sheet from every phase's question bank, slides built like the thesis (D-080), and a recorded demo fallback (D-082).
-[Phase 7](docs/phases/phase-07-writing.html) runs in parallel as planned (D-074): chapters in `thesis/` as Markdown → Word via pandoc (D-075), numbers only from `results/` placeholders checked by `python -m ppc.thesis check` (D-078).
-[Phase 6](docs/phases/phase-06-azure.html) runs in parallel for infrastructure (D-058): prod release rules, cost guardrails, the Policy
-screen, and an ops-check workflow (privacy check, log scan, load test); the frozen detectors wait for `policy-v1.0`.
-
-## Running on Google Colab (GPU)
-
-No GPU is needed locally. GPU stages (Phase 2 training, Phase 5 test evaluation) run on Colab
-or Kaggle through thin notebooks that call the same pipeline as the laptop:
+No local GPU is needed. GPU stages run on Colab or Kaggle through thin notebooks. The notebooks
+contain no logic: they only call the same pipeline stages as the laptop.
 
 | Notebook | Runtime | Purpose |
 |----------|---------|---------|
@@ -111,31 +344,52 @@ or Kaggle through thin notebooks that call the same pipeline as the laptop:
 | [`colab/99_end_to_end.ipynb`](colab/99_end_to_end.ipynb) | T4 GPU | every stage of `configs/pipeline.yaml` |
 
 ```bash
-python scripts/run_pipeline.py --list        # stage status (same on laptop and Colab)
-python scripts/run_pipeline.py --phase 1     # run a phase; finished stages are skipped
+python scripts/run_pipeline.py --list
 ```
 
-Large files stay on Google Drive (`MyDrive/ppc`); results come back as a `colab/results-…`
-branch and pull request. Guide with diagrams and setup checklist: [`docs/colab.html`](docs/colab.html).
+```bash
+python scripts/run_pipeline.py --phase 1
+```
 
-### Live model in Azure (interim, D-049/D-050)
+`--list` shows each stage's status, the same on the laptop and on Colab. `--phase` runs one
+phase and skips finished stages. Large files stay on Google Drive. Results come back as a
+`colab/results-…` branch and a pull request. Guide: [`docs/colab.html`](docs/colab.html).
 
-Until the thesis labels are frozen, the deployed app serves an **interim image-only model**
-(CLIP ViT-B/32 + calibrated logistic heads, FineViP train/val). It is clearly labelled in the
-UI and is not a thesis result; M2–M4 answer "needs the thesis labels" (HTTP 409).
+## Thesis and defence tooling
 
-1. Colab: run `colab/03_interim_model.ipynb` → trains, builds `checkpoints/bundles/<name>/`,
-   checks parity, creates GitHub pre-release `model-<name>`, sets `configs/serving.yaml`, pushes a results branch.
-2. GitHub Actions: the "Publish model" workflow (runs on the release, or by hand) uploads the
-   hash-checked bundle to Blob `models/<name>/`.
-3. Merge the results PR → `deploy.yml` deploys with `PPC_MODEL=<name>`; the smoke test fails
-   unless `/analyze` answers with that model. `/version` shows `detector: model`.
+```bash
+uv run python -m ppc.thesis check
+```
 
-Without a model in `configs/serving.yaml` the API keeps the mock detector (D-041).
+```bash
+uv run python -m ppc.thesis build
+```
+
+```bash
+uv run python -m ppc.thesis build --config defence/slides.yaml
+```
+
+```bash
+uv run python -m ppc.defence.bank --out defence/build/question-bank.md
+```
+
+```bash
+cd web && npm run demo:record
+```
+
+These commands, in order:
+1. Resolve placeholders and check the chapters for errors.
+2. Build the thesis `.docx` with pandoc.
+3. Build the defence slides `.pptx` with the same numbers rule.
+4. Write a drill sheet from every phase's question bank.
+5. Record a demo video as a fallback for the defence.
+
+The university Word/PowerPoint templates hold personal data. They stay local and are git-ignored.
 
 ## Working with Claude Code
 
-`CLAUDE.md` holds the project rules. Project skills (in `.claude/skills/`) run the phase lifecycle:
+[`CLAUDE.md`](CLAUDE.md) holds the project rules. The project skills in `.claude/skills/` run the
+phase lifecycle:
 
 | Skill | Use it when |
 |-------|-------------|
@@ -146,5 +400,10 @@ Without a model in `configs/serving.yaml` the API keeps the mock detector (D-041
 | `/experiment-run <config>` | running one configured, seeded experiment and saving results |
 | `/weekly-note` | writing the weekly supervisor note |
 
-Project agents (in `.claude/agents/`): `methodology-reviewer`, `privacy-reviewer`,
-`phase-doc-writer`, `defence-examiner`, `azure-devops`.
+The project agents in `.claude/agents/` are `methodology-reviewer`, `privacy-reviewer`,
+`phase-doc-writer`, `defence-examiner` and `azure-devops`.
+
+---
+
+<sub>Research prototype for a master's thesis. Not intended for production moderation decisions.
+No license has been chosen yet. Please ask before reusing the code.</sub>
