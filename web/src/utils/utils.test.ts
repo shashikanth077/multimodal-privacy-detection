@@ -1,6 +1,6 @@
 import { ACTIONS } from "../types/api";
 import { ACTION_META } from "./actions";
-import { categoryLabel, num, pct, riskWord } from "./format";
+import { categoryLabel, num, pct, riskWord, scoreText } from "./format";
 import { analysisSchema, imageProblem } from "./validation";
 
 test("risk words: reason before score", () => {
@@ -44,4 +44,11 @@ test("caption limit and variants in the form schema", () => {
   expect(analysisSchema.safeParse(base).success).toBe(true);
   expect(analysisSchema.safeParse({ ...base, caption: "x".repeat(2201) }).success).toBe(false);
   expect(analysisSchema.safeParse({ ...base, variant: "M9" }).success).toBe(false);
+});
+
+test("scoreText never shows a below-threshold score as equal to the threshold", () => {
+  expect(scoreText(0.1992, 0.2)).toBe("0.199");
+  expect(scoreText(0.33, 0.44)).toBe("0.33");
+  expect(scoreText(0.4, 0.4)).toBe("0.40");
+  expect(scoreText(0.41, null)).toBe("0.41");
 });
