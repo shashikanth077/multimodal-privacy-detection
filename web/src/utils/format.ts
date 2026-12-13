@@ -19,6 +19,16 @@ export function num(v: number | null | undefined, digits = 2): string {
   return v === null || v === undefined || Number.isNaN(v) ? "n/a" : v.toFixed(digits);
 }
 
+/**
+ * A score next to its threshold. Two decimals, unless a score below the threshold would round
+ * to the threshold's own value (0.199 vs 0.20): then three, so "below" never reads as "at".
+ */
+export function scoreText(score: number, threshold: number | null | undefined): string {
+  const two = num(score);
+  if (threshold === null || threshold === undefined || score >= threshold) return two;
+  return two === num(threshold) ? num(score, 3) : two;
+}
+
 export function count(v: number | null | undefined): string {
   return v === null || v === undefined ? "n/a" : v.toLocaleString("en-GB");
 }

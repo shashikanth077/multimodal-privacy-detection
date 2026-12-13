@@ -70,7 +70,8 @@ uv run python -m ppc.evaluation.run --config configs/eval/p5.yaml --split val|te
 uv run python -m ppc.evaluation.tables --split val|test   # every RQ table (MD + LaTeX) + reliability figure
 uv run python -m ppc.policy.schema > policy/schema.json   # policy JSON schema (a test checks it is current)
 # policy/rules.mock.yaml = placeholder policy served by the API until rules.yaml (policy-v1.0); policy/golden/*.yaml = golden cases
-uv run python -m ppc.models.interim features|train|bundle|verify   # interim M1 for the demo (D-049)
+uv run python -m ppc.models.interim features|train|bundle|verify|audit --config configs/interim/v0.2.yaml  # interim M1 (D-049, D-084)
+uv run python -m ppc.data.benign build <csv> data/manifests/benign_raw.parquet  # harmless-image negatives (D-084)
 uv run python scripts/export_clip_onnx.py --out data/features/encoder-clip-vit-b-32  # ONNX image tower (gpu extra)
 bash colab/publish_model.sh <bundle_dir> policy/rules.interim.yaml  # pre-release model-<name> + set configs/serving.yaml (D-050)
 # configs/serving.yaml = model + policy the API serves; .github/workflows/publish-model.yml → Blob models/<name>/

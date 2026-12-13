@@ -1,0 +1,8 @@
+# Interim run v0.1 (D-049): reproduces the model served since 2026-12-08.
+# FineViP only, plain D-046/D-047 thresholds, unweighted Platt calibration.
+name: interim-m1-clip-b32-v0.1
+policy_version: interim-0.1
+extra_negatives: []
+harmless:
+  target_share: null      # no reweighting of harmless validation rows
+  max_benign_rate: null   # no cap on warnings for harmless images

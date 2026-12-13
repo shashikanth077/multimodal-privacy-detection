@@ -14,19 +14,44 @@ import {
   useMediaQuery,
   useTheme,
 } from "@mui/material";
-import { Image as ImageIcon, Layers, Type } from "lucide-react";
+import { AlertTriangle, CircleCheck, Image as ImageIcon, Layers, Type } from "lucide-react";
 import { ActionBadge } from "../../components/common/ActionBadge";
 import { ScoreBar } from "../../components/charts/ScoreBar";
 import type { Action, CategoryResult, Finding, ModalityView } from "../../types/api";
 import { ACTION_META, EVIDENCE_LABEL, toneColor } from "../../utils/actions";
-import { categoryLabel, num, riskWord } from "../../utils/format";
+import { categoryLabel, num, riskWord, scoreText } from "../../utils/format";
 
 /** Confidence in words first, the number second (reason before score). */
-function Confidence({ score }: { score: number }) {
+function Confidence({ score, threshold }: { score: number; threshold: number | null }) {
   return (
     <>
-      {riskWord(score)} <span className="mono">({num(score)})</span>
+      {riskWord(score)} <span className="mono">({scoreText(score, threshold)})</span>
     </>
+  );
+}
+
+/**
+ * Every category gets a score, so a row alone does not mean something was found. The result
+ * column says it in words (and an icon), not only by colour: above the threshold or below it.
+ */
+function Result({ c }: { c: CategoryResult }) {
+  if (c.threshold === null)
+    return (
+      <Typography variant="body2" color="text.secondary">
+        no threshold
+      </Typography>
+    );
+  if (!c.above_threshold)
+    return (
+      <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}>
+        <CircleCheck size={16} aria-hidden /> below threshold
+      </Box>
+    );
+  return (
+    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, fontWeight: 600 }}>
+      <AlertTriangle size={16} aria-hidden /> above threshold
+      {c.evidence ? ` · ${EVIDENCE_LABEL[c.evidence]}` : ""}
+    </Box>
   );
 }
 
@@ -46,7 +71,7 @@ export function Predictions({ rows }: { rows: CategoryResult[] }) {
               <TableCell>Category</TableCell>
               <TableCell>Confidence</TableCell>
               <TableCell sx={{ minWidth: 140 }}>Score and threshold</TableCell>
-              <TableCell>Seen in</TableCell>
+              <TableCell>Result</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -54,7 +79,7 @@ export function Predictions({ rows }: { rows: CategoryResult[] }) {
               <TableRow key={c.category}>
                 <TableCell sx={{ fontWeight: 600 }}>{categoryLabel(c.category)}</TableCell>
                 <TableCell sx={{ whiteSpace: "nowrap" }}>
-                  <Confidence score={c.score} />
+                  <Confidence score={c.score} threshold={c.threshold} />
                 </TableCell>
                 <TableCell>
                   <ScoreBar
@@ -63,7 +88,9 @@ export function Predictions({ rows }: { rows: CategoryResult[] }) {
                     color={toneColor(c.above_threshold ? "high" : "low", theme.palette.mode)}
                   />
                 </TableCell>
-                <TableCell>{c.evidence ? EVIDENCE_LABEL[c.evidence] : "not recorded"}</TableCell>
+                <TableCell sx={{ whiteSpace: "nowrap" }}>
+                  <Result c={c} />
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -71,8 +98,9 @@ export function Predictions({ rows }: { rows: CategoryResult[] }) {
       </TableContainer>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
         {zero > 0 && `${zero} other categor${zero === 1 ? "y" : "ies"} scored 0. `}
-        The dark tick on each bar is the policy's threshold for that category. A score is the detector's
-        confidence, not a decision.
+        The detector scores every category for every post, so a row here does not mean something was found:
+        only a score above the policy's threshold (the dark tick on each bar) counts. A score is the
+        detector's confidence, not a decision.
       </Typography>
     </>
   );
@@ -261,7 +289,9 @@ export function Comparison({ views }: { views: ModalityView[] }) {
                     const c = score(v, cat);
                     return (
                       <TableCell key={k} className="mono">
-                        {v?.available ? `${num(c?.score ?? 0)}${c?.above_threshold ? " ▲" : ""}` : "n/a"}
+                        {v?.available
+                          ? `${scoreText(c?.score ?? 0, c?.threshold)}${c?.above_threshold ? " ▲" : ""}`
+                          : "n/a"}
                       </TableCell>
                     );
                   })}
@@ -308,7 +338,7 @@ export function EvidenceGroups({ findings }: { findings: Finding[] }) {
                   <Typography>
                     <strong>{categoryLabel(f.category)}</strong>: {f.reason}{" "}
                     <Typography component="span" variant="body2" color="text.secondary">
-                      (<Confidence score={f.score} />)
+                      (<Confidence score={f.score} threshold={null} />)
                     </Typography>
                   </Typography>
                 </li>

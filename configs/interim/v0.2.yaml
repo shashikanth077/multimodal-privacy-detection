@@ -1,0 +1,17 @@
+# Interim run v0.2 (D-084, proposal): same encoder and label space as v0.1 (D-037, D-049), plus
+#  - extra negatives: harmless images from an external public/private dataset, labelled
+#    Public only (ppc.data.benign); their train split is used for fitting, their val split for
+#    calibration, thresholds and the harmless-image report; their test split is never read.
+#  - share weighting: validation rows are reweighted so harmless images make up
+#    `target_share` of the weight (FineViP alone is ~11% harmless). Used for Platt
+#    calibration and for the cost-based threshold choice.
+#  - a cap: per category, the warning or review rule may fire on at most `max_benign_rate`
+#    of harmless validation images.
+# Both numbers are value judgements, chosen on validation only and reported, not tuned on test.
+name: interim-m1-clip-b32-v0.2
+policy_version: interim-0.2
+extra_negatives:
+  - data/manifests/benign_fetched.parquet   # build: python -m ppc.data.benign build … then images fetch
+harmless:
+  target_share: 0.5
+  max_benign_rate: 0.02
