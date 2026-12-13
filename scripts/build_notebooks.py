@@ -258,8 +258,10 @@ Image only, FineViP's 11 categories, provisional tiers — labelled *interim* in
 **not a thesis result** (D-049). A CPU runtime is enough (~1-2 h, mostly the image download).
 
 What happens: FineViP images → ONNX image encoder (self-checked) → embeddings with the
-*same* code the API runs → heads + calibration + thresholds on validation → generated
-policy → bundle → the API's own loader reproduces the training scores → release.
+*same* code the API runs → step 0: how often v0.1 warns on harmless photos → harmless
+negatives from an external dataset → v0.2 heads + share-weighted calibration + capped
+thresholds on validation (D-084) → generated policy → bundle → the API's own loader
+reproduces the training scores → release.
 """
         ),
         *bootstrap("data,gpu", need_gpu=False),
@@ -275,24 +277,64 @@ disconnect; the index resumes.
         ),
         md("## 3 · Export the image encoder and embed FineViP train + val"),
         code("!python scripts/run_pipeline.py --stages interim.encoder interim.features"),
-        md("## 4 · Train, calibrate, choose thresholds, bundle, verify the serve path"),
+        md(
+            """
+## 4 · Step 0 — how often does the served v0.1 warn on harmless photos?
+Retrains v0.1 from `configs/interim/v0.1.yaml` (same data, same solver → the served model) and
+runs every FineViP validation image labelled *Public* through the real policy engine (D-084).
+"""
+        ),
+        code("!python scripts/run_pipeline.py --stages interim.baseline"),
         code(
-            "!python scripts/run_pipeline.py --stages interim.train interim.bundle interim.verify"
+            """
+import json
+h = json.load(open("results/interim/v0.1/harmless.json"))
+print("v0.1 harmless validation images:", h["benign_items"], "| warned:", h["any_warning_rate"])
+for c, r in sorted(h["per_category_fire_rate"].items(), key=lambda kv: -kv[1]):
+    print(f"  {c:26s} fires on {r:.1%} of harmless images")
+"""
+        ),
+        md(
+            """
+## 5 · Harmless images (extra negatives, D-084)
+Prepare **`MyDrive/ppc/raw/benign/benign.csv`** from an external public/private image dataset,
+under that dataset's access conditions: PrivacyAlert (*public* label) or VISPR (images without
+a private attribute). Columns: `id,url,split,source,label` with the dataset's **own** split
+(train / val / test) and `source` = `privacyalert` or `vispr`. Only rows labelled `public` are
+kept; test rows are never read before `policy-v1.0`. Never add photos of people you collected.
+"""
+        ),
+        code("!python scripts/run_pipeline.py --stages benign.build benign.images"),
+        md(
+            """
+## 6 · Train v0.2: harmless negatives, share-weighted calibration, capped thresholds
+FineViP embeddings are reused from step 3; only the harmless images are embedded.
+"""
+        ),
+        code(
+            "!python scripts/run_pipeline.py --stages interim.features_v02 interim.train "
+            "interim.bundle interim.verify"
         ),
         code(
             """
 import json
 m = json.load(open("results/interim/metrics.json"))
 v = json.load(open("results/interim/verify.json"))
-print("validation macro-AP:", round(m["val_macro_ap"], 3), "| serve-path parity:", v)
+old = json.load(open("results/interim/v0.1/harmless.json"))
+new = json.load(open("results/interim/harmless.json"))
+print("FineViP validation macro-AP:", round(m["val_macro_ap"], 3), "| serve-path parity:", v["ok"])
+print("harmless validation images warned: v0.1", old["any_warning_rate"],
+      "→ v0.2", new["any_warning_rate"], "| private images warned: v0.1",
+      old["private_warned_rate"], "→ v0.2", new["private_warned_rate"])
 for c, x in m["per_category"].items():
     ap = "—" if x["val_ap"] is None else round(x["val_ap"], 3)
-    print(f"{c:26s} AP {ap!s:6} threshold {x['threshold']:.2f} val+ {x['val_positives']}")
+    print(f"{c:26s} AP {ap!s:6} threshold {x['threshold']:.2f} "
+          f"harmless {x['harmless_warning_rate']:.1%} val+ {x['val_positives']}")
 """
         ),
         md(
             """
-## 5 · Publish to Azure
+## 7 · Publish to Azure
 Creates the GitHub Release `model-<name>` (needs `GH_TOKEN` with *Contents: read & write*).
 The **Publish model** workflow then copies the verified bundle to Azure Blob. This also
 points `configs/serving.yaml` at the model; the PR below switches what the API serves.
@@ -302,7 +344,7 @@ points `configs/serving.yaml` at the model; the PR below switches what the API s
         *push_cells("interim model results + serving config"),
         md(
             """
-## 6 · Go live
+## 8 · Go live
 1. GitHub → Actions: check **Publish model** is green (bundle in Blob).
 2. Open the PR printed above and merge it → **Deploy to Azure** serves the model; its smoke
    test fails if the API does not answer with `mock: false` and this model.

@@ -7,6 +7,11 @@
 - `uncertain_band`: for high-risk categories, the lowest threshold that still reaches a
   target recall; scores between it and the chosen threshold go to `request_review`
   (proposal D-047, to confirm with the supervisor).
+- optional harmless-image controls (proposal D-084): `share_weights` reweights validation rows
+  so harmless posts make up a stated share (validation sets of privacy datasets are mostly
+  private, so unweighted counts undercount false warnings), and `max_benign_rate` caps the
+  share of harmless validation images that a category's rule (warning or review band) fires
+  on. Both default to off, which keeps the D-046/D-047 behaviour exactly.
 
 Inputs are calibrated validation scores (Phase 2). Any row from another split is refused:
 thresholds are never fitted on test (CLAUDE.md rule 1). The chosen values are written to
@@ -35,57 +40,143 @@ COSTS = {"high": (5.0, 1.0), "low": (1.0, 1.0)}  # (miss, false warning) — pro
 TARGET_RECALL_HIGH = 0.95  # uncertain-band lower edge — proposal D-047
 
 
-def sweep(y: np.ndarray, p: np.ndarray, grid: Sequence[float] = GRID) -> list[dict]:
+def share_weights(benign: np.ndarray, target_share: float | None) -> np.ndarray:
+    """Per-row weights so that harmless rows make up `target_share` of the total weight.
+
+    Private rows keep weight 1; every harmless row gets the same weight. None → all ones.
+    """
+    benign = np.asarray(benign).astype(bool)
+    w = np.ones(len(benign))
+    if target_share is None:
+        return w
+    if not 0 < target_share < 1:
+        raise ValueError("target_share must be strictly between 0 and 1")
+    nb, npv = int(benign.sum()), int((~benign).sum())
+    if nb == 0 or npv == 0:
+        raise ValueError("share weighting needs both harmless and private validation rows")
+    w[benign] = target_share / (1 - target_share) * npv / nb
+    return w
+
+
+def _num(x: float, weighted: bool) -> float | int:
+    return round(float(x), 4) if weighted else int(x)
+
+
+def sweep(
+    y: np.ndarray,
+    p: np.ndarray,
+    grid: Sequence[float] = GRID,
+    w: np.ndarray | None = None,
+    benign: np.ndarray | None = None,
+) -> list[dict]:
+    """Trade-off curve. `w` weights rows (None = plain counts); `benign` marks harmless rows
+    and adds their warning rate per threshold."""
     y = np.asarray(y).astype(bool)
     p = np.asarray(p, dtype=float)
-    pos, neg = int(y.sum()), int((~y).sum())
+    weighted = w is not None
+    w = np.ones(len(y)) if w is None else np.asarray(w, dtype=float)
+    b = None if benign is None else np.asarray(benign).astype(bool)
+    pos, neg = float(w[y].sum()), float(w[~y].sum())
     rows = []
     for t in grid:
         flag = p >= t
-        tp, fp = int((flag & y).sum()), int((flag & ~y).sum())
-        rows.append(
-            {
-                "threshold": float(t),
-                "recall": tp / pos if pos else None,
-                "precision": tp / (tp + fp) if tp + fp else None,
-                "warning_rate": float(flag.mean()) if len(flag) else 0.0,
-                "false_warning_rate": fp / neg if neg else None,
-                "missed": pos - tp,
-                "false_warnings": fp,
-            }
-        )
+        tp, fp = float(w[flag & y].sum()), float(w[flag & ~y].sum())
+        row = {
+            "threshold": float(t),
+            "recall": tp / pos if pos else None,
+            "precision": tp / (tp + fp) if tp + fp else None,
+            "warning_rate": float(w[flag].sum() / w.sum()) if len(flag) else 0.0,
+            "false_warning_rate": fp / neg if neg else None,
+            "missed": _num(pos - tp, weighted),
+            "false_warnings": _num(fp, weighted),
+        }
+        if b is not None:
+            row["benign_warning_rate"] = float(flag[b].mean()) if b.any() else None
+        rows.append(row)
     return rows
 
 
+def _within_cap(row: dict, cap: float | None) -> bool:
+    r = row.get("benign_warning_rate")
+    return cap is None or r is None or r <= cap
+
+
 def choose(
-    y: np.ndarray, p: np.ndarray, c_miss: float, c_false: float, grid: Sequence[float] = GRID
+    y: np.ndarray,
+    p: np.ndarray,
+    c_miss: float,
+    c_false: float,
+    grid: Sequence[float] = GRID,
+    w: np.ndarray | None = None,
+    benign: np.ndarray | None = None,
+    max_benign_rate: float | None = None,
 ) -> dict:
-    """Lowest-cost threshold; ties go to the lower threshold (higher recall)."""
-    rows = sweep(y, p, grid)
+    """Lowest-cost threshold; ties go to the lower threshold (higher recall).
+
+    With `max_benign_rate`, only thresholds that warn on at most that share of harmless rows
+    are eligible; if none is, the highest grid threshold is used and `cap_met` is False.
+    """
+    rows = sweep(y, p, grid, w, benign)
+    ok = [r for r in rows if _within_cap(r, max_benign_rate)]
+    pool = ok or [max(rows, key=lambda r: r["threshold"])]
     best = min(
-        rows, key=lambda r: (c_miss * r["missed"] + c_false * r["false_warnings"], r["threshold"])
+        pool, key=lambda r: (c_miss * r["missed"] + c_false * r["false_warnings"], r["threshold"])
     )
-    return {**best, "cost": c_miss * best["missed"] + c_false * best["false_warnings"]}
+    out = {**best, "cost": round(c_miss * best["missed"] + c_false * best["false_warnings"], 4)}
+    if max_benign_rate is not None:
+        out["cap_met"] = bool(ok)
+    return out
 
 
 def uncertain_band(
-    y: np.ndarray, p: np.ndarray, upper: float, target_recall: float, grid: Sequence[float] = GRID
+    y: np.ndarray,
+    p: np.ndarray,
+    upper: float,
+    target_recall: float,
+    grid: Sequence[float] = GRID,
+    w: np.ndarray | None = None,
+    benign: np.ndarray | None = None,
+    max_benign_rate: float | None = None,
 ) -> float | None:
-    """Highest threshold below `upper` whose recall reaches the target, or None."""
+    """Highest threshold below `upper` whose recall reaches the target, or None.
+
+    A review band also interrupts the user, so with `max_benign_rate` its lower edge must
+    respect the same cap on harmless rows.
+    """
     ok = [
         r["threshold"]
-        for r in sweep(y, p, grid)
-        if r["threshold"] < upper and r["recall"] is not None and r["recall"] >= target_recall
+        for r in sweep(y, p, grid, w, benign)
+        if r["threshold"] < upper
+        and r["recall"] is not None
+        and r["recall"] >= target_recall
+        and _within_cap(r, max_benign_rate)
     ]
     return max(ok) if ok else None
 
 
-def run(scores: pd.DataFrame, tiers: dict[str, str]) -> dict:
+def run(
+    scores: pd.DataFrame,
+    tiers: dict[str, str],
+    *,
+    benign_col: str | None = None,
+    target_benign_share: float | None = None,
+    max_benign_rate: float | None = None,
+) -> dict:
+    """Thresholds per category on validation scores.
+
+    `benign_col` names a boolean column marking harmless rows; it is needed for
+    `target_benign_share` (row weighting) and `max_benign_rate` (cap). Without them the
+    result is identical to the plain D-046/D-047 rule.
+    """
     splits = set(scores["split"])
     for s in splits:
         guard.assert_split_allowed(s)
     if splits != {"val"}:
         raise ValueError(f"thresholds are fitted on validation only; got splits {sorted(splits)}")
+    if (target_benign_share is not None or max_benign_rate is not None) and benign_col is None:
+        raise ValueError("harmless-image options need benign_col")
+    benign = None if benign_col is None else scores[benign_col].to_numpy().astype(bool)
+    w = None if target_benign_share is None else share_weights(benign, target_benign_share)
     out: dict = {
         "provenance": runtime.provenance(),
         "n_items": len(scores),
@@ -93,19 +184,35 @@ def run(scores: pd.DataFrame, tiers: dict[str, str]) -> dict:
         "target_recall_high": TARGET_RECALL_HIGH,
         "categories": {},
     }
+    if benign is not None:
+        out["harmless"] = {
+            "n_benign": int(benign.sum()),
+            "target_benign_share": target_benign_share,
+            "max_benign_rate": max_benign_rate,
+        }
     for cat, tier in sorted(tiers.items()):
         y, p = scores[f"y_{cat}"].to_numpy(), scores[f"p_{cat}"].to_numpy()
         c_miss, c_false = COSTS[tier]
-        best = choose(y, p, c_miss, c_false)
+        best = choose(y, p, c_miss, c_false, w=w, benign=benign, max_benign_rate=max_benign_rate)
         band = (
-            uncertain_band(y, p, best["threshold"], TARGET_RECALL_HIGH) if tier == "high" else None
+            uncertain_band(
+                y,
+                p,
+                best["threshold"],
+                TARGET_RECALL_HIGH,
+                w=w,
+                benign=benign,
+                max_benign_rate=max_benign_rate,
+            )
+            if tier == "high"
+            else None
         )
         out["categories"][cat] = {
             "tier": tier,
             "positives": int(np.asarray(y).sum()),
             "chosen": best,
             "review_from": band,
-            "sweep": sweep(y, p),
+            "sweep": sweep(y, p, w=w, benign=benign),
         }
     return out
 
