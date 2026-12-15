@@ -39,3 +39,15 @@ thesis/*.docx
 # defence build output and slide template (D-080)
 defence/build/
 defence/reference.pptx
+# Model weights never go into Git, wherever a run writes them (CLAUDE.md; D-086).
+# Bundles reach Azure Blob through a GitHub Release and the "Publish model" workflow.
+*.npz
+*.npy
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.ckpt
+*.pkl
+*.joblib
+*.h5

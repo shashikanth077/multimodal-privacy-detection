@@ -1,0 +1,19 @@
+# PrivacyAlert release schema for ppc.data.privacyalert (D-084, D-087). NOT yet verified against
+# the real files: run `python -m ppc.data.privacyalert inspect data/raw/privacyalert` (Colab)
+# and fill in the nulls from what it prints. The column layout of the Zenodo archive
+# (record 6406870) is not documented anywhere we could check, so nothing here is guessed.
+#
+# Access: PrivacyAlert (Zhao et al., ICWSM 2022) publishes labels and Flickr links, not images.
+# Use it under the Zenodo record's licence; images are fetched from their original links only.
+
+files_glob: "**/*.csv"       # annotation file(s) inside the archive, relative to the folder
+fields:
+  id: null                   # photo id column
+  url: null                  # image URL column (Flickr static link)
+  label: null                # privacy label column
+  split: null                # split column, or null if the release has no split
+url_template: null           # only if there is no URL column, e.g. "https://…/{id}.jpg"
+public_values: []            # label values meaning public / harmless, verbatim (e.g. ["public"])
+split_values: {}             # release split name → train | val | test (e.g. {validation: val})
+# Used only when `fields.split` is null: a deterministic split by photo id (seed below).
+fallback_split: {train: 0.8, val: 0.1, test: 0.1, seed: 20261215}

@@ -11,7 +11,9 @@
   so harmless posts make up a stated share (validation sets of privacy datasets are mostly
   private, so unweighted counts undercount false warnings), and `max_benign_rate` caps the
   share of harmless validation images that a category's rule (warning or review band) fires
-  on. Both default to off, which keeps the D-046/D-047 behaviour exactly.
+  on. Both default to off, which keeps the D-046/D-047 behaviour exactly. The cap is refused
+  when the harmless sample is too small to mean anything (D-086): if it would allow not even
+  one harmless image to be flagged, or there are fewer harmless rows than `min_benign`.
 
 Inputs are calibrated validation scores (Phase 2). Any row from another split is refused:
 thresholds are never fitted on test (CLAUDE.md rule 1). The chosen values are written to
@@ -154,6 +156,28 @@ def uncertain_band(
     return max(ok) if ok else None
 
 
+class TooFewHarmless(ValueError):
+    """The harmless validation sample is too small for the requested cap (D-086)."""
+
+
+def check_cap_sample(n_benign: int, max_benign_rate: float, min_benign: int | None) -> None:
+    """Refuse a cap that a tiny harmless sample would turn into 'never flag any of them'.
+
+    With 46 harmless images a 2% cap allows 0 of them (1/46 = 2.2%), which pushed v0.2's
+    thresholds so high that Minors recall fell from 0.90 to 0.25 (D-086)."""
+    if n_benign * max_benign_rate < 1:
+        raise TooFewHarmless(
+            f"a {max_benign_rate:.1%} cap on {n_benign} harmless validation images allows no "
+            "harmless image to be flagged at all; add harmless images (ppc.data.benign) or "
+            "raise the cap"
+        )
+    if min_benign is not None and n_benign < min_benign:
+        raise TooFewHarmless(
+            f"only {n_benign} harmless validation images; the run config asks for at least "
+            f"{min_benign} before the cap is applied (add harmless images with ppc.data.benign)"
+        )
+
+
 def run(
     scores: pd.DataFrame,
     tiers: dict[str, str],
@@ -161,6 +185,7 @@ def run(
     benign_col: str | None = None,
     target_benign_share: float | None = None,
     max_benign_rate: float | None = None,
+    min_benign: int | None = None,
 ) -> dict:
     """Thresholds per category on validation scores.
 
@@ -176,6 +201,8 @@ def run(
     if (target_benign_share is not None or max_benign_rate is not None) and benign_col is None:
         raise ValueError("harmless-image options need benign_col")
     benign = None if benign_col is None else scores[benign_col].to_numpy().astype(bool)
+    if max_benign_rate is not None:
+        check_cap_sample(int(benign.sum()), max_benign_rate, min_benign)
     w = None if target_benign_share is None else share_weights(benign, target_benign_share)
     out: dict = {
         "provenance": runtime.provenance(),
@@ -189,6 +216,7 @@ def run(
             "n_benign": int(benign.sum()),
             "target_benign_share": target_benign_share,
             "max_benign_rate": max_benign_rate,
+            "min_benign": min_benign,
         }
     for cat, tier in sorted(tiers.items()):
         y, p = scores[f"y_{cat}"].to_numpy(), scores[f"p_{cat}"].to_numpy()

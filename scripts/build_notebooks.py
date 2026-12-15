@@ -296,14 +296,29 @@ for c, r in sorted(h["per_category_fire_rate"].items(), key=lambda kv: -kv[1]):
         ),
         md(
             """
-## 5 · Harmless images (extra negatives, D-084)
-Prepare **`MyDrive/ppc/raw/benign/benign.csv`** from an external public/private image dataset,
-under that dataset's access conditions: PrivacyAlert (*public* label) or VISPR (images without
-a private attribute). Columns: `id,url,split,source,label` with the dataset's **own** split
-(train / val / test) and `source` = `privacyalert` or `vispr`. Only rows labelled `public` are
-kept; test rows are never read before `policy-v1.0`. Never add photos of people you collected.
+## 5 · Harmless images from PrivacyAlert (extra negatives, D-084, D-087)
+PrivacyAlert (Zenodo 6406870) labels Flickr photos *public* / *private* and ships links, not
+images. Use it under the Zenodo record's licence. Step a downloads and inspects the release;
+then fill **`configs/data/privacyalert.yaml`** (column names and label values, copied from the
+inspect output — nothing is guessed) and run step b. Many old Flickr links are dead: the v0.2
+run needs **≥ 500 harmless validation images** that actually download (D-086), so check
+`results/interim/benign_fetch.json` before training.
 """
         ),
+        code("!python scripts/run_pipeline.py --stages privacyalert.download privacyalert.inspect"),
+        code(
+            """
+import json
+r = json.load(open("results/interim/privacyalert_inspect.json"))
+print("files:", r["files"])
+for name, t in r["tables"].items():
+    print(); print(name, t.get("rows"), "rows")
+    for col, c in t.get("columns", {}).items():
+        print(f"  {col:20s} distinct {c['distinct']:6d}  values {c['values'] or c['example']}")
+"""
+        ),
+        md("**b** · after filling `configs/data/privacyalert.yaml` (commit it with the results):"),
+        code("!python scripts/run_pipeline.py --stages privacyalert.csv"),
         code("!python scripts/run_pipeline.py --stages benign.build benign.images"),
         md(
             """
