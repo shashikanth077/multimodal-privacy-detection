@@ -392,6 +392,39 @@ Use a GPU runtime.
 }
 
 
+def kaggle_version(cells: list[dict]) -> list[dict]:
+    """Kaggle variant of a Colab notebook: same commands, Kaggle secrets and storage.
+
+    Colab-only pieces are replaced: Drive mount (dropped, Kaggle has no Drive), Colab
+    secrets (Kaggle Secrets client) and /content paths (/kaggle/working). Everything else
+    is the same pipeline, so results match Colab runs (D-005, D-024).
+    """
+    out = []
+    for cell in cells:
+        src = "".join(cell["source"])
+        if "from google.colab import drive" in src:
+            continue
+        src = src.replace(
+            "from google.colab import userdata",
+            "from kaggle_secrets import UserSecretsClient\nuserdata = UserSecretsClient()",
+        )
+        src = src.replace("userdata.get(name)", "userdata.get_secret(name)")
+        src = src.replace('"/content/drive/MyDrive/ppc"', '"/kaggle/working/ppc"')
+        src = src.replace(
+            '"/content/multimodal-privacy-detection"',
+            '"/kaggle/working/multimodal-privacy-detection"',
+        )
+        src = src.replace("Google Drive (persistent storage)", "Kaggle working storage")
+        src = src.replace("Colab VMs are wiped", "Kaggle sessions end")
+        out.append({**cell, "source": src.splitlines(True)})
+    return out
+
+
+KAGGLE_NOTEBOOKS: dict[str, list[dict]] = {
+    "03_interim_model.ipynb": kaggle_version(NOTEBOOKS["03_interim_model.ipynb"]),
+}
+
+
 def notebook(cells: list[dict]) -> dict:
     return {
         "cells": cells,
@@ -407,10 +440,17 @@ def notebook(cells: list[dict]) -> dict:
 
 
 def render() -> dict[str, str]:
-    return {
-        name: json.dumps(notebook(cells), indent=1, ensure_ascii=False) + "\n"
+    files = {
+        f"colab/{name}": json.dumps(notebook(cells), indent=1, ensure_ascii=False) + "\n"
         for name, cells in NOTEBOOKS.items()
     }
+    files.update(
+        {
+            f"kaggle/{name}": json.dumps(notebook(cells), indent=1, ensure_ascii=False) + "\n"
+            for name, cells in KAGGLE_NOTEBOOKS.items()
+        }
+    )
+    return files
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -419,11 +459,12 @@ def main(argv: list[str] | None = None) -> None:
     a = ap.parse_args(argv)
     stale = []
     for name, text in render().items():
-        path = OUT / name
+        path = REPO / name
         if a.check:
             if not path.exists() or path.read_text(encoding="utf-8") != text:
                 stale.append(name)
         else:
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
             print(f"wrote {path.relative_to(REPO)}")
     if stale:
