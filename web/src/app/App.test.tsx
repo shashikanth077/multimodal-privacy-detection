@@ -132,6 +132,21 @@ test("unavailable views say why and no disagreement is claimed", async () => {
   expect(screen.queryByText(/disagree on/)).toBeNull();
 });
 
+test("a check sent before /version answers waits for it and never guesses M4", async () => {
+  // Cold start: /version is still pending when the user presses Check My Post.
+  let answer: (v: ReturnType<typeof version>) => void = () => {};
+  vi.mocked(model.getVersion).mockReturnValue(new Promise((r) => (answer = r)));
+  vi.mocked(analysis.analyzePost).mockResolvedValue({
+    ...analyzeResponse,
+    detector: "M1",
+  } as AnalyzeResponse);
+  await checkPost();
+  expect(analysis.analyzePost).not.toHaveBeenCalled();
+  answer(version({ detector: "model", model: "interim-m1", variants: ["M1"] }));
+  await waitFor(() => expect(analysis.analyzePost).toHaveBeenCalled());
+  expect(vi.mocked(analysis.analyzePost).mock.calls[0][0].variant).toBe("M1");
+});
+
 test("API errors are shown in plain words and no report is invented", async () => {
   vi.mocked(analysis.analyzePost).mockRejectedValue(
     new ApiError(0, "The checking service cannot be reached."),

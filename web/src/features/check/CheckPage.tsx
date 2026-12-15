@@ -19,9 +19,10 @@ import { useNavigate } from "react-router-dom";
 import { useAnalysisRun } from "../../app/analysisStore";
 import { useSettings } from "../../app/settings";
 import { ImageDropzone } from "../../components/forms/ImageDropzone";
-import { useVersion } from "../../hooks/queries";
+import { useServedVariants, useVersion } from "../../hooks/queries";
 import { analyzePost } from "../../services/analysisService";
-import { type ApiError, MAX_CAPTION_CHARS } from "../../services/apiClient";
+import { ApiError, MAX_CAPTION_CHARS } from "../../services/apiClient";
+import type { AnalyzeRequest } from "../../types/api";
 import { analysisSchema } from "../../utils/validation";
 import { demoResult } from "../analysis/demoResult";
 import { PostCard } from "./PostCard";
@@ -40,6 +41,7 @@ export function CheckPage() {
   const { draft, setDraft, setRun } = useAnalysisRun();
   const navigate = useNavigate();
   const version = useVersion();
+  const servedVariants = useServedVariants();
   const historyOn = version.data?.history === true;
 
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: draft });
@@ -54,12 +56,19 @@ export function CheckPage() {
     return () => URL.revokeObjectURL(u);
   }, [image]);
 
-  const check = useMutation({ mutationFn: analyzePost });
+  // The detector is resolved inside the request: if /version has not answered yet (cold start),
+  // it is loaded first, so the check never sends a detector the API does not serve.
+  const check = useMutation({
+    mutationFn: async (req: Omit<AnalyzeRequest, "variant">) => {
+      const variant = userVariant(await servedVariants());
+      if (!variant) throw new ApiError(-1, "The checking service offers no detector right now.");
+      return analyzePost({ ...req, variant });
+    },
+  });
 
   const onSubmit = form.handleSubmit(async (v) => {
     const file = v.image as File;
     setDraft({ image: file, caption: v.caption });
-    const variant = userVariant(version.data?.variants ?? []);
     const finish = (response: ReturnType<typeof demoResult>, demo: boolean) => {
       setRun({
         response,
@@ -71,12 +80,11 @@ export function CheckPage() {
       });
       navigate("/report");
     };
-    if (settings.demoMode) return finish(demoResult(variant), true);
+    if (settings.demoMode) return finish(demoResult(userVariant(version.data?.variants ?? []) ?? "M1"), true);
     try {
       const r = await check.mutateAsync({
         image: file,
         caption: v.caption,
-        variant,
         policy_on: true, // the user view always applies the written policy
         save_history: settings.saveHistory && historyOn,
         compare: true,

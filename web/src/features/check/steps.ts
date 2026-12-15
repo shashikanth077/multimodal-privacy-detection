@@ -7,10 +7,13 @@ export interface Step {
   note?: string;
 }
 
-/** Fused detector when served (the thesis's combined view), else what the API serves. */
-export function userVariant(served: Variant[]): Variant {
+/**
+ * Fused detector when served (the thesis's combined view), else what the API serves.
+ * `served` must come from /version; with an empty list there is nothing to choose.
+ */
+export function userVariant(served: Variant[]): Variant | undefined {
   for (const v of ["M4", "M3"] as Variant[]) if (served.includes(v)) return v;
-  return served[0] ?? "M4";
+  return served[0];
 }
 
 /** Steps for a check of an image with or without a caption. */

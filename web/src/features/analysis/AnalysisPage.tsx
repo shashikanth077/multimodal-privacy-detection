@@ -26,9 +26,9 @@ import { useSettings } from "../../app/settings";
 import { PageHeader } from "../../components/common/PageHeader";
 import { PrototypeNote } from "../../components/common/Banners";
 import { ImageDropzone } from "../../components/forms/ImageDropzone";
-import { useVersion } from "../../hooks/queries";
+import { useServedVariants, useVersion } from "../../hooks/queries";
 import { analyzePost } from "../../services/analysisService";
-import { type ApiError, MAX_CAPTION_CHARS } from "../../services/apiClient";
+import { ApiError, MAX_CAPTION_CHARS } from "../../services/apiClient";
 import { type AnalyzeRequest, VARIANTS, type Variant } from "../../types/api";
 import { type AnalysisFormValues, analysisSchema } from "../../utils/validation";
 import { demoResult } from "./demoResult";
@@ -45,6 +45,7 @@ export function AnalysisPage() {
   const { setRun } = useAnalysisRun();
   const navigate = useNavigate();
   const version = useVersion();
+  const servedVariants = useServedVariants();
   const served = version.data?.variants ?? (VARIANTS as Variant[]);
   const historyOn = version.data?.history ?? false;
   const abort = useRef<AbortController | null>(null);
@@ -70,8 +71,16 @@ export function AnalysisPage() {
   }, [version.data, served, form, setValue]);
 
   const mutation = useMutation({
-    mutationFn: (req: AnalyzeRequest) => {
+    mutationFn: async (req: AnalyzeRequest) => {
       abort.current = new AbortController();
+      // The default detector (Settings: M4) may not be served; never send one before /version has
+      // answered, and switch to a served one rather than fail with 409.
+      const available = await servedVariants();
+      if (!available.includes(req.variant)) {
+        if (!available[0]) throw new ApiError(-1, "The checking service offers no detector right now.");
+        setValue("variant", available[0]);
+        req = { ...req, variant: available[0] };
+      }
       return analyzePost(req, abort.current.signal);
     },
   });
