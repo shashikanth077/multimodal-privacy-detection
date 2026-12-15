@@ -301,11 +301,12 @@ for c, r in sorted(h["per_category_fire_rate"].items(), key=lambda kv: -kv[1]):
             """
 ## 5 · Harmless images from PrivacyAlert (extra negatives, D-084, D-087)
 PrivacyAlert (Zenodo 6406870) labels Flickr photos *public* / *private* and ships links, not
-images. Use it under the Zenodo record's licence. Step a downloads and inspects the release;
-then fill **`configs/data/privacyalert.yaml`** (column names and label values, copied from the
-inspect output — nothing is guessed) and run step b. Many old Flickr links are dead: the v0.2
-run needs **≥ 500 harmless validation images** that actually download (D-086), so check
-`results/interim/benign_fetch.json` before training.
+images. Use it under the Zenodo record's licence. Step a downloads and inspects the release.
+**`configs/data/privacyalert.yaml`** is already filled from that inspect output (labels and
+links are in separate files, joined on the photo id in each URL; the release's test files are
+never opened); step a only shows the files again so a changed release is noticed. Many old
+Flickr links are dead: the v0.2 run needs **≥ 500 harmless validation images** that actually
+download (D-086), and `interim.train` refuses to run with fewer.
 """
         ),
         code("!python scripts/run_pipeline.py --stages privacyalert.download privacyalert.inspect"),
@@ -320,7 +321,7 @@ for name, t in r["tables"].items():
         print(f"  {col:20s} distinct {c['distinct']:6d}  values {c['values'] or c['example']}")
 """
         ),
-        md("**b** · after filling `configs/data/privacyalert.yaml` (commit it with the results):"),
+        md("**b** · build the list (the config is committed) and fetch the images:"),
         code("!python scripts/run_pipeline.py --stages privacyalert.csv"),
         code("!python scripts/run_pipeline.py --stages benign.build benign.images"),
         md(
