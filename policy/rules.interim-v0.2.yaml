@@ -22,7 +22,7 @@ rules:
   category: Financial Information
   risk: low
   when:
-    score_at_least: 0.38
+    score_at_least: 0.45
   action: specific_warning
   reason: The photo may show financial information such as a card or statement.
   source: 'Provisional tier (D-051): GDPR Art. 9 special categories and direct identifiers
@@ -31,7 +31,7 @@ rules:
   category: Health Condition
   risk: high
   when:
-    score_at_least: 0.26
+    score_at_least: 0.09
   action: specific_warning
   reason: The photo may reveal a health condition. Please review before posting.
   source: 'Provisional tier (D-051): GDPR Art. 9 special categories and direct identifiers
@@ -40,7 +40,7 @@ rules:
   category: Minors
   risk: high
   when:
-    score_at_least: 0.84
+    score_at_least: 0.67
   action: specific_warning
   reason: The photo may show a child. Please review before posting.
   source: 'Provisional tier (D-051): GDPR Art. 9 special categories and direct identifiers
@@ -58,7 +58,7 @@ rules:
   category: Personal Space
   risk: low
   when:
-    score_at_least: 0.45
+    score_at_least: 0.44
   action: specific_warning
   reason: The photo may show the inside of a private home.
   source: 'Provisional tier (D-051): GDPR Art. 9 special categories and direct identifiers
@@ -67,7 +67,7 @@ rules:
   category: Religious Beliefs
   risk: high
   when:
-    score_at_least: 0.32
+    score_at_least: 0.11
   action: specific_warning
   reason: The photo may reveal religious beliefs. Please review before posting.
   source: 'Provisional tier (D-051): GDPR Art. 9 special categories and direct identifiers
@@ -85,7 +85,7 @@ rules:
   category: Sensitive Interests
   risk: low
   when:
-    score_at_least: 0.57
+    score_at_least: 0.6
   action: specific_warning
   reason: The photo may reveal a sensitive interest.
   source: 'Provisional tier (D-051): GDPR Art. 9 special categories and direct identifiers
@@ -94,7 +94,7 @@ rules:
   category: Sensitive Location
   risk: low
   when:
-    score_at_least: 0.35
+    score_at_least: 0.36
   action: specific_warning
   reason: The photo may reveal a recognisable or sensitive place.
   source: 'Provisional tier (D-051): GDPR Art. 9 special categories and direct identifiers
@@ -103,7 +103,7 @@ rules:
   category: Sensitive Occupations
   risk: low
   when:
-    score_at_least: 0.77
+    score_at_least: 0.51
   action: specific_warning
   reason: The photo may reveal a sensitive occupation.
   source: 'Provisional tier (D-051): GDPR Art. 9 special categories and direct identifiers
@@ -112,7 +112,7 @@ rules:
   category: Sensitive Relationships
   risk: low
   when:
-    score_at_least: 0.47
+    score_at_least: 0.49
   action: specific_warning
   reason: The photo may reveal a personal relationship.
   source: 'Provisional tier (D-051): GDPR Art. 9 special categories and direct identifiers
