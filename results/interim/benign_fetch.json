@@ -1,17 +1,18 @@
 {
   "provenance": {
-    "timestamp_utc": "2026-12-15T16:43:00Z",
+    "timestamp_utc": "2026-12-15T17:22:17Z",
     "environment": "colab",
-    "git_sha": "c03c0e80469a677d4d95c47b93fb4884ba0fb61e",
-    "git_dirty": false
+    "git_sha": "a34386a58bb7b8510fb44dd2065f3afc1db655bc",
+    "git_dirty": true
   },
   "manifest": "data/manifests/benign_fetched.parquet",
-  "sha256": "72a99133ed16e844ae76fb0ae1ce069a5feed23cd1c5a6526db0197b9dc0c691",
-  "items": 2,
+  "sha256": "205bf291a5f4caec96f62c06d3e4ca0b900854cd452c19876a2ab525345f3245",
+  "items": 100,
   "status": {
-    "http:403": 2
+    "http:404": 11,
+    "ok": 89
   },
-  "fetched": 0,
+  "fetched": 89,
   "exact_duplicate_groups": 0,
   "exact_duplicate_items": 0,
   "duplicate_groups_across_splits": 0
