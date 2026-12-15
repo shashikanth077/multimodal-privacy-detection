@@ -59,8 +59,11 @@ and, for PRISM, `HF_TOKEN` in the 🔑 **Secrets** panel and enable notebook acc
         code(
             f"""
 import shutil, subprocess
-torch_ok = shutil.which("nvidia-smi") is not None and subprocess.run(["nvidia-smi"], capture_output=True).returncode == 0
-print(subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True).stdout if torch_ok else "no GPU")
+torch_ok = shutil.which("nvidia-smi") is not None and (
+    subprocess.run(["nvidia-smi"], capture_output=True).returncode == 0
+)
+gpu_info = subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True).stdout
+print(gpu_info if torch_ok else "no GPU")
 {gpu_check}
 """
         ),
@@ -255,7 +258,7 @@ Every results JSON must carry config, seed, commit and GPU (`/experiment-run` ru
 Trains the **interim M1 image model** on FineViP's official split and puts it live in the
 Azure demo: Colab → GitHub Release → "Publish model" workflow → Azure Blob → API → web app.
 Image only, FineViP's 11 categories, provisional tiers — labelled *interim* in the app and
-**not a thesis result** (D-049). A CPU runtime is enough (~1-2 h, mostly the image download).
+**not a thesis result** (D-049). Needs a **T4 GPU** runtime (Runtime → Change runtime type; ~1-2 h).
 
 What happens: FineViP images → ONNX image encoder (self-checked) → embeddings with the
 *same* code the API runs → step 0: how often v0.1 warns on harmless photos → harmless
@@ -264,7 +267,7 @@ thresholds on validation (D-084) → generated policy → bundle → the API's o
 reproduces the training scores → release.
 """
         ),
-        *bootstrap("data,gpu", need_gpu=False),
+        *bootstrap("data,gpu", need_gpu=True),
         md(
             """
 ## 2 · FineViP images (skip what is already done — stages resume)
