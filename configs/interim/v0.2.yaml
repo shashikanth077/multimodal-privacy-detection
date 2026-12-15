@@ -15,3 +15,4 @@ extra_negatives:
 harmless:
   target_share: 0.5
   max_benign_rate: 0.02
+  min_items: 500          # refuse the cap on fewer harmless validation images (D-086)

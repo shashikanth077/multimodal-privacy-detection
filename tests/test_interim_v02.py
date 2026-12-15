@@ -82,6 +82,26 @@ def test_review_band_respects_the_cap() -> None:
     assert thresholds.uncertain_band(y, p, 0.8, 1.0, benign=ben, max_benign_rate=0.0) is None
 
 
+def test_cap_is_refused_on_a_too_small_harmless_sample() -> None:
+    # 46 harmless rows and a 2% cap: 1/46 = 2.2% > 2%, so no harmless image could ever be
+    # flagged. This is what pushed v0.2's Minors recall from 0.90 to 0.25 (D-086).
+    n = 200
+    df = pd.DataFrame(
+        {
+            "split": "val",
+            "y_a": [1] * 100 + [0] * 100,
+            "p_a": np.linspace(0, 1, n),
+            "b": [False] * 154 + [True] * 46,
+        }
+    )
+    with pytest.raises(thresholds.TooFewHarmless, match="allows no harmless image"):
+        thresholds.run(df, {"a": "high"}, benign_col="b", max_benign_rate=0.02)
+    with pytest.raises(thresholds.TooFewHarmless, match="at least 500"):
+        thresholds.run(df, {"a": "high"}, benign_col="b", max_benign_rate=0.1, min_benign=500)
+    ok = thresholds.run(df, {"a": "high"}, benign_col="b", max_benign_rate=0.1, min_benign=40)
+    assert ok["harmless"]["min_benign"] == 40
+
+
 def test_run_without_harmless_options_is_unchanged_and_needs_benign_col() -> None:
     rng = np.random.default_rng(3)
     df = pd.DataFrame(
@@ -211,7 +231,12 @@ def test_train_reports_finevip_metrics_and_respects_the_cap(v02) -> None:
     assert t["n_train_extra_negatives"] == 30 and t["n_val_finevip"] == 24 and t["n_val"] == 44
     assert "weighted to a 0.5 share" in t["calibration"]
     th = json.loads((v02["root"] / "train" / "thresholds.json").read_text())
-    assert th["harmless"] == {"n_benign": 32, "target_benign_share": 0.5, "max_benign_rate": 0.1}
+    assert th["harmless"] == {
+        "n_benign": 32,
+        "target_benign_share": 0.5,
+        "max_benign_rate": 0.1,
+        "min_benign": None,
+    }
     harm = json.loads((v02["root"] / "train" / "harmless.json").read_text())
     for c, v in th["categories"].items():
         if v["chosen"]["cap_met"]:
@@ -244,9 +269,33 @@ def test_audit_reports_harmless_warning_rate_for_an_existing_run(v02, tmp_path) 
     assert json.loads((tmp_path / "a.json").read_text())["benign_items"] == 32
 
 
+def test_interim_train_refuses_the_cap_below_min_items(v02, tmp_path) -> None:
+    run = {**interim.load_config(None), "name": "x", "policy_version": "interim-x"}
+    run["harmless"] = {"target_share": 0.5, "max_benign_rate": 0.1, "min_items": 500}
+    feats = v02["root"] / "features"
+    with pytest.raises(thresholds.TooFewHarmless):
+        interim.train(
+            feats, v02["mans"], _policy_cfg(tmp_path), tmp_path / "t", tmp_path / "p.yaml", run
+        )
+
+
 def test_v01_config_reproduces_the_plain_rule() -> None:
     run = interim.load_config(interim.Path("configs/interim/v0.1.yaml"))
     assert run["name"] == interim.NAME and run["extra_negatives"] == []
-    assert run["harmless"] == {"target_share": None, "max_benign_rate": None}
+    assert run["harmless"] == {"target_share": None, "max_benign_rate": None, "min_items": None}
     v2 = interim.load_config(interim.CONFIG)
     assert v2["harmless"]["target_share"] == 0.5 and v2["extra_negatives"]
+    assert v2["harmless"]["min_items"] == 500
+
+
+WEIGHTS = (".npz", ".npy", ".pt", ".pth", ".onnx", ".safetensors", ".ckpt", ".pkl", ".joblib")
+
+
+def test_no_model_weights_are_tracked_and_push_script_refuses_them() -> None:
+    import subprocess
+
+    tracked = subprocess.run(["git", "ls-files"], capture_output=True, text=True).stdout.split()
+    assert [f for f in tracked if f.lower().endswith(WEIGHTS)] == []
+    guard = interim.Path("colab/push_results.sh").read_text()
+    for ext in ("npz", "npy", "pt", "onnx", "pkl", "joblib"):
+        assert f"|{ext}|" in guard or f"|{ext})" in guard, ext

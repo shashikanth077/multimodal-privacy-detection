@@ -55,7 +55,7 @@ DEFAULTS: dict = {
     "name": NAME,
     "policy_version": "interim-0.1",
     "extra_negatives": [],
-    "harmless": {"target_share": None, "max_benign_rate": None},
+    "harmless": {"target_share": None, "max_benign_rate": None, "min_items": None},
 }
 
 
@@ -284,6 +284,7 @@ def train(
         benign_col="benign" if use_benign else None,
         target_benign_share=harmless["target_share"],
         max_benign_rate=harmless["max_benign_rate"],
+        min_benign=harmless["min_items"],
     )
     (out / "thresholds.json").write_text(json.dumps(th, indent=2) + "\n")
     pol = generate.build(th, cfg, version=run["policy_version"], status="interim")
