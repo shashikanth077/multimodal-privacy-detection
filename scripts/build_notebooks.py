@@ -58,9 +58,9 @@ and, for PRISM, `HF_TOKEN` in the 🔑 **Secrets** panel and enable notebook acc
         ),
         code(
             f"""
-import subprocess
-torch_ok = subprocess.run(["nvidia-smi"], capture_output=True).returncode == 0
-print(subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True).stdout or "no GPU")
+import shutil, subprocess
+torch_ok = shutil.which("nvidia-smi") is not None and subprocess.run(["nvidia-smi"], capture_output=True).returncode == 0
+print(subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True).stdout if torch_ok else "no GPU")
 {gpu_check}
 """
         ),
