@@ -1,0 +1,18 @@
+{
+  "provenance": {
+    "timestamp_utc": "2026-12-15T16:42:57Z",
+    "environment": "colab",
+    "git_sha": "c03c0e80469a677d4d95c47b93fb4884ba0fb61e",
+    "git_dirty": false
+  },
+  "manifest": "data/manifests/benign_raw.parquet",
+  "sha256": "72a99133ed16e844ae76fb0ae1ce069a5feed23cd1c5a6526db0197b9dc0c691",
+  "rows_in": 2,
+  "kept_public": 2,
+  "dropped_not_public": 0,
+  "dropped_no_url": 0,
+  "per_source_split": {
+    "vispr/train": 1,
+    "vispr/val": 1
+  }
+}
