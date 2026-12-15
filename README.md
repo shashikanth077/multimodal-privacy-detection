@@ -397,7 +397,7 @@ contain no logic: they only call the same pipeline stages as the laptop.
 | [`colab/00_setup_check.ipynb`](colab/00_setup_check.ipynb) | CPU | clone at a REF, install locked deps, link Drive, run tests |
 | [`colab/01_phase1_data.ipynb`](colab/01_phase1_data.ipynb) | CPU | FineViP + PRISM loading, link audit, image cache |
 | [`colab/02_phase2_detectors.ipynb`](colab/02_phase2_detectors.ipynb) | T4 GPU | features, M1–M4 training, calibration |
-| [`colab/03_interim_model.ipynb`](colab/03_interim_model.ipynb) | CPU (GPU faster) | interim M1 for the live demo: train → bundle → parity check → publish |
+| [`colab/03_interim_model.ipynb`](colab/03_interim_model.ipynb) | T4 GPU | interim M1 for the live demo: train → bundle → parity check → publish |
 | [`colab/99_end_to_end.ipynb`](colab/99_end_to_end.ipynb) | T4 GPU | every stage of `configs/pipeline.yaml` |
 
 ```bash

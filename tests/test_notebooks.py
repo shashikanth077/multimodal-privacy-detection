@@ -11,8 +11,8 @@ _spec.loader.exec_module(bn)
 
 def test_committed_notebooks_match_generator() -> None:
     for name, text in bn.render().items():
-        assert (REPO / "colab" / name).read_text(encoding="utf-8") == text, (
-            f"colab/{name} is out of date: run `uv run python scripts/build_notebooks.py`"
+        assert (REPO / name).read_text(encoding="utf-8") == text, (
+            f"{name} is out of date: run `uv run python scripts/build_notebooks.py`"
         )
 
 
