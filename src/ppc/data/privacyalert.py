@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import zipfile
 from collections.abc import Sequence
 from pathlib import Path
@@ -67,13 +68,22 @@ def download(out: Path, url: str = URL, transport=None) -> dict:
     return rep
 
 
+def _junk(p: Path) -> bool:
+    """macOS archive debris (`__MACOSX/`, `._name`, `.DS_Store`): never data."""
+    return "__MACOSX" in p.parts or p.name.startswith("._") or p.name == ".DS_Store"
+
+
+def _files(root: Path, glob: str) -> list[Path]:
+    return sorted(p for p in root.glob(glob) if p.is_file() and not _junk(p))
+
+
 def _read(path: Path) -> pd.DataFrame:
     sep = "\t" if path.suffix.lower() == ".tsv" else None
     return pd.read_csv(path, sep=sep, engine="python", dtype=str, keep_default_na=False)
 
 
 def inspect(root: Path, glob: str = "**/*", max_values: int = 12) -> dict:
-    files = sorted(p for p in root.glob(glob) if p.is_file())
+    files = _files(root, glob)
     out: dict = {
         "root": str(root),
         "files": [str(p.relative_to(root)) for p in files],
@@ -113,8 +123,110 @@ def _hash_split(ids: pd.Series, frac: dict) -> pd.Series:
     return ids.map(one)
 
 
+def _split_of(name: str, prefixes: dict) -> str | None:
+    hits = [s for s, pre in prefixes.items() if name.startswith(str(pre))]
+    return hits[0] if len(hits) == 1 else None
+
+
+def _build_separate(root: Path, cfg: dict, config: Path) -> tuple[pd.DataFrame, dict]:
+    """Labels and links in different files, joined on the photo id found in each URL.
+
+    The split comes from the label file's name (`split_from_filename`); files of a split in
+    `skip_splits` (default: test) are never opened.
+    """
+    f, sep = cfg["fields"], cfg["separate"]
+    missing = [k for k in ("id", "label") if not f.get(k)]
+    missing += [
+        k
+        for k in ("labels_glob", "urls_glob", "url_id_regex", "split_from_filename")
+        if not sep.get(k)
+    ]
+    if not cfg.get("public_values"):
+        missing.append("public_values")
+    if missing:
+        raise SystemExit(f"{config}: fill {missing} first (see the inspect output)")
+    prefixes = {k: v for k, v in sep["split_from_filename"].items()}
+    unknown = sorted(set(prefixes) - set(SPLITS))
+    if unknown:
+        raise SystemExit(f"split_from_filename names unknown splits {unknown}")
+    skip = set(sep.get("skip_splits", ["test"]))
+    id_re = re.compile(sep["url_id_regex"])
+
+    label_files = _files(root, sep["labels_glob"])
+    url_files = _files(root, sep["urls_glob"])
+    if not label_files or not url_files:
+        raise SystemExit(f"no files for labels_glob or urls_glob under {root}")
+
+    frames, used, skipped = [], [], []
+    for p in label_files:
+        split = _split_of(p.name, prefixes)
+        if split is None:
+            raise SystemExit(f"cannot tell the split of {p.name}; fix split_from_filename")
+        if split in skip:
+            skipped.append(str(p.relative_to(root)))
+            continue  # never opened
+        d = _read(p)
+        if f["id"] not in d.columns or f["label"] not in d.columns:
+            raise SystemExit(f"{p.name} has no columns {f['id']!r} and {f['label']!r}")
+        frames.append(
+            pd.DataFrame({"id": d[f["id"]].str.strip(), "label_raw": d[f["label"]], "split": split})
+        )
+        used.append(str(p.relative_to(root)))
+    if not frames:
+        raise SystemExit("every label file was skipped; check skip_splits")
+    labels = pd.concat(frames, ignore_index=True)
+    if labels["id"].duplicated().any():
+        raise SystemExit("a photo id appears in more than one label file")
+
+    links: dict[str, str] = {}
+    url_used = []
+    for p in url_files:
+        split = _split_of(p.name, prefixes)
+        if split in skip:
+            skipped.append(str(p.relative_to(root)))
+            continue
+        url_used.append(str(p.relative_to(root)))
+        for cell in _read(p).to_numpy().ravel():
+            cell = str(cell).strip()
+            m = id_re.search(cell) if cell.startswith("http") else None
+            if m:
+                links.setdefault(m.group(1), cell)
+
+    labels["url"] = labels["id"].map(links)
+    no_url = int(labels["url"].isna().sum())
+    labels = labels.dropna(subset=["url"])
+    public = set(map(str, cfg["public_values"]))
+    out = pd.DataFrame(
+        {
+            "id": labels["id"],
+            "url": labels["url"],
+            "split": labels["split"],
+            "source": SOURCE,
+            "label": labels["label_raw"].map(lambda v: "public" if v in public else "private"),
+        }
+    ).reset_index(drop=True)
+    rep = {
+        "layout": "separate",
+        "label_files": used,
+        "url_files": url_used,
+        "skipped_files_never_read": skipped,
+        "rows": len(out),
+        "dropped_no_url": no_url,
+        "public": int((out["label"] == "public").sum()),
+        "private": int((out["label"] == "private").sum()),
+        "public_per_split": {
+            s: int(((out["label"] == "public") & (out["split"] == s)).sum()) for s in SPLITS
+        },
+        "split_source": f"label file name {prefixes}; skipped {sorted(skip)}",
+        "label_values": {str(k): int(v) for k, v in labels["label_raw"].value_counts().items()},
+    }
+    return out, rep
+
+
 def build(root: Path, config: Path) -> tuple[pd.DataFrame, dict]:
     cfg = yaml.safe_load(config.read_text())
+    if cfg.get("layout", "single") == "separate":
+        return _build_separate(root, cfg, config)
     f = cfg["fields"]
     missing = [k for k in ("id", "label") if not f.get(k)]
     if not f.get("url") and not cfg.get("url_template"):
@@ -126,7 +238,7 @@ def build(root: Path, config: Path) -> tuple[pd.DataFrame, dict]:
             f"{config}: fill {missing} first — run `python -m ppc.data.privacyalert inspect "
             f"{root}` and copy the column names and label values it prints"
         )
-    files = sorted(p for p in root.glob(cfg.get("files_glob", "**/*.csv")) if p.is_file())
+    files = _files(root, cfg.get("files_glob", "**/*.csv"))
     frames = [_read(p) for p in files]
     frames = [d for d in frames if f["id"] in d.columns and f["label"] in d.columns]
     if not frames:

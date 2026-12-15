@@ -1,19 +1,29 @@
-# PrivacyAlert release schema for ppc.data.privacyalert (D-084, D-087). NOT yet verified against
-# the real files: run `python -m ppc.data.privacyalert inspect data/raw/privacyalert` (Colab)
-# and fill in the nulls from what it prints. The column layout of the Zenodo archive
-# (record 6406870) is not documented anywhere we could check, so nothing here is guessed.
+# PrivacyAlert release schema for ppc.data.privacyalert (D-084, D-087). Filled from
+# results/interim/privacyalert_inspect.json (Zenodo record 6406870, privacy_detection_dataset_v2):
+#   Dataset_split/{train,val,test}_with_labels_2classes.csv  columns Filename, privacy (Public/Private)
+#   ImFiles/{train,val,test}_urls.csv                         one Flickr URL per row, no id column;
+#                                                              the photo id is in the URL
+# so labels and links are joined on the photo id taken from each URL (layout: separate).
 #
 # Access: PrivacyAlert (Zhao et al., ICWSM 2022) publishes labels and Flickr links, not images.
 # Use it under the Zenodo record's licence; images are fetched from their original links only.
 
-files_glob: "**/*.csv"       # annotation file(s) inside the archive, relative to the folder
+layout: separate             # single = one table with id/url/label[/split]; separate = see below
 fields:
-  id: null                   # photo id column
-  url: null                  # image URL column (Flickr static link)
-  label: null                # privacy label column
-  split: null                # split column, or null if the release has no split
-url_template: null           # only if there is no URL column, e.g. "https://…/{id}.jpg"
-public_values: []            # label values meaning public / harmless, verbatim (e.g. ["public"])
-split_values: {}             # release split name → train | val | test (e.g. {validation: val})
-# Used only when `fields.split` is null: a deterministic split by photo id (seed below).
+  id: Filename               # photo id column of the label files
+  url: null                  # (single layout only)
+  label: privacy             # privacy label column
+  split: null                # (single layout only)
+public_values: [Public]      # label values meaning public / harmless, verbatim
+separate:
+  labels_glob: "**/Dataset_split/*_with_labels_2classes.csv"
+  urls_glob: "**/ImFiles/*_urls.csv"
+  url_id_regex: "/(\\d+)_[0-9a-f]+(?:_[a-z])?\\.jpg$"   # …/65535/<photo id>_<secret>_c.jpg
+  split_from_filename: {train: "train_", val: "val_", test: "test_"}
+  skip_splits: [test]        # never opened: the release's test split is not used (D-084)
+
+# single layout only
+files_glob: "**/*.csv"
+url_template: null
+split_values: {}
 fallback_split: {train: 0.8, val: 0.1, test: 0.1, seed: 20261215}
