@@ -1,0 +1,585 @@
+{
+  "root": "data/raw/privacyalert",
+  "files": [
+    "__MACOSX/._privacy_detection_dataset_v2",
+    "__MACOSX/privacy_detection_dataset_v2/._.DS_Store",
+    "__MACOSX/privacy_detection_dataset_v2/._Dataset_split",
+    "__MACOSX/privacy_detection_dataset_v2/._ImgTags",
+    "__MACOSX/privacy_detection_dataset_v2/._readme.txt",
+    "__MACOSX/privacy_detection_dataset_v2/Dataset_split/._.DS_Store",
+    "__MACOSX/privacy_detection_dataset_v2/Dataset_split/._test_with_labels_2classes.csv",
+    "__MACOSX/privacy_detection_dataset_v2/Dataset_split/._train_split_1_labels_only.csv",
+    "__MACOSX/privacy_detection_dataset_v2/Dataset_split/._train_with_labels_2classes.csv",
+    "__MACOSX/privacy_detection_dataset_v2/Dataset_split/._val_split_1_labels_only.csv",
+    "__MACOSX/privacy_detection_dataset_v2/Dataset_split/._val_with_labels_2classes.csv",
+    "__MACOSX/privacy_detection_dataset_v2/ImFiles/._test_urls.csv",
+    "__MACOSX/privacy_detection_dataset_v2/ImgTags/._.DS_Store",
+    "__MACOSX/privacy_detection_dataset_v2/ImgTags/._dt",
+    "__MACOSX/privacy_detection_dataset_v2/ImgTags/._ut",
+    "__MACOSX/privacy_detection_dataset_v2/ImgTags/._utdt",
+    "__MACOSX/privacy_detection_dataset_v2/ImgTags/ut/._dt_plus_ut_overall1_2.tsv",
+    "__MACOSX/privacy_detection_dataset_v2/ImgTags/ut/._dt_plus_ut_test1_2.tsv",
+    "__MACOSX/privacy_detection_dataset_v2/ImgTags/utdt/._dt_plus_ut_train1_2.tsv",
+    "__MACOSX/privacy_detection_dataset_v2/ImgTags/utdt/._dt_plus_ut_val1_2.tsv",
+    "download.json",
+    "privacy_detection_dataset_v2/.DS_Store",
+    "privacy_detection_dataset_v2/Dataset_split/.DS_Store",
+    "privacy_detection_dataset_v2/Dataset_split/test_split_1_labels_only.csv",
+    "privacy_detection_dataset_v2/Dataset_split/test_with_labels_2classes.csv",
+    "privacy_detection_dataset_v2/Dataset_split/train_split_1_labels_only.csv",
+    "privacy_detection_dataset_v2/Dataset_split/train_with_labels_2classes.csv",
+    "privacy_detection_dataset_v2/Dataset_split/val_split_1_labels_only.csv",
+    "privacy_detection_dataset_v2/Dataset_split/val_with_labels_2classes.csv",
+    "privacy_detection_dataset_v2/ImFiles/test_urls.csv",
+    "privacy_detection_dataset_v2/ImFiles/train_urls.csv",
+    "privacy_detection_dataset_v2/ImFiles/val_urls.csv",
+    "privacy_detection_dataset_v2/ImgTags/.DS_Store",
+    "privacy_detection_dataset_v2/ImgTags/dt/dt_plus_ut_overall1_2.tsv",
+    "privacy_detection_dataset_v2/ImgTags/dt/dt_plus_ut_test1_2.tsv",
+    "privacy_detection_dataset_v2/ImgTags/dt/dt_plus_ut_train1_2.tsv",
+    "privacy_detection_dataset_v2/ImgTags/dt/dt_plus_ut_val1_2.tsv",
+    "privacy_detection_dataset_v2/ImgTags/ut/dt_plus_ut_overall1_2.tsv",
+    "privacy_detection_dataset_v2/ImgTags/ut/dt_plus_ut_test1_2.tsv",
+    "privacy_detection_dataset_v2/ImgTags/ut/dt_plus_ut_train1_2.tsv",
+    "privacy_detection_dataset_v2/ImgTags/ut/dt_plus_ut_val1_2.tsv",
+    "privacy_detection_dataset_v2/ImgTags/utdt/dt_plus_ut_overall1_2.tsv",
+    "privacy_detection_dataset_v2/ImgTags/utdt/dt_plus_ut_test1_2.tsv",
+    "privacy_detection_dataset_v2/ImgTags/utdt/dt_plus_ut_train1_2.tsv",
+    "privacy_detection_dataset_v2/ImgTags/utdt/dt_plus_ut_val1_2.tsv",
+    "privacy_detection_dataset_v2/readme.txt",
+    "privacyalert.zip"
+  ],
+  "tables": {
+    "__MACOSX/privacy_detection_dataset_v2/._readme.txt": {
+      "error": "'utf-8' codec can't decode byte 0x80 in position 45: invalid start byte"
+    },
+    "__MACOSX/privacy_detection_dataset_v2/Dataset_split/._test_with_labels_2classes.csv": {
+      "error": "'utf-8' codec can't decode byte 0xc2 in position 37: invalid continuation byte"
+    },
+    "__MACOSX/privacy_detection_dataset_v2/Dataset_split/._train_split_1_labels_only.csv": {
+      "error": "'utf-8' codec can't decode byte 0xc2 in position 37: invalid continuation byte"
+    },
+    "__MACOSX/privacy_detection_dataset_v2/Dataset_split/._train_with_labels_2classes.csv": {
+      "error": "'utf-8' codec can't decode byte 0xc2 in position 37: invalid continuation byte"
+    },
+    "__MACOSX/privacy_detection_dataset_v2/Dataset_split/._val_split_1_labels_only.csv": {
+      "error": "'utf-8' codec can't decode byte 0xc2 in position 37: invalid continuation byte"
+    },
+    "__MACOSX/privacy_detection_dataset_v2/Dataset_split/._val_with_labels_2classes.csv": {
+      "error": "'utf-8' codec can't decode byte 0xc2 in position 37: invalid continuation byte"
+    },
+    "__MACOSX/privacy_detection_dataset_v2/ImFiles/._test_urls.csv": {
+      "error": "'utf-8' codec can't decode byte 0xc2 in position 37: invalid continuation byte"
+    },
+    "__MACOSX/privacy_detection_dataset_v2/ImgTags/ut/._dt_plus_ut_overall1_2.tsv": {
+      "error": "'utf-8' codec can't decode byte 0xc2 in position 37: invalid continuation byte"
+    },
+    "__MACOSX/privacy_detection_dataset_v2/ImgTags/ut/._dt_plus_ut_test1_2.tsv": {
+      "error": "'utf-8' codec can't decode byte 0xb0 in position 45: invalid start byte"
+    },
+    "__MACOSX/privacy_detection_dataset_v2/ImgTags/utdt/._dt_plus_ut_train1_2.tsv": {
+      "error": "'utf-8' codec can't decode byte 0xb0 in position 45: invalid start byte"
+    },
+    "__MACOSX/privacy_detection_dataset_v2/ImgTags/utdt/._dt_plus_ut_val1_2.tsv": {
+      "error": "'utf-8' codec can't decode byte 0xb0 in position 45: invalid start byte"
+    },
+    "privacy_detection_dataset_v2/Dataset_split/test_split_1_labels_only.csv": {
+      "rows": 1799,
+      "columns": {
+        "Unnamed: 0": {
+          "distinct": 2,
+          "values": {
+            "": 1349,
+            "1": 450
+          },
+          "example": ""
+        },
+        "Unnamed: 1": {
+          "distinct": 1,
+          "values": {
+            "": 1349
+          },
+          "example": ""
+        }
+      }
+    },
+    "privacy_detection_dataset_v2/Dataset_split/test_with_labels_2classes.csv": {
+      "rows": 1800,
+      "columns": {
+        "Filename": {
+          "distinct": 1800,
+          "values": null,
+          "example": "49910698552"
+        },
+        "privacy": {
+          "distinct": 2,
+          "values": {
+            "Public": 1350,
+            "Private": 450
+          },
+          "example": "Public"
+        }
+      }
+    },
+    "privacy_detection_dataset_v2/Dataset_split/train_split_1_labels_only.csv": {
+      "rows": 3135,
+      "columns": {
+        "Unnamed: 0": {
+          "distinct": 2,
+          "values": {
+            "": 2347,
+            "1": 788
+          },
+          "example": ""
+        },
+        "Unnamed: 1": {
+          "distinct": 1,
+          "values": {
+            "": 2347
+          },
+          "example": ""
+        }
+      }
+    },
+    "privacy_detection_dataset_v2/Dataset_split/train_with_labels_2classes.csv": {
+      "rows": 3136,
+      "columns": {
+        "Filename": {
+          "distinct": 3136,
+          "values": null,
+          "example": "51027421626"
+        },
+        "privacy": {
+          "distinct": 2,
+          "values": {
+            "Public": 2348,
+            "Private": 788
+          },
+          "example": "Public"
+        }
+      }
+    },
+    "privacy_detection_dataset_v2/Dataset_split/val_split_1_labels_only.csv": {
+      "rows": 1863,
+      "columns": {
+        "Unnamed: 0": {
+          "distinct": 2,
+          "values": {
+            "0": 1398,
+            "": 465
+          },
+          "example": "0"
+        },
+        "Unnamed: 1": {
+          "distinct": 1,
+          "values": {
+            "": 465
+          },
+          "example": "nan"
+        }
+      }
+    },
+    "privacy_detection_dataset_v2/Dataset_split/val_with_labels_2classes.csv": {
+      "rows": 1864,
+      "columns": {
+        "Filename": {
+          "distinct": 1864,
+          "values": null,
+          "example": "51189940756"
+        },
+        "privacy": {
+          "distinct": 2,
+          "values": {
+            "Public": 1398,
+            "Private": 466
+          },
+          "example": "Private"
+        }
+      }
+    },
+    "privacy_detection_dataset_v2/ImFiles/test_urls.csv": {
+      "rows": 1800,
+      "columns": {
+        "Unnamed: 0": {
+          "distinct": 1800,
+          "values": null,
+          "example": "https://live.staticflickr.com/65535/49910698552_8554048443_c.jpg"
+        },
+        "rls": {
+          "distinct": 0,
+          "values": {},
+          "example": "nan"
+        }
+      }
+    },
+    "privacy_detection_dataset_v2/ImFiles/train_urls.csv": {
+      "rows": 3136,
+      "columns": {
+        "Unnamed: 0": {
+          "distinct": 3136,
+          "values": null,
+          "example": "https://live.staticflickr.com/65535/51027421626_50ae2d2df5_c.jpg"
+        },
+        "rls": {
+          "distinct": 0,
+          "values": {},
+          "example": "nan"
+        }
+      }
+    },
+    "privacy_detection_dataset_v2/ImFiles/val_urls.csv": {
+      "rows": 1864,
+      "columns": {
+        "Unnamed: 0": {
+          "distinct": 1864,
+          "values": null,
+          "example": "https://live.staticflickr.com/65535/51189940756_1e2e64e066_c.jpg"
+        },
+        "rls": {
+          "distinct": 0,
+          "values": {},
+          "example": "nan"
+        }
+      }
+    },
+    "privacy_detection_dataset_v2/ImgTags/dt/dt_plus_ut_overall1_2.tsv": {
+      "rows": 6799,
+      "columns": {
+        "0": {
+          "distinct": 6799,
+          "values": null,
+          "example": "1"
+        },
+        "0.1": {
+          "distinct": 2,
+          "values": {
+            "0": 5095,
+            "1": 1704
+          },
+          "example": "0"
+        },
+        "51027421626": {
+          "distinct": 6799,
+          "values": null,
+          "example": "50668571902"
+        },
+        "punching bag punch bag punching ball punchball violin fiddle acoustic guitar sax saxophone cornet horn trumpet trump cello violoncello dumbbell park bench barbershop swing": {
+          "distinct": 6793,
+          "values": null,
+          "example": "shoe shop shoe-shop shoe store clog geta patten sabot drum membranophone tympan panpipe pandean pipe syrinx butcher shop meat market umbrella plastic bag prayer rug prayer mat grocery store grocery food market market jinrikisha ricksha rickshaw"
+        }
+      }
+    },
+    "privacy_detection_dataset_v2/ImgTags/dt/dt_plus_ut_test1_2.tsv": {
+      "rows": 1799,
+      "columns": {
+        "0": {
+          "distinct": 1799,
+          "values": null,
+          "example": "1"
+        },
+        "0.1": {
+          "distinct": 2,
+          "values": {
+            "0": 1349,
+            "1": 450
+          },
+          "example": "0"
+        },
+        "49910698552": {
+          "distinct": 1799,
+          "values": null,
+          "example": "50783798341"
+        },
+        "apron mailbag postbag flagpole flagstaff packet barbershop brassiere bra bandeau shower curtain stole measuring cup menu": {
+          "distinct": 1796,
+          "values": null,
+          "example": "pickelhaube Afghan hound Afghan military uniform half track ballplayer baseball player barrow garden cart lawn cart wheelbarrow tractor maze labyrinth fur coat teddy teddy bear"
+        }
+      }
+    },
+    "privacy_detection_dataset_v2/ImgTags/dt/dt_plus_ut_train1_2.tsv": {
+      "rows": 3135,
+      "columns": {
+        "0": {
+          "distinct": 3135,
+          "values": null,
+          "example": "1"
+        },
+        "0.1": {
+          "distinct": 2,
+          "values": {
+            "0": 2347,
+            "1": 788
+          },
+          "example": "0"
+        },
+        "51027421626": {
+          "distinct": 3135,
+          "values": null,
+          "example": "50668571902"
+        },
+        "punching bag punch bag punching ball punchball violin fiddle acoustic guitar sax saxophone cornet horn trumpet trump cello violoncello dumbbell park bench barbershop swing": {
+          "distinct": 3134,
+          "values": null,
+          "example": "shoe shop shoe-shop shoe store clog geta patten sabot drum membranophone tympan panpipe pandean pipe syrinx butcher shop meat market umbrella plastic bag prayer rug prayer mat grocery store grocery food market market jinrikisha ricksha rickshaw"
+        }
+      }
+    },
+    "privacy_detection_dataset_v2/ImgTags/dt/dt_plus_ut_val1_2.tsv": {
+      "rows": 1863,
+      "columns": {
+        "0": {
+          "distinct": 1863,
+          "values": null,
+          "example": "1"
+        },
+        "1": {
+          "distinct": 2,
+          "values": {
+            "0": 1398,
+            "1": 465
+          },
+          "example": "0"
+        },
+        "51189940756": {
+          "distinct": 1863,
+          "values": null,
+          "example": "51039575418"
+        },
+        "seat belt seatbelt oxygen mask sunglasses dark glasses shades ski mask neck brace snorkel sunglass minivan car mirror water bottle": {
+          "distinct": 1863,
+          "values": null,
+          "example": "head cabbage bell pepper custard apple cucumber cuke artichoke globe artichoke fig Granny Smith acorn squash cauliflower grocery store grocery food market market"
+        }
+      }
+    },
+    "privacy_detection_dataset_v2/ImgTags/ut/dt_plus_ut_overall1_2.tsv": {
+      "rows": 6799,
+      "columns": {
+        "0": {
+          "distinct": 6799,
+          "values": null,
+          "example": "1"
+        },
+        "0.1": {
+          "distinct": 2,
+          "values": {
+            "0": 5095,
+            "1": 1704
+          },
+          "example": "0"
+        },
+        "51027421626": {
+          "distinct": 6799,
+          "values": null,
+          "example": "50668571902"
+        },
+        "Denver COVID-19 death children VIVID&STRIKING playground supervision morbid pandemic Buddhism": {
+          "distinct": 6799,
+          "values": null,
+          "example": "bouddhisme tibetain children moine tibetain peuple from tibet population tibet tibetan monk wbayer.com"
+        }
+      }
+    },
+    "privacy_detection_dataset_v2/ImgTags/ut/dt_plus_ut_test1_2.tsv": {
+      "rows": 1799,
+      "columns": {
+        "0": {
+          "distinct": 1799,
+          "values": null,
+          "example": "1"
+        },
+        "0.1": {
+          "distinct": 2,
+          "values": {
+            "0": 1349,
+            "1": 450
+          },
+          "example": "0"
+        },
+        "49910698552": {
+          "distinct": 1799,
+          "values": null,
+          "example": "50783798341"
+        },
+        "Patriot flag great heath citizenship caring love Sense united together children flckr Covid-19 United States helping Common Sense sacrifice strong Americans unitiy smart community kind health wisdom men nude sexy mask inspiration safe germs respect country American values intelligent crisis positive one MAGA Democrat Republican Independent women seniors teachers doctors facts truth winner people courage USA": {
+          "distinct": 1799,
+          "values": null,
+          "example": "Bredfield Suffolk School Children Teachers Minns, Ruth n\u00e9e Seppings Minns, Caroline Emma Amelia (Carrie) Nunn, Clara Alice Nunn, Frederic Henry Nunn, Winifred Harriet Tricker, Fritz Banthorp, Gracie Anna Violet"
+        }
+      }
+    },
+    "privacy_detection_dataset_v2/ImgTags/ut/dt_plus_ut_train1_2.tsv": {
+      "rows": 3135,
+      "columns": {
+        "0": {
+          "distinct": 3135,
+          "values": null,
+          "example": "1"
+        },
+        "0.1": {
+          "distinct": 2,
+          "values": {
+            "0": 2347,
+            "1": 788
+          },
+          "example": "0"
+        },
+        "51027421626": {
+          "distinct": 3135,
+          "values": null,
+          "example": "50668571902"
+        },
+        "Denver COVID-19 death children VIVID&STRIKING playground supervision morbid pandemic Buddhism": {
+          "distinct": 3135,
+          "values": null,
+          "example": "bouddhisme tibetain children moine tibetain peuple from tibet population tibet tibetan monk wbayer.com"
+        }
+      }
+    },
+    "privacy_detection_dataset_v2/ImgTags/ut/dt_plus_ut_val1_2.tsv": {
+      "rows": 1863,
+      "columns": {
+        "0": {
+          "distinct": 1863,
+          "values": null,
+          "example": "1"
+        },
+        "1": {
+          "distinct": 2,
+          "values": {
+            "0": 1398,
+            "1": 465
+          },
+          "example": "0"
+        },
+        "51189940756": {
+          "distinct": 1863,
+          "values": null,
+          "example": "51039575418"
+        },
+        "Philly Philadelphia Education Reading Literacy Books Children Community Kids Play Volunteer Donate": {
+          "distinct": 1863,
+          "values": null,
+          "example": "agriculture boy child children fruit girl kid produce sell stand teenage watermelon"
+        }
+      }
+    },
+    "privacy_detection_dataset_v2/ImgTags/utdt/dt_plus_ut_overall1_2.tsv": {
+      "rows": 6799,
+      "columns": {
+        "0": {
+          "distinct": 6799,
+          "values": null,
+          "example": "1"
+        },
+        "0.1": {
+          "distinct": 2,
+          "values": {
+            "0": 5095,
+            "1": 1704
+          },
+          "example": "0"
+        },
+        "51027421626": {
+          "distinct": 6799,
+          "values": null,
+          "example": "50668571902"
+        },
+        "Denver COVID-19 death children VIVID&STRIKING playground supervision morbid pandemic Buddhism punching bag punch bag punching ball punchball violin fiddle acoustic guitar sax saxophone cornet horn trumpet trump cello violoncello dumbbell park bench barbershop swing": {
+          "distinct": 6799,
+          "values": null,
+          "example": "bouddhisme tibetain children moine tibetain peuple from tibet population tibet tibetan monk wbayer.com shoe shop shoe-shop shoe store clog geta patten sabot drum membranophone tympan panpipe pandean pipe syrinx butcher shop meat market umbrella plastic bag prayer rug prayer mat grocery store grocery food market market jinrikisha ricksha rickshaw"
+        }
+      }
+    },
+    "privacy_detection_dataset_v2/ImgTags/utdt/dt_plus_ut_test1_2.tsv": {
+      "rows": 1799,
+      "columns": {
+        "0": {
+          "distinct": 1799,
+          "values": null,
+          "example": "1"
+        },
+        "0.1": {
+          "distinct": 2,
+          "values": {
+            "0": 1349,
+            "1": 450
+          },
+          "example": "0"
+        },
+        "49910698552": {
+          "distinct": 1799,
+          "values": null,
+          "example": "50783798341"
+        },
+        "Patriot flag great heath citizenship caring love Sense united together children flckr Covid-19 United States helping Common Sense sacrifice strong Americans unitiy smart community kind health wisdom men nude sexy mask inspiration safe germs respect country American values intelligent crisis positive one MAGA Democrat Republican Independent women seniors teachers doctors facts truth winner people courage USA apron mailbag postbag flagpole flagstaff packet barbershop brassiere bra bandeau shower curtain stole measuring cup menu": {
+          "distinct": 1799,
+          "values": null,
+          "example": "Bredfield Suffolk School Children Teachers Minns, Ruth n\u00e9e Seppings Minns, Caroline Emma Amelia (Carrie) Nunn, Clara Alice Nunn, Frederic Henry Nunn, Winifred Harriet Tricker, Fritz Banthorp, Gracie Anna Violet pickelhaube Afghan hound Afghan military uniform half track ballplayer baseball player barrow garden cart lawn cart wheelbarrow tractor maze labyrinth fur coat teddy teddy bear"
+        }
+      }
+    },
+    "privacy_detection_dataset_v2/ImgTags/utdt/dt_plus_ut_train1_2.tsv": {
+      "rows": 3135,
+      "columns": {
+        "0": {
+          "distinct": 3135,
+          "values": null,
+          "example": "1"
+        },
+        "0.1": {
+          "distinct": 2,
+          "values": {
+            "0": 2347,
+            "1": 788
+          },
+          "example": "0"
+        },
+        "51027421626": {
+          "distinct": 3135,
+          "values": null,
+          "example": "50668571902"
+        },
+        "Denver COVID-19 death children VIVID&STRIKING playground supervision morbid pandemic Buddhism punching bag punch bag punching ball punchball violin fiddle acoustic guitar sax saxophone cornet horn trumpet trump cello violoncello dumbbell park bench barbershop swing": {
+          "distinct": 3135,
+          "values": null,
+          "example": "bouddhisme tibetain children moine tibetain peuple from tibet population tibet tibetan monk wbayer.com shoe shop shoe-shop shoe store clog geta patten sabot drum membranophone tympan panpipe pandean pipe syrinx butcher shop meat market umbrella plastic bag prayer rug prayer mat grocery store grocery food market market jinrikisha ricksha rickshaw"
+        }
+      }
+    },
+    "privacy_detection_dataset_v2/ImgTags/utdt/dt_plus_ut_val1_2.tsv": {
+      "rows": 1863,
+      "columns": {
+        "0": {
+          "distinct": 1863,
+          "values": null,
+          "example": "1"
+        },
+        "1": {
+          "distinct": 2,
+          "values": {
+            "0": 1398,
+            "1": 465
+          },
+          "example": "0"
+        },
+        "51189940756": {
+          "distinct": 1863,
+          "values": null,
+          "example": "51039575418"
+        },
+        "Philly Philadelphia Education Reading Literacy Books Children Community Kids Play Volunteer Donate seat belt seatbelt oxygen mask sunglasses dark glasses shades ski mask neck brace snorkel sunglass minivan car mirror water bottle": {
+          "distinct": 1863,
+          "values": null,
+          "example": "agriculture boy child children fruit girl kid produce sell stand teenage watermelon head cabbage bell pepper custard apple cucumber cuke artichoke globe artichoke fig Granny Smith acorn squash cauliflower grocery store grocery food market market"
+        }
+      }
+    },
+    "privacy_detection_dataset_v2/readme.txt": {
+      "error": "Expected 12 fields in line 4, saw 22"
+    }
+  }
+}
