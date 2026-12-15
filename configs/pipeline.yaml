@@ -172,6 +172,26 @@ stages:
       --policy-out results/interim/v0.1/rules.interim.yaml
     outputs: [results/interim/v0.1/harmless.json]
 
+  - name: privacyalert.download # Zenodo 6406870 (labels + Flickr links); Zenodo refuses some clouds
+    phase: 2
+    module: ppc.data.privacyalert
+    run: python -m ppc.data.privacyalert download data/raw/privacyalert
+    outputs: [data/raw/privacyalert/download.json]
+
+  - name: privacyalert.inspect # files, columns, label/split values → fill configs/data/privacyalert.yaml
+    phase: 2
+    module: ppc.data.privacyalert
+    needs: [data/raw/privacyalert/download.json]
+    run: python -m ppc.data.privacyalert inspect data/raw/privacyalert
+    outputs: [results/interim/privacyalert_inspect.json]
+
+  - name: privacyalert.csv  # needs the filled config; writes the harmless-image list benign.csv
+    phase: 2
+    module: ppc.data.privacyalert
+    needs: [results/interim/privacyalert_inspect.json, configs/data/privacyalert.yaml]
+    run: python -m ppc.data.privacyalert build data/raw/privacyalert
+    outputs: [data/raw/benign/benign.csv, results/interim/privacyalert_build.json]
+
   - name: benign.build     # harmless-image list (PrivacyAlert public / VISPR safe) → manifest
     phase: 2
     module: ppc.data.benign
