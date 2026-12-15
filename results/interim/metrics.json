@@ -1,0 +1,127 @@
+{
+  "provenance": {
+    "timestamp_utc": "2026-12-15T16:44:22Z",
+    "environment": "colab",
+    "git_sha": "c03c0e80469a677d4d95c47b93fb4884ba0fb61e",
+    "git_dirty": false
+  },
+  "name": "interim-m1-clip-b32-v0.2",
+  "n_train": 10940,
+  "n_val": 1349,
+  "n_train_extra_negatives": 0,
+  "n_val_finevip": 1349,
+  "val_macro_ap": 0.715885693931643,
+  "calibration": "Platt (temperature + bias) on validation, harmless rows weighted to a 0.5 share (D-084)",
+  "harmless_options": {
+    "target_share": 0.5,
+    "max_benign_rate": 0.02
+  },
+  "harmless_summary": {
+    "benign_val_items": 46,
+    "any_warning_rate": 0.0,
+    "private_val_warned_rate": 0.7038
+  },
+  "per_category": {
+    "Personal Information": {
+      "val_ap": 0.753292309979606,
+      "ece_before": 0.14468073998346617,
+      "ece_after": 0.06075814586215869,
+      "threshold": 0.33,
+      "recall_at_threshold": 0.5234042553191489,
+      "harmless_warning_rate": 0.0,
+      "val_positives": 235
+    },
+    "Financial Information": {
+      "val_ap": 0.6429976278961644,
+      "ece_before": 0.19867154858969124,
+      "ece_after": 0.01758152972585315,
+      "threshold": 0.38,
+      "recall_at_threshold": 0.5684931506849316,
+      "harmless_warning_rate": 0.0,
+      "val_positives": 146
+    },
+    "Health Condition": {
+      "val_ap": 0.672746138016119,
+      "ece_before": 0.13165075341229215,
+      "ece_after": 0.016932931551759286,
+      "threshold": 0.26,
+      "recall_at_threshold": 0.6310679611650486,
+      "harmless_warning_rate": 0.0,
+      "val_positives": 103
+    },
+    "Sensitive Behaviors": {
+      "val_ap": 0.6575386139999202,
+      "ece_before": 0.18124248479093233,
+      "ece_after": 0.03553431033831185,
+      "threshold": 0.39,
+      "recall_at_threshold": 0.47593582887700536,
+      "harmless_warning_rate": 0.0,
+      "val_positives": 187
+    },
+    "Personal Space": {
+      "val_ap": 0.5715856554052163,
+      "ece_before": 0.15187642170517418,
+      "ece_after": 0.01268708269097549,
+      "threshold": 0.45,
+      "recall_at_threshold": 0.4939759036144578,
+      "harmless_warning_rate": 0.0,
+      "val_positives": 83
+    },
+    "Sensitive Occupations": {
+      "val_ap": 0.7941328615035931,
+      "ece_before": 0.1423455471671038,
+      "ece_after": 0.050483218698677446,
+      "threshold": 0.77,
+      "recall_at_threshold": 0.17277486910994763,
+      "harmless_warning_rate": 0.0,
+      "val_positives": 191
+    },
+    "Sensitive Location": {
+      "val_ap": 0.6666617361807188,
+      "ece_before": 0.15701454120247682,
+      "ece_after": 0.049611020262288044,
+      "threshold": 0.35,
+      "recall_at_threshold": 0.358974358974359,
+      "harmless_warning_rate": 0.0,
+      "val_positives": 156
+    },
+    "Sensitive Relationships": {
+      "val_ap": 0.866057939138416,
+      "ece_before": 0.08434013874194769,
+      "ece_after": 0.044590680912214506,
+      "threshold": 0.47,
+      "recall_at_threshold": 0.7459893048128342,
+      "harmless_warning_rate": 0.0,
+      "val_positives": 374
+    },
+    "Sensitive Interests": {
+      "val_ap": 0.6165193466761346,
+      "ece_before": 0.1999942231329615,
+      "ece_after": 0.06779552001575645,
+      "threshold": 0.57,
+      "recall_at_threshold": 0.1339712918660287,
+      "harmless_warning_rate": 0.0,
+      "val_positives": 209
+    },
+    "Religious Beliefs": {
+      "val_ap": 0.7075796705802229,
+      "ece_before": 0.1540921580992581,
+      "ece_after": 0.02086372720610251,
+      "threshold": 0.32,
+      "recall_at_threshold": 0.5340909090909091,
+      "harmless_warning_rate": 0.0,
+      "val_positives": 88
+    },
+    "Minors": {
+      "val_ap": 0.9256307338719615,
+      "ece_before": 0.06427738878301575,
+      "ece_after": 0.07550065978561385,
+      "threshold": 0.84,
+      "recall_at_threshold": 0.24846625766871167,
+      "harmless_warning_rate": 0.0,
+      "val_positives": 326
+    }
+  },
+  "policy_file": "policy/rules.interim-v0.2.yaml",
+  "policy_version": "interim-0.2"
+}
