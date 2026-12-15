@@ -1,6 +1,6 @@
 # Annotation guide — post-level privacy categories (Phase 1)
 
-Status: **draft** — categories follow the D-006 / D-023 *proposal*; final when D-006 closes (week 5), frozen with the label scheme (tag `labels-v1`).
+Status: categories **decided** (D-006, D-023, supervisor 2026-12-15); boundary rules grow during the dry run; frozen with the label scheme (tag `labels-v1`).
 
 ## What you label
 One **post** = one image + its caption. For each target category answer: *does this post
@@ -20,8 +20,7 @@ itself disclose it?* Zero, one or several categories per post.
 
 ## Categories
 
-**Draft — follows the D-006 / D-023 proposal** (`data/label_mapping.csv`, 11 categories). If
-the supervisor changes D-006, this section changes with it before annotation starts. Each
+**Follows D-006 / D-023** (`data/label_mapping.csv`, 11 categories, decided 2026-12-15). Each
 definition starts from FineViP's own wording (`results/p1/label_inventory_finevip.csv`); FineViP's
 High/Low level is **not** annotated (D-023). Examples are invented for this guide and describe
 no real person.
@@ -40,7 +39,7 @@ if it looks related. **Evidence** = what usually decides `image`, `caption` or `
   my card!". ✘ Selfie at the beach, caption "weekend mood", no name anywhere.
 - **Evidence.** Image when it is readable in the photo; caption when the post writes it out.
 
-### Financial Information — low (proposed; tier still open in D-006)
+### Financial Information — low
 - **Positive when** the post reveals the person's own financial situation: a bank statement,
   payslip, card number, account balance, a stated salary or debt, or a caption that states
   income or financial hardship ("can't pay rent this month").
