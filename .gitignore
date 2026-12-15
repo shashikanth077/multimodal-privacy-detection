@@ -51,3 +51,8 @@ defence/reference.pptx
 *.pkl
 *.joblib
 *.h5
+
+# Per-session fetch state: local to a runtime, never committed (see colab/push_results.sh)
+data/manifests/*_fetched.parquet
+data/manifests/*_fetched.parquet.sha256
+results/p1/finevip_images.json

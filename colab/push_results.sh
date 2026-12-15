@@ -11,8 +11,12 @@ REPO_SLUG="$(git remote get-url origin | sed -E 's#(https://|git@)github.com[:/]
 BRANCH="colab/results-$(date -u +%Y%m%d-%H%M)"
 SHA="$(git rev-parse --short HEAD)"
 
+# Fetch state (what is on this session's cache) is session-local: never commit it. A committed
+# fetch manifest makes "finevip.images" look done on a fresh runtime while the images are absent.
 git add -- results data/manifests configs/data/prism.yaml configs/serving.yaml \
   'policy/rules.interim*.yaml' 2>/dev/null || true
+git reset -q -- data/manifests/*_fetched.parquet data/manifests/*_fetched.parquet.sha256 \
+  results/p1/finevip_images.json results/p1/benign_fetch.json results/interim/benign_fetch.json 2>/dev/null || true
 if git diff --cached --quiet; then echo "nothing new to push"; exit 0; fi
 # Guard: only small text/parquet files, never images or weights.
 if git diff --cached --name-only | grep -E -i '\.(jpe?g|png|webp|gif|pt|pth|onnx|safetensors|ckpt|npz|npy|pkl|joblib|h5)$'; then
