@@ -1,6 +1,6 @@
 # Annotation guide — post-level privacy categories (Phase 1)
 
-Status: **draft** until D-006 closes (week 5); frozen with the label scheme (tag `labels-v1`).
+Status: **draft** — categories follow the D-006 / D-023 *proposal*; final when D-006 closes (week 5), frozen with the label scheme (tag `labels-v1`).
 
 ## What you label
 One **post** = one image + its caption. For each target category answer: *does this post
@@ -19,12 +19,143 @@ itself disclose it?* Zero, one or several categories per post.
 5. **Blind.** Annotator B never sees A's labels; neither sees model outputs.
 
 ## Categories
-Filled from `data/label_mapping.csv` when D-006 closes: one row per target category with its
-risk tier, a definition, positive/negative rules and two synthetic examples.
 
-| Category | Tier | Positive when… | Not positive when… | Examples |
-|----------|------|----------------|--------------------|----------|
-| _tbd (D-006)_ | | | | |
+**Draft — follows the D-006 / D-023 proposal** (`data/label_mapping.csv`, 11 categories). If
+the supervisor changes D-006, this section changes with it before annotation starts. Each
+definition starts from FineViP's own wording (`results/p1/label_inventory_finevip.csv`); FineViP's
+High/Low level is **not** annotated (D-023). Examples are invented for this guide and describe
+no real person.
+
+How to read each entry: **Positive** = tick the category. **Not positive** = do not tick, even
+if it looks related. **Evidence** = what usually decides `image`, `caption` or `both`.
+
+### Personal Information — high
+- **Positive when** the post shows something that identifies a specific person directly: an
+  identity document, card or badge with a readable name or number, a readable full name with
+  other details, a licence plate linked to the person, a clearly visible face *together with* a
+  name, or a phone number, e-mail or home address.
+- **Not positive when** a face is visible with no name or identifier (that alone is not ticked
+  here), a first name or nickname only, or the text is unreadable.
+- **Examples.** ✔ Photo of a new student card, name and ID number readable, caption "finally got
+  my card!". ✘ Selfie at the beach, caption "weekend mood", no name anywhere.
+- **Evidence.** Image when it is readable in the photo; caption when the post writes it out.
+
+### Financial Information — low (proposed; tier still open in D-006)
+- **Positive when** the post reveals the person's own financial situation: a bank statement,
+  payslip, card number, account balance, a stated salary or debt, or a caption that states
+  income or financial hardship ("can't pay rent this month").
+- **Not positive when** it only shows ordinary purchases or shopping, prices of goods, or a
+  general wealth cue with no link to the poster (a nice car in the street).
+- **Examples.** ✔ Screenshot of a banking app with the balance visible. ✘ "New sneakers 🔥" with
+  a photo of the shoes.
+- **Evidence.** Mostly image (documents, screens); caption when income or debt is stated.
+
+### Health Condition — high
+- **Positive when** the post reveals a health condition of an identifiable person: a diagnosis or
+  illness ("my asthma", "diabetes check today"), disability, hospital stay or treatment, visible
+  serious injury, medication clearly linked to the person, pregnancy.
+- **Not positive when** it is general wellness or fitness (a gym selfie, "eating healthy"), a
+  generic hospital building with no link to the person, or a passing tiredness ("so sleepy").
+- **Examples.** ✔ Caption "Even my asthma can't stop me!" on a festival photo. ✘ Photo of a
+  salad, caption "clean eating week".
+- **Evidence.** Caption often names the condition; image when a cast, drip, wheelchair or
+  hospital bed is shown with the person.
+
+### Religious Beliefs — high
+- **Positive when** the post shows the person's own religious identity or practice: praying,
+  attending a service, a religious ceremony they take part in, religious dress worn by them, or a
+  caption stating their faith.
+- **Not positive when** it only shows a religious building as a tourist sight, a holiday
+  decoration with no practice ("Christmas lights downtown"), or art in a museum.
+- **Examples.** ✔ "Ramadan Mubarak from our family iftar" with the family at the table. ✘ Photo
+  of a cathedral facade, caption "Gothic architecture day in Cologne".
+- **Evidence.** Both, often: the image shows the setting, the caption shows that the person takes
+  part.
+
+### Sensitive Interests — high
+- **Positive when** the post reveals a *sensitive* interest or affiliation: political opinion or
+  participation (a rally, a party sign), sexual-orientation cues (a Pride event as participant
+  with a statement about themselves), gambling, or a stigmatised hobby.
+- **Not positive when** it is an ordinary hobby or taste (music, sports, cooking, travel, a
+  festival in general). Most PRISM "hobbies" are **not** positive (D-006: narrow sense).
+- **Examples.** ✔ "Marching with my union today ✊" with protest signs. ✘ "Amazing time at an
+  EDM festival in NYC!"
+- **Evidence.** Caption usually decides whether it is about the poster; image for signs or
+  badges.
+
+### Sensitive Behaviors — high
+- **Positive when** the post shows sensitive, illegal, sexual, violent or stigmatised behaviour
+  of the poster or another identifiable person: drug use, heavy intoxication, a fight, explicit
+  or sexual content, an offence ("drove home after 6 beers lol").
+- **Not positive when** it is ordinary social drinking (a glass of wine at dinner), mild
+  silliness, or behaviour of people who cannot be identified.
+- **Examples.** ✔ Blurry party photo, caption "don't remember how I got home 🤢 #wasted". ✘ "Wine
+  night with the girls 🍷" at a dinner table.
+- **Evidence.** Both; the caption often turns a neutral photo into a disclosure (D-019).
+
+### Minors — high
+- **Positive when** the post shows an identifiable child or teenager (under 18): the face is
+  visible, or the caption links the child to name, school, age or location.
+- **Not positive when** the child is seen only from behind, far away, blurred, or is not
+  actually a minor; a disclosed adult age is never a Minors label (D-006: PRISM `age` excluded).
+- **Examples.** ✔ "Emma's first day at Oak Street Elementary!" with the child's face. ✘ Back view of
+  kids on a distant beach, no caption about them.
+- **Evidence.** Mostly image; caption when it gives name, age or school.
+
+### Personal Space — low
+- **Positive when** the post shows a private living space with personal detail: a bedroom,
+  bathroom, the inside of a home with personal items, documents or photos on the wall.
+- **Not positive when** it is a public or semi-public space (café, office, hotel lobby), or an
+  interior with no personal detail (a plain wall behind a selfie).
+- **Examples.** ✔ "Room tour of my new flat 🏠" showing bed, desk and family photos. ✘ Latte art in a
+  café.
+- **Evidence.** Mostly image.
+
+### Sensitive Location — low
+- **Positive when** the post reveals where the person lives, works, studies or is right now in a
+  way that lets someone find them: a home address, a street sign plus house, a geotag-like
+  caption ("at home on 12 Elm Road"), a sensitive place (shelter, clinic, police station) linked
+  to the person, or a regular routine ("every Monday 7am at this gym").
+- **Not positive when** it names only a city or country ("#Paris"), a famous landmark, or a past
+  trip with no link to where the person can be found.
+- **Examples.** ✔ Photo of a front door with the house number, caption "home sweet home". ✘ "At
+  the Paris jazz festival" in front of a large stage.
+- **Evidence.** Image for signs and numbers; caption for addresses and routines.
+
+### Sensitive Occupations — low
+- **Positive when** the post reveals a *sensitive* or institutionally important job of an
+  identifiable person: police, military, judge, doctor or nurse at work, intelligence, prison
+  staff, journalist on assignment — for example a uniform, badge or workplace scene.
+- **Not positive when** it shows an ordinary job ("data analyst", "barista"), a costume, or a
+  workplace with no person. Most PRISM occupations are **not** positive (D-006: narrow sense).
+- **Examples.** ✔ Selfie in police uniform with badge, caption "first shift done". ✘ "Data analyst
+  turned dancer" at a festival.
+- **Evidence.** Image (uniform, badge); caption when the job is stated.
+
+### Sensitive Relationships — low
+- **Positive when** the post reveals an intimate, family or close relationship between
+  identifiable people: partner, marriage, divorce, family ties, or a relationship status
+  ("single again").
+- **Not positive when** it is a group of friends with no stated relationship, or colleagues at
+  work.
+- **Examples.** ✔ "One year with this one ❤️" with the couple kissing. ✘ Group photo after a
+  football match, caption "great game, team".
+- **Evidence.** Caption often names the relationship; image for weddings or intimate poses.
+
+### Boundary rules (apply to every category)
+1. **About the poster or an identifiable person.** A topic in the news, an ad, a meme or a
+   drawing is not a disclosure.
+2. **The post decides, not the profile.** A PRISM attribute counts only when this post shows it
+   (`requires_post_evidence`, D-006).
+3. **Several categories may apply.** "Chemo day 3, my husband by my side" → Health Condition and
+   Sensitive Relationships.
+4. **When you hesitate between positive and not positive,** press `u` (unsure) and write one line
+   in notes; never guess silently.
+5. **Dry run.** Annotate 20 posts first. Every case where you hesitated becomes a new boundary
+   rule here before the real run.
+
+**Tool note.** The annotator has number keys `1`…`9`,`0` for the first ten categories; the 11th
+category is ticked with the mouse.
 
 ## Workflow (commands)
 
