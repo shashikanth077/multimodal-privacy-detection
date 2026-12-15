@@ -270,6 +270,7 @@ const STAGES=[
  ['features.finevip',2,true,true,'Image features (CLIP, SigLIP) for FineViP train+val — runs in parallel to Phase 1 (D-036)','results/p2/features_finevip.json'],
  ['pilot.encoders',2,false,true,'Linear probes on FineViP val → choose the image encoder (D-030); CPU is enough','results/p2/pilot.json'],
  ['interim.encoder',2,false,true,'CLIP ViT-B/32 image tower exported to ONNX, self-checked against open_clip (D-049)','data/features/encoder-clip-vit-b-32/encoder.onnx'],
+ ['interim.encoder_release',2,false,true,'Verified encoder of release model-interim-m1-clip-b32-v0.1 (SHA-256 checked) instead of re-exporting; same features as the served model (D-088)','data/features/encoder-clip-vit-b-32/encoder.onnx'],
  ['interim.features',2,false,true,'FineViP train+val embeddings with the API\'s own ONNX encoder and preprocessing','data/features/interim/features.json'],
  ['interim.baseline',2,false,true,'Step 0 (D-084): retrain the served v0.1 and report how often it warns on harmless validation images','results/interim/v0.1/harmless.json'],
  ['privacyalert.download',2,false,true,'PrivacyAlert labels + Flickr links from Zenodo 6406870 (Zenodo refuses some cloud networks; Colab works)','data/raw/privacyalert/download.json'],

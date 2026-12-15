@@ -155,6 +155,14 @@ stages:
     run: python scripts/export_clip_onnx.py --out data/features/encoder-clip-vit-b-32
     outputs: [data/features/encoder-clip-vit-b-32/encoder.onnx]
 
+  - name: interim.encoder_release # D-088: reuse the verified encoder of the served release
+    phase: 2
+    module: ppc.models.encoder_release
+    run: >-
+      python -m ppc.models.encoder_release model-interim-m1-clip-b32-v0.1
+      data/features/encoder-clip-vit-b-32
+    outputs: [data/features/encoder-clip-vit-b-32/encoder.onnx]
+
   - name: interim.features # same ONNX file + same preprocessing as the API (no train/serve skew)
     phase: 2
     module: ppc.models.interim

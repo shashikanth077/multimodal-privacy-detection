@@ -278,8 +278,15 @@ disconnect; the index resumes.
         code(
             "!python scripts/run_pipeline.py --stages finevip.download finevip.build finevip.images"
         ),
-        md("## 3 · Export the image encoder and embed FineViP train + val"),
-        code("!python scripts/run_pipeline.py --stages interim.encoder interim.features"),
+        md(
+            """
+## 3 · Image encoder and FineViP train + val embeddings
+The encoder is the verified one of the served release `model-interim-m1-clip-b32-v0.1`
+(SHA-256 checked, D-088), so v0.1 and v0.2 see identical features. Re-exporting
+(`interim.encoder`) is only for a new encoder; its self-check failed on Kaggle's newer torch.
+"""
+        ),
+        code("!python scripts/run_pipeline.py --stages interim.encoder_release interim.features"),
         md(
             """
 ## 4 · Step 0 — how often does the served v0.1 warn on harmless photos?
@@ -287,7 +294,7 @@ Retrains v0.1 from `configs/interim/v0.1.yaml` (same data, same solver → the s
 runs every FineViP validation image labelled *Public* through the real policy engine (D-084).
 """
         ),
-        code("!python scripts/run_pipeline.py --stages interim.baseline"),
+        code("!python scripts/run_pipeline.py --stages interim.baseline --force"),
         code(
             """
 import json
@@ -323,7 +330,8 @@ for name, t in r["tables"].items():
         ),
         md("**b** · build the list (the config is committed) and fetch the images:"),
         code("!python scripts/run_pipeline.py --stages privacyalert.csv"),
-        code("!python scripts/run_pipeline.py --stages benign.build benign.images"),
+        # --force: the previous run's committed outputs must not make these stages skip
+        code("!python scripts/run_pipeline.py --stages benign.build benign.images --force"),
         md(
             """
 ## 6 · Train v0.2: harmless negatives, share-weighted calibration, capped thresholds
@@ -332,7 +340,7 @@ FineViP embeddings are reused from step 3; only the harmless images are embedded
         ),
         code(
             "!python scripts/run_pipeline.py --stages interim.features_v02 interim.train "
-            "interim.bundle interim.verify"
+            "interim.bundle interim.verify --force"
         ),
         code(
             """
