@@ -1,18 +1,18 @@
 {
   "provenance": {
-    "timestamp_utc": "2026-12-15T17:21:58Z",
+    "timestamp_utc": "2026-12-16T11:20:43Z",
     "environment": "colab",
-    "git_sha": "a34386a58bb7b8510fb44dd2065f3afc1db655bc",
+    "git_sha": "b53ae8bd659622436a2ce991607aa8ace25cce17",
     "git_dirty": true
   },
   "manifest": "data/manifests/benign_raw.parquet",
-  "sha256": "b40759980903508475ad47ba8b5d7f7c9063f2a579532447f6d189ce0a41e2e9",
-  "rows_in": 100,
-  "kept_public": 100,
-  "dropped_not_public": 0,
+  "sha256": "43b7ca9054f38010a28feda6d221a0e4cbae9026bf49b5832c07517b3086ca59",
+  "rows_in": 5000,
+  "kept_public": 3746,
+  "dropped_not_public": 1254,
   "dropped_no_url": 0,
   "per_source_split": {
-    "privacyalert/train": 90,
-    "privacyalert/val": 10
+    "privacyalert/train": 2348,
+    "privacyalert/val": 1398
   }
 }

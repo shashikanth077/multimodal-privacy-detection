@@ -1,0 +1,128 @@
+{
+  "provenance": {
+    "timestamp_utc": "2026-12-16T11:25:14Z",
+    "environment": "colab",
+    "git_sha": "b53ae8bd659622436a2ce991607aa8ace25cce17",
+    "git_dirty": true
+  },
+  "name": "interim-m1-clip-b32-v0.3",
+  "n_train": 12756,
+  "n_val": 2504,
+  "n_train_extra_negatives": 2110,
+  "n_val_finevip": 1305,
+  "val_macro_ap": 0.7101861170745278,
+  "calibration": "Platt (temperature + bias) on validation, harmless rows weighted to a 0.5 share (D-084)",
+  "harmless_options": {
+    "target_share": 0.5,
+    "max_benign_rate": 0.05,
+    "min_items": 500
+  },
+  "harmless_summary": {
+    "benign_val_items": 1245,
+    "any_warning_rate": 0.2161,
+    "private_val_warned_rate": 0.8356
+  },
+  "per_category": {
+    "Personal Information": {
+      "val_ap": 0.7510821516715368,
+      "ece_before": 0.1520626762071874,
+      "ece_after": 0.0432670588406843,
+      "threshold": 0.2,
+      "recall_at_threshold": 0.7030567685589519,
+      "harmless_warning_rate": 0.0474,
+      "val_positives": 229
+    },
+    "Financial Information": {
+      "val_ap": 0.6385434951673742,
+      "ece_before": 0.20528056312056253,
+      "ece_after": 0.021911961125671352,
+      "threshold": 0.45,
+      "recall_at_threshold": 0.46206896551724136,
+      "harmless_warning_rate": 0.004,
+      "val_positives": 145
+    },
+    "Health Condition": {
+      "val_ap": 0.6645414675733656,
+      "ece_before": 0.1387236294244734,
+      "ece_after": 0.016673803501866157,
+      "threshold": 0.14,
+      "recall_at_threshold": 0.7373737373737373,
+      "harmless_warning_rate": 0.0104,
+      "val_positives": 99
+    },
+    "Sensitive Behaviors": {
+      "val_ap": 0.652647144650944,
+      "ece_before": 0.18956090974535836,
+      "ece_after": 0.03175349626314364,
+      "threshold": 0.46,
+      "recall_at_threshold": 0.42857142857142855,
+      "harmless_warning_rate": 0.008,
+      "val_positives": 182
+    },
+    "Personal Space": {
+      "val_ap": 0.5790381014227923,
+      "ece_before": 0.15760215838659214,
+      "ece_after": 0.018307232832594868,
+      "threshold": 0.5,
+      "recall_at_threshold": 0.3375,
+      "harmless_warning_rate": 0.0056,
+      "val_positives": 80
+    },
+    "Sensitive Occupations": {
+      "val_ap": 0.782020547849451,
+      "ece_before": 0.1476235354736704,
+      "ece_after": 0.0472483635178885,
+      "threshold": 0.52,
+      "recall_at_threshold": 0.39344262295081966,
+      "harmless_warning_rate": 0.0193,
+      "val_positives": 183
+    },
+    "Sensitive Location": {
+      "val_ap": 0.6730603731187149,
+      "ece_before": 0.16189377416407877,
+      "ece_after": 0.03581874342446266,
+      "threshold": 0.44,
+      "recall_at_threshold": 0.38,
+      "harmless_warning_rate": 0.0112,
+      "val_positives": 150
+    },
+    "Sensitive Relationships": {
+      "val_ap": 0.8569812162400731,
+      "ece_before": 0.0867383849411004,
+      "ece_after": 0.07217153820781914,
+      "threshold": 0.47,
+      "recall_at_threshold": 0.6412429378531074,
+      "harmless_warning_rate": 0.049,
+      "val_positives": 354
+    },
+    "Sensitive Interests": {
+      "val_ap": 0.5929266502424135,
+      "ece_before": 0.21110222737904338,
+      "ece_after": 0.049445721796148194,
+      "threshold": 0.57,
+      "recall_at_threshold": 0.19387755102040816,
+      "harmless_warning_rate": 0.004,
+      "val_positives": 196
+    },
+    "Religious Beliefs": {
+      "val_ap": 0.693456411583703,
+      "ece_before": 0.15393647159836915,
+      "ece_after": 0.022724843702841706,
+      "threshold": 0.14,
+      "recall_at_threshold": 0.6896551724137931,
+      "harmless_warning_rate": 0.0369,
+      "val_positives": 87
+    },
+    "Minors": {
+      "val_ap": 0.927749728299438,
+      "ece_before": 0.0667466082074947,
+      "ece_after": 0.03823576746173952,
+      "threshold": 0.2,
+      "recall_at_threshold": 0.8774193548387097,
+      "harmless_warning_rate": 0.0498,
+      "val_positives": 310
+    }
+  },
+  "policy_file": "results/interim/v0.3/rules.interim.yaml",
+  "policy_version": "interim-0.3"
+}

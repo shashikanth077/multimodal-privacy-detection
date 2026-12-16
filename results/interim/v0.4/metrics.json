@@ -1,0 +1,128 @@
+{
+  "provenance": {
+    "timestamp_utc": "2026-12-16T11:25:23Z",
+    "environment": "colab",
+    "git_sha": "b53ae8bd659622436a2ce991607aa8ace25cce17",
+    "git_dirty": true
+  },
+  "name": "interim-m1-clip-b32-v0.4",
+  "n_train": 12756,
+  "n_val": 2504,
+  "n_train_extra_negatives": 2110,
+  "n_val_finevip": 1305,
+  "val_macro_ap": 0.7101861170745278,
+  "calibration": "Platt (temperature + bias) on validation, harmless rows weighted to a 0.25 share (D-084)",
+  "harmless_options": {
+    "target_share": 0.25,
+    "max_benign_rate": 0.05,
+    "min_items": 500
+  },
+  "harmless_summary": {
+    "benign_val_items": 1245,
+    "any_warning_rate": 0.2787,
+    "private_val_warned_rate": 0.8944
+  },
+  "per_category": {
+    "Personal Information": {
+      "val_ap": 0.7510821516715368,
+      "ece_before": 0.1520626762071874,
+      "ece_after": 0.02354070580329378,
+      "threshold": 0.26,
+      "recall_at_threshold": 0.7117903930131004,
+      "harmless_warning_rate": 0.049,
+      "val_positives": 229
+    },
+    "Financial Information": {
+      "val_ap": 0.6385434951673742,
+      "ece_before": 0.20528056312056253,
+      "ece_after": 0.011244207101412853,
+      "threshold": 0.48,
+      "recall_at_threshold": 0.46206896551724136,
+      "harmless_warning_rate": 0.004,
+      "val_positives": 145
+    },
+    "Health Condition": {
+      "val_ap": 0.6645414675733656,
+      "ece_before": 0.1387236294244734,
+      "ece_after": 0.012290024954432684,
+      "threshold": 0.1,
+      "recall_at_threshold": 0.8383838383838383,
+      "harmless_warning_rate": 0.0249,
+      "val_positives": 99
+    },
+    "Sensitive Behaviors": {
+      "val_ap": 0.652647144650944,
+      "ece_before": 0.18956090974535836,
+      "ece_after": 0.013573467269204411,
+      "threshold": 0.42,
+      "recall_at_threshold": 0.5054945054945055,
+      "harmless_warning_rate": 0.0137,
+      "val_positives": 182
+    },
+    "Personal Space": {
+      "val_ap": 0.5790381014227923,
+      "ece_before": 0.15760215838659214,
+      "ece_after": 0.014316506655592386,
+      "threshold": 0.59,
+      "recall_at_threshold": 0.3375,
+      "harmless_warning_rate": 0.0056,
+      "val_positives": 80
+    },
+    "Sensitive Occupations": {
+      "val_ap": 0.782020547849451,
+      "ece_before": 0.1476235354736704,
+      "ece_after": 0.01934873278271068,
+      "threshold": 0.47,
+      "recall_at_threshold": 0.5519125683060109,
+      "harmless_warning_rate": 0.0466,
+      "val_positives": 183
+    },
+    "Sensitive Location": {
+      "val_ap": 0.6730603731187149,
+      "ece_before": 0.16189377416407877,
+      "ece_after": 0.016591461845410455,
+      "threshold": 0.39,
+      "recall_at_threshold": 0.54,
+      "harmless_warning_rate": 0.0241,
+      "val_positives": 150
+    },
+    "Sensitive Relationships": {
+      "val_ap": 0.8569812162400731,
+      "ece_before": 0.0867383849411004,
+      "ece_after": 0.03162332673858623,
+      "threshold": 0.6,
+      "recall_at_threshold": 0.652542372881356,
+      "harmless_warning_rate": 0.0498,
+      "val_positives": 354
+    },
+    "Sensitive Interests": {
+      "val_ap": 0.5929266502424135,
+      "ece_before": 0.21110222737904338,
+      "ece_after": 0.022797584805193345,
+      "threshold": 0.42,
+      "recall_at_threshold": 0.3979591836734694,
+      "harmless_warning_rate": 0.0257,
+      "val_positives": 196
+    },
+    "Religious Beliefs": {
+      "val_ap": 0.693456411583703,
+      "ece_before": 0.15393647159836915,
+      "ece_after": 0.013251522538596515,
+      "threshold": 0.17,
+      "recall_at_threshold": 0.7241379310344828,
+      "harmless_warning_rate": 0.041,
+      "val_positives": 87
+    },
+    "Minors": {
+      "val_ap": 0.927749728299438,
+      "ece_before": 0.0667466082074947,
+      "ece_after": 0.015327778921401938,
+      "threshold": 0.32,
+      "recall_at_threshold": 0.8741935483870967,
+      "harmless_warning_rate": 0.049,
+      "val_positives": 310
+    }
+  },
+  "policy_file": "results/interim/v0.4/rules.interim.yaml",
+  "policy_version": "interim-0.4"
+}

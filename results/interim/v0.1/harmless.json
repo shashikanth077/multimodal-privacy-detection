@@ -23,6 +23,6 @@
     "Sensitive Occupations": 0.0435,
     "Sensitive Relationships": 0.0
   },
-  "private_warned_rate": 0.9626,
+  "private_warned_rate": 0.9627,
   "note": "validation rows only; harmless = labelled Public (FineViP or ppc.data.benign)"
 }
