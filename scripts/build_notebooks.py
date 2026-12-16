@@ -369,7 +369,7 @@ weighting), so every model is measured on the same harmless and private images.
         ),
         code(
             "!python scripts/run_pipeline.py --stages interim.audit_v01 interim.train_v03 "
-            "interim.train_v04 interim.train_v05 --force"
+            "interim.train_v04 interim.train_v05 interim.bundle_v04 interim.verify_v04 --force"
         ),
         code(
             """
@@ -397,12 +397,13 @@ for c in ms["v0.2"]:
         md(
             """
 ## 7 · Publish to Azure
+Publishes **v0.4** (D-090: 5% cap, 0.25 harmless share), bundled and verified in step 6b.
 Creates the GitHub Release `model-<name>` (needs `GH_TOKEN` with *Contents: read & write*).
 The **Publish model** workflow then copies the verified bundle to Azure Blob. This also
 points `configs/serving.yaml` at the model; the PR below switches what the API serves.
 """
         ),
-        code("!python scripts/run_pipeline.py --stages interim.publish"),
+        code("!python scripts/run_pipeline.py --stages interim.publish --force"),
         *push_cells("interim model results + serving config"),
         md(
             """

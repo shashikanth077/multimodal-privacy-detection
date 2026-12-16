@@ -278,8 +278,24 @@ stages:
     run: >-
       python -m ppc.models.interim train --config configs/interim/v0.4.yaml
       --features data/features/interim-v0.2 --out results/interim/v0.4
-      --policy-out results/interim/v0.4/rules.interim.yaml
-    outputs: [results/interim/v0.4/metrics.json, results/interim/v0.4/harmless.json]
+      --policy-out policy/rules.interim-v0.4.yaml
+    outputs: [results/interim/v0.4/metrics.json, results/interim/v0.4/harmless.json, policy/rules.interim-v0.4.yaml]
+
+  - name: interim.bundle_v04 # D-090: v0.4 is the model to serve
+    phase: 2
+    module: ppc.models.interim
+    needs: [results/interim/v0.4/metrics.json]
+    run: python -m ppc.models.interim bundle --config configs/interim/v0.4.yaml --train results/interim/v0.4
+    outputs: [checkpoints/bundles/interim-m1-clip-b32-v0.4/SHA256SUMS]
+
+  - name: interim.verify_v04 # the API's own loader must reproduce v0.4's training scores
+    phase: 2
+    module: ppc.models.interim
+    needs: [checkpoints/bundles/interim-m1-clip-b32-v0.4/SHA256SUMS]
+    run: >-
+      python -m ppc.models.interim verify --config configs/interim/v0.4.yaml
+      --train results/interim/v0.4 --features data/features/interim-v0.2
+    outputs: [results/interim/v0.4/verify.json]
 
   - name: interim.train_v05 # D-089: v0.3 (5% cap) with no share weighting, same features
     phase: 2
@@ -291,12 +307,12 @@ stages:
       --policy-out results/interim/v0.5/rules.interim.yaml
     outputs: [results/interim/v0.5/metrics.json, results/interim/v0.5/harmless.json]
 
-  - name: interim.publish  # GitHub Release → "Publish model" workflow → Azure Blob; sets serving.yaml
+  - name: interim.publish  # D-090: v0.4 · GitHub Release → "Publish model" workflow → Azure Blob; sets serving.yaml
     phase: 2
-    needs: [results/interim/verify.json]
+    needs: [results/interim/v0.4/verify.json]
     run: >-
-      bash colab/publish_model.sh checkpoints/bundles/interim-m1-clip-b32-v0.2 policy/rules.interim-v0.2.yaml
-      && echo "model-interim-m1-clip-b32-v0.2" > results/interim/published.txt
+      bash colab/publish_model.sh checkpoints/bundles/interim-m1-clip-b32-v0.4 policy/rules.interim-v0.4.yaml
+      && echo "model-interim-m1-clip-b32-v0.4" > results/interim/published.txt
     outputs: [results/interim/published.txt]
 
   - name: features.extract # after splits-v1 + D-030: features of the final manifests
