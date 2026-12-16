@@ -1,0 +1,12 @@
+# Interim run v0.4 (D-089, proposal): v0.3 (5% per-category cap) with harmless share 0.25 instead of 0.5.
+# v0.3 left recall low in categories the cap never bound (Occupations, Location), so the
+# share weighting of calibration and thresholds is the suspected cause; this run isolates it.
+# Chosen on validation only; reported next to v0.1–v0.3, not tuned on test.
+name: interim-m1-clip-b32-v0.4
+policy_version: interim-0.4
+extra_negatives:
+  - data/manifests/benign_fetched.parquet
+harmless:
+  target_share: 0.25
+  max_benign_rate: 0.05
+  min_items: 500

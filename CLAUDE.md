@@ -74,6 +74,7 @@ uv run python -m ppc.models.interim features|train|bundle|verify|audit --config 
 uv run python -m ppc.data.privacyalert download|inspect|build   # PrivacyAlert → data/raw/benign/benign.csv (D-087; Colab)
 uv run python -m ppc.data.benign build <csv> data/manifests/benign_raw.parquet  # harmless-image negatives (D-084)
 uv run python scripts/export_clip_onnx.py --out data/features/encoder-clip-vit-b-32  # ONNX image tower (gpu extra)
+uv run python -m ppc.models.encoder_release model-interim-m1-clip-b32-v0.1 data/features/encoder-clip-vit-b-32  # reuse the verified encoder (D-088)
 bash colab/publish_model.sh <bundle_dir> policy/rules.interim.yaml  # pre-release model-<name> + set configs/serving.yaml (D-050)
 # configs/serving.yaml = model + policy the API serves; .github/workflows/publish-model.yml → Blob models/<name>/
 uv run python -m ppc.ops.release_check --env prod --ref refs/tags/vX.Y.Z  # what may be deployed where (D-059)

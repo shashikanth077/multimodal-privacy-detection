@@ -393,11 +393,45 @@ def harmless_report(vs: pd.DataFrame, policy: Policy) -> dict:
     }
 
 
+def score_val(
+    train_dir: Path, feat_dir: Path, manifest_path: Path | Sequence[Path]
+) -> pd.DataFrame:
+    """Validation scores of an existing run's head (head.npz) on another features folder.
+
+    Same formula as `train` and ImageDetector, so an older model can be measured on a newer,
+    larger validation set (e.g. v0.1 on v0.2's harmless images) without retraining it."""
+    h = np.load(train_dir / "head.npz")
+    E = np.load(feat_dir / "embeddings.npy")
+    items = pd.read_parquet(feat_dir / "items.parquet")
+    va = (items["split"] == "val").to_numpy()
+    guard.assert_split_allowed("val")
+    df = read_manifests(manifest_path).set_index("item_id")
+    ids = items.loc[va, "item_id"].to_numpy()
+    src = df.loc[ids, "source_labels"].tolist()
+    Z = E[va] @ h["W"].T + h["b"]
+    P = 1 / (1 + np.exp(-(h["cal_a"] * Z + h["cal_b"])))
+    Y = finevip_targets(src)
+    vs = pd.DataFrame({"item_id": ids, "split": "val"})
+    for k, c in enumerate(CATEGORIES):
+        vs[f"y_{c}"], vs[f"p_{c}"] = Y[:, k], P[:, k]
+    return vs
+
+
 def audit(
-    train_dir: Path, manifest_path: Path | Sequence[Path], policy_path: Path, out: Path
+    train_dir: Path,
+    manifest_path: Path | Sequence[Path],
+    policy_path: Path,
+    out: Path,
+    feat_dir: Path | None = None,
 ) -> dict:
-    """Harmless-image report for an existing run (val_scores.parquet) and a policy file."""
-    vs = pd.read_parquet(train_dir / "val_scores.parquet")
+    """Harmless-image report for an existing run and a policy file.
+
+    Scores come from the run's val_scores.parquet, or, with `feat_dir`, from applying the
+    run's head to that features folder's validation rows (like-for-like comparisons)."""
+    if feat_dir is None:
+        vs = pd.read_parquet(train_dir / "val_scores.parquet")
+    else:
+        vs = score_val(train_dir, feat_dir, manifest_path)
     for s in set(vs["split"]):
         guard.assert_split_allowed(s)
     df = read_manifests(manifest_path).set_index("item_id")
@@ -406,6 +440,7 @@ def audit(
     rep = {
         "provenance": runtime.provenance(),
         "run": str(train_dir),
+        "scored_on": "val_scores.parquet" if feat_dir is None else str(feat_dir),
         **harmless_report(vs, Policy.load(policy_path)),
     }
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -513,6 +548,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     u.add_argument("--manifest", default=fin)
     u.add_argument("--policy", default="policy/rules.interim.yaml")
     u.add_argument("--out", default=str(OUT / "harmless_audit.json"))
+    u.add_argument("--features", help="score this features folder's val rows with the run's head")
     for sp in (f, t, b, v, u):
         sp.add_argument("--config", default=str(CONFIG), help="run config (configs/interim/)")
     a = ap.parse_args(argv)
@@ -539,7 +575,13 @@ def main(argv: Sequence[str] | None = None) -> None:
     elif a.cmd == "bundle":
         res = {"bundle": str(make_bundle(Path(a.encoder), Path(a.train), Path(a.out)))}
     elif a.cmd == "audit":
-        res = audit(Path(a.train), manifests, Path(a.policy), Path(a.out))
+        res = audit(
+            Path(a.train),
+            manifests,
+            Path(a.policy),
+            Path(a.out),
+            feat_dir=Path(a.features) if a.features else None,
+        )
     else:
         bundle_dir = Path(a.bundle or f"checkpoints/bundles/{run['name']}")
         res = verify(bundle_dir, Path(a.train), Path(a.features), manifests, Path(a.images))

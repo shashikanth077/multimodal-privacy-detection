@@ -278,8 +278,15 @@ disconnect; the index resumes.
         code(
             "!python scripts/run_pipeline.py --stages finevip.download finevip.build finevip.images"
         ),
-        md("## 3 · Export the image encoder and embed FineViP train + val"),
-        code("!python scripts/run_pipeline.py --stages interim.encoder interim.features"),
+        md(
+            """
+## 3 · Image encoder and FineViP train + val embeddings
+The encoder is the verified one of the served release `model-interim-m1-clip-b32-v0.1`
+(SHA-256 checked, D-088), so v0.1 and v0.2 see identical features. Re-exporting
+(`interim.encoder`) is only for a new encoder; its self-check failed on Kaggle's newer torch.
+"""
+        ),
+        code("!python scripts/run_pipeline.py --stages interim.encoder_release interim.features"),
         md(
             """
 ## 4 · Step 0 — how often does the served v0.1 warn on harmless photos?
@@ -287,7 +294,7 @@ Retrains v0.1 from `configs/interim/v0.1.yaml` (same data, same solver → the s
 runs every FineViP validation image labelled *Public* through the real policy engine (D-084).
 """
         ),
-        code("!python scripts/run_pipeline.py --stages interim.baseline"),
+        code("!python scripts/run_pipeline.py --stages interim.baseline --force"),
         code(
             """
 import json
@@ -323,7 +330,8 @@ for name, t in r["tables"].items():
         ),
         md("**b** · build the list (the config is committed) and fetch the images:"),
         code("!python scripts/run_pipeline.py --stages privacyalert.csv"),
-        code("!python scripts/run_pipeline.py --stages benign.build benign.images"),
+        # --force: the previous run's committed outputs must not make these stages skip
+        code("!python scripts/run_pipeline.py --stages benign.build benign.images --force"),
         md(
             """
 ## 6 · Train v0.2: harmless negatives, share-weighted calibration, capped thresholds
@@ -332,7 +340,7 @@ FineViP embeddings are reused from step 3; only the harmless images are embedded
         ),
         code(
             "!python scripts/run_pipeline.py --stages interim.features_v02 interim.train "
-            "interim.bundle interim.verify"
+            "interim.bundle interim.verify --force"
         ),
         code(
             """
@@ -349,6 +357,41 @@ for c, x in m["per_category"].items():
     ap = "—" if x["val_ap"] is None else round(x["val_ap"], 3)
     print(f"{c:26s} AP {ap!s:6} threshold {x['threshold']:.2f} "
           f"harmless {x['harmless_warning_rate']:.1%} val+ {x['val_positives']}")
+"""
+        ),
+        md(
+            """
+## 6b · Compare caps and harmless shares on the same images (D-089)
+v0.1 is re-scored on v0.2's validation set, and v0.3 (5% cap instead of 2%) is trained on
+the same features, as are v0.4 (5% cap, 0.25 harmless share) and v0.5 (5% cap, no share
+weighting), so every model is measured on the same harmless and private images.
+"""
+        ),
+        code(
+            "!python scripts/run_pipeline.py --stages interim.audit_v01 interim.train_v03 "
+            "interim.train_v04 interim.train_v05 --force"
+        ),
+        code(
+            """
+import json
+runs = {
+    "v0.1": json.load(open("results/interim/v0.1/harmless_audit_v02set.json")),
+    "v0.2": json.load(open("results/interim/harmless.json")),
+    "v0.3": json.load(open("results/interim/v0.3/harmless.json")),
+    "v0.4": json.load(open("results/interim/v0.4/harmless.json")),
+    "v0.5": json.load(open("results/interim/v0.5/harmless.json")),
+}
+for k, r in runs.items():
+    print(k, "harmless", r["benign_items"], "warned", r["any_warning_rate"],
+          "| private warned", r["private_warned_rate"])
+ms = {"v0.2": json.load(open("results/interim/metrics.json"))["per_category"]}
+for k in ("v0.3", "v0.4", "v0.5"):
+    ms[k] = json.load(open(f"results/interim/{k}/metrics.json"))["per_category"]
+f1 = runs["v0.1"]["per_category_fire_rate"]
+for c in ms["v0.2"]:
+    rec = " ".join(f"{k} {m[c]['recall_at_threshold']:.3f}" for k, m in ms.items())
+    harm = " ".join(f"{k} {m[c]['harmless_warning_rate']:.1%}" for k, m in ms.items())
+    print(f"{c:26s} recall {rec} | harmless v0.1 {f1[c]:.1%} {harm}")
 """
         ),
         md(

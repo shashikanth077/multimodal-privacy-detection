@@ -38,7 +38,10 @@ def test_notebooks_only_call_existing_scripts_and_stages() -> None:
         for cell in json.loads(text)["cells"]:
             for line in "".join(cell["source"]).splitlines():
                 if "run_pipeline.py --stages" in line:
-                    named = line.split("--stages", 1)[1].split()
+                    words = line.split("--stages", 1)[1].split()
+                    flags = {w for w in words if w.startswith("--")}
+                    assert flags <= {"--force", "--dry-run"}, flags  # run_pipeline's own flags
+                    named = [w for w in words if not w.startswith("--")]
                     assert set(named) <= stages, named
                 if line.startswith("!bash colab/"):
                     assert (REPO / line.split()[1]).exists()

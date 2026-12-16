@@ -269,6 +269,38 @@ def test_audit_reports_harmless_warning_rate_for_an_existing_run(v02, tmp_path) 
     assert json.loads((tmp_path / "a.json").read_text())["benign_items"] == 32
 
 
+def test_audit_on_a_features_folder_matches_the_runs_own_scores(v02, tmp_path) -> None:
+    # Re-scoring the run's own features must give exactly the saved validation scores, so a
+    # model audited on another (larger) features folder is measured with the same formula.
+    train_dir, feats = v02["root"] / "train", v02["root"] / "features"
+    vs = interim.score_val(train_dir, feats, v02["mans"])
+    saved = pd.read_parquet(train_dir / "val_scores.parquet")
+    assert list(vs["item_id"]) == list(saved["item_id"])
+    for c in interim.CATEGORIES:
+        assert np.allclose(vs[f"p_{c}"], saved[f"p_{c}"], atol=1e-6)
+    a = interim.audit(train_dir, v02["mans"], v02["pol"], tmp_path / "a.json")
+    b = interim.audit(train_dir, v02["mans"], v02["pol"], tmp_path / "b.json", feat_dir=feats)
+    assert b["scored_on"] == str(feats) and a["scored_on"] == "val_scores.parquet"
+    assert a["any_warning_rate"] == b["any_warning_rate"]
+
+
+def test_v03_config_only_loosens_the_cap() -> None:
+    v2 = interim.load_config(interim.Path("configs/interim/v0.2.yaml"))
+    v3 = interim.load_config(interim.Path("configs/interim/v0.3.yaml"))
+    assert v3["harmless"] == {**v2["harmless"], "max_benign_rate": 0.05}
+    assert v3["extra_negatives"] == v2["extra_negatives"]
+    assert v3["name"] != v2["name"] and v3["policy_version"] != v2["policy_version"]
+
+
+def test_v04_v05_change_only_the_harmless_share() -> None:
+    v3 = interim.load_config(interim.Path("configs/interim/v0.3.yaml"))
+    for v, share in (("v0.4", 0.25), ("v0.5", None)):
+        run = interim.load_config(interim.Path(f"configs/interim/{v}.yaml"))
+        assert run["harmless"] == {**v3["harmless"], "target_share": share}
+        assert run["extra_negatives"] == v3["extra_negatives"]
+        assert run["name"].endswith(v) and run["policy_version"] == f"interim-{v[1:]}"
+
+
 def test_interim_train_refuses_the_cap_below_min_items(v02, tmp_path) -> None:
     run = {**interim.load_config(None), "name": "x", "policy_version": "interim-x"}
     run["harmless"] = {"target_share": 0.5, "max_benign_rate": 0.1, "min_items": 500}
