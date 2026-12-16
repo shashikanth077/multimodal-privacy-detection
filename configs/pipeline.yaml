@@ -271,6 +271,26 @@ stages:
       --policy-out results/interim/v0.3/rules.interim.yaml
     outputs: [results/interim/v0.3/metrics.json, results/interim/v0.3/harmless.json]
 
+  - name: interim.train_v04 # D-089: v0.3 (5% cap) with harmless share 0.25, same features
+    phase: 2
+    module: ppc.models.interim
+    needs: [data/features/interim-v0.2/features.json]
+    run: >-
+      python -m ppc.models.interim train --config configs/interim/v0.4.yaml
+      --features data/features/interim-v0.2 --out results/interim/v0.4
+      --policy-out results/interim/v0.4/rules.interim.yaml
+    outputs: [results/interim/v0.4/metrics.json, results/interim/v0.4/harmless.json]
+
+  - name: interim.train_v05 # D-089: v0.3 (5% cap) with no share weighting, same features
+    phase: 2
+    module: ppc.models.interim
+    needs: [data/features/interim-v0.2/features.json]
+    run: >-
+      python -m ppc.models.interim train --config configs/interim/v0.5.yaml
+      --features data/features/interim-v0.2 --out results/interim/v0.5
+      --policy-out results/interim/v0.5/rules.interim.yaml
+    outputs: [results/interim/v0.5/metrics.json, results/interim/v0.5/harmless.json]
+
   - name: interim.publish  # GitHub Release → "Publish model" workflow → Azure Blob; sets serving.yaml
     phase: 2
     needs: [results/interim/verify.json]

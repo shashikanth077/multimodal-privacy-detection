@@ -292,6 +292,15 @@ def test_v03_config_only_loosens_the_cap() -> None:
     assert v3["name"] != v2["name"] and v3["policy_version"] != v2["policy_version"]
 
 
+def test_v04_v05_change_only_the_harmless_share() -> None:
+    v3 = interim.load_config(interim.Path("configs/interim/v0.3.yaml"))
+    for v, share in (("v0.4", 0.25), ("v0.5", None)):
+        run = interim.load_config(interim.Path(f"configs/interim/{v}.yaml"))
+        assert run["harmless"] == {**v3["harmless"], "target_share": share}
+        assert run["extra_negatives"] == v3["extra_negatives"]
+        assert run["name"].endswith(v) and run["policy_version"] == f"interim-{v[1:]}"
+
+
 def test_interim_train_refuses_the_cap_below_min_items(v02, tmp_path) -> None:
     run = {**interim.load_config(None), "name": "x", "policy_version": "interim-x"}
     run["harmless"] = {"target_share": 0.5, "max_benign_rate": 0.1, "min_items": 500}

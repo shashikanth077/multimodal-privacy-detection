@@ -361,13 +361,15 @@ for c, x in m["per_category"].items():
         ),
         md(
             """
-## 6b · Compare caps on the same images (D-089)
+## 6b · Compare caps and harmless shares on the same images (D-089)
 v0.1 is re-scored on v0.2's validation set, and v0.3 (5% cap instead of 2%) is trained on
-the same features, so all three models are measured on the same harmless and private images.
+the same features, as are v0.4 (5% cap, 0.25 harmless share) and v0.5 (5% cap, no share
+weighting), so every model is measured on the same harmless and private images.
 """
         ),
         code(
-            "!python scripts/run_pipeline.py --stages interim.audit_v01 interim.train_v03 --force"
+            "!python scripts/run_pipeline.py --stages interim.audit_v01 interim.train_v03 "
+            "interim.train_v04 interim.train_v05 --force"
         ),
         code(
             """
@@ -376,17 +378,20 @@ runs = {
     "v0.1": json.load(open("results/interim/v0.1/harmless_audit_v02set.json")),
     "v0.2": json.load(open("results/interim/harmless.json")),
     "v0.3": json.load(open("results/interim/v0.3/harmless.json")),
+    "v0.4": json.load(open("results/interim/v0.4/harmless.json")),
+    "v0.5": json.load(open("results/interim/v0.5/harmless.json")),
 }
 for k, r in runs.items():
     print(k, "harmless", r["benign_items"], "warned", r["any_warning_rate"],
           "| private warned", r["private_warned_rate"])
-m2 = json.load(open("results/interim/metrics.json"))["per_category"]
-m3 = json.load(open("results/interim/v0.3/metrics.json"))["per_category"]
+ms = {"v0.2": json.load(open("results/interim/metrics.json"))["per_category"]}
+for k in ("v0.3", "v0.4", "v0.5"):
+    ms[k] = json.load(open(f"results/interim/{k}/metrics.json"))["per_category"]
 f1 = runs["v0.1"]["per_category_fire_rate"]
-for c in m2:
-    print(f"{c:26s} recall v0.2 {m2[c]['recall_at_threshold']:.3f} v0.3 "
-          f"{m3[c]['recall_at_threshold']:.3f} | harmless v0.1 {f1[c]:.1%} "
-          f"v0.2 {m2[c]['harmless_warning_rate']:.1%} v0.3 {m3[c]['harmless_warning_rate']:.1%}")
+for c in ms["v0.2"]:
+    rec = " ".join(f"{k} {m[c]['recall_at_threshold']:.3f}" for k, m in ms.items())
+    harm = " ".join(f"{k} {m[c]['harmless_warning_rate']:.1%}" for k, m in ms.items())
+    print(f"{c:26s} recall {rec} | harmless v0.1 {f1[c]:.1%} {harm}")
 """
         ),
         md(
