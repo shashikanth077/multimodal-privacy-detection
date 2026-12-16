@@ -282,6 +282,8 @@ const STAGES=[
  ['interim.train',2,false,true,'v0.2: heads on train (with harmless negatives), share-weighted Platt and capped thresholds on val, generated policy','results/interim/metrics.json, policy/rules.interim-v0.2.yaml'],
  ['interim.bundle',2,false,true,'Model bundle: encoder + head + model card + SHA256SUMS','checkpoints/bundles/interim-m1-clip-b32-v0.2/SHA256SUMS'],
  ['interim.verify',2,false,true,'Serve-path parity: the API loader reproduces the training scores','results/interim/verify.json'],
+ ['interim.audit_v01',2,false,true,'Served v0.1 audited on the v0.2 validation set (same harmless images, D-089)','results/interim/v0.1/harmless_audit_v02set.json'],
+ ['interim.train_v03',2,false,true,'v0.3: v0.2 with a 5% per-category harmless cap, same features (D-089)','results/interim/v0.3/metrics.json'],
  ['interim.publish',2,false,true,'GitHub Release → Publish model workflow → Azure Blob; points configs/serving.yaml at the model','results/interim/published.txt'],
  ['features.extract',2,true,true,'Features of the final manifests — waits for splits-v1 and configs/model/encoders.yaml','results/p2/features_prism.json'],
  ['models.train',2,true,false,'M1–M4 × 3 seeds, fine-tuned and frozen-feature runs','results/p2/train/DONE'],

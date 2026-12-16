@@ -250,6 +250,27 @@ stages:
     run: python -m ppc.models.interim verify --features data/features/interim-v0.2
     outputs: [results/interim/verify.json]
 
+  - name: interim.audit_v01 # D-089: the served v0.1 measured on v0.2's validation set
+    phase: 2
+    module: ppc.models.interim
+    needs: [results/interim/v0.1/harmless.json, data/features/interim-v0.2/features.json]
+    run: >-
+      python -m ppc.models.interim audit --config configs/interim/v0.2.yaml
+      --train results/interim/v0.1 --features data/features/interim-v0.2
+      --policy results/interim/v0.1/rules.interim.yaml
+      --out results/interim/v0.1/harmless_audit_v02set.json
+    outputs: [results/interim/v0.1/harmless_audit_v02set.json]
+
+  - name: interim.train_v03 # D-089: v0.2 with a 5% per-category cap, same features
+    phase: 2
+    module: ppc.models.interim
+    needs: [data/features/interim-v0.2/features.json]
+    run: >-
+      python -m ppc.models.interim train --config configs/interim/v0.3.yaml
+      --features data/features/interim-v0.2 --out results/interim/v0.3
+      --policy-out results/interim/v0.3/rules.interim.yaml
+    outputs: [results/interim/v0.3/metrics.json, results/interim/v0.3/harmless.json]
+
   - name: interim.publish  # GitHub Release → "Publish model" workflow → Azure Blob; sets serving.yaml
     phase: 2
     needs: [results/interim/verify.json]

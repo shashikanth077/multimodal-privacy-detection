@@ -361,6 +361,36 @@ for c, x in m["per_category"].items():
         ),
         md(
             """
+## 6b · Compare caps on the same images (D-089)
+v0.1 is re-scored on v0.2's validation set, and v0.3 (5% cap instead of 2%) is trained on
+the same features, so all three models are measured on the same harmless and private images.
+"""
+        ),
+        code(
+            "!python scripts/run_pipeline.py --stages interim.audit_v01 interim.train_v03 --force"
+        ),
+        code(
+            """
+import json
+runs = {
+    "v0.1": json.load(open("results/interim/v0.1/harmless_audit_v02set.json")),
+    "v0.2": json.load(open("results/interim/harmless.json")),
+    "v0.3": json.load(open("results/interim/v0.3/harmless.json")),
+}
+for k, r in runs.items():
+    print(k, "harmless", r["benign_items"], "warned", r["any_warning_rate"],
+          "| private warned", r["private_warned_rate"])
+m2 = json.load(open("results/interim/metrics.json"))["per_category"]
+m3 = json.load(open("results/interim/v0.3/metrics.json"))["per_category"]
+f1 = runs["v0.1"]["per_category_fire_rate"]
+for c in m2:
+    print(f"{c:26s} recall v0.2 {m2[c]['recall_at_threshold']:.3f} v0.3 "
+          f"{m3[c]['recall_at_threshold']:.3f} | harmless v0.1 {f1[c]:.1%} "
+          f"v0.2 {m2[c]['harmless_warning_rate']:.1%} v0.3 {m3[c]['harmless_warning_rate']:.1%}")
+"""
+        ),
+        md(
+            """
 ## 7 · Publish to Azure
 Creates the GitHub Release `model-<name>` (needs `GH_TOKEN` with *Contents: read & write*).
 The **Publish model** workflow then copies the verified bundle to Azure Blob. This also

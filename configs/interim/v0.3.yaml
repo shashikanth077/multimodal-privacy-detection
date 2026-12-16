@@ -1,0 +1,13 @@
+# Interim run v0.3 (D-089, proposal): identical to v0.2 (D-084) except the per-category cap.
+# v0.2's 2% cap cut recall on the person-centred categories (Relationships, Occupations,
+# Personal Information), because PrivacyAlert "Public" photos often show couples, families
+# and children. v0.3 tests a looser 5% cap on the same features and validation images.
+# Chosen on validation only; a value judgement reported next to v0.1 and v0.2, not tuned on test.
+name: interim-m1-clip-b32-v0.3
+policy_version: interim-0.3
+extra_negatives:
+  - data/manifests/benign_fetched.parquet
+harmless:
+  target_share: 0.5
+  max_benign_rate: 0.05
+  min_items: 500
