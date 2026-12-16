@@ -1,0 +1,42 @@
+{
+  "provenance": {
+    "timestamp_utc": "2026-12-16T11:25:03Z",
+    "environment": "colab",
+    "git_sha": "b53ae8bd659622436a2ce991607aa8ace25cce17",
+    "git_dirty": true
+  },
+  "run": "results/interim/v0.1",
+  "scored_on": "data/features/interim-v0.2",
+  "policy_version": "interim-0.1",
+  "benign_items": 1245,
+  "any_warning_rate": 0.6988,
+  "per_dataset": {
+    "finevip": {
+      "items": 46,
+      "no_warning": 0.3913,
+      "specific_warning": 0.4783,
+      "request_review": 0.1304
+    },
+    "privacyalert": {
+      "items": 1199,
+      "no_warning": 0.2977,
+      "specific_warning": 0.4804,
+      "request_review": 0.2219
+    }
+  },
+  "per_category_fire_rate": {
+    "Financial Information": 0.0137,
+    "Health Condition": 0.0321,
+    "Minors": 0.2932,
+    "Personal Information": 0.1936,
+    "Personal Space": 0.012,
+    "Religious Beliefs": 0.0827,
+    "Sensitive Behaviors": 0.0265,
+    "Sensitive Interests": 0.0651,
+    "Sensitive Location": 0.0948,
+    "Sensitive Occupations": 0.0739,
+    "Sensitive Relationships": 0.098
+  },
+  "private_warned_rate": 0.9627,
+  "note": "validation rows only; harmless = labelled Public (FineViP or ppc.data.benign)"
+}

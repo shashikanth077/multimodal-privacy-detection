@@ -1,0 +1,36 @@
+{
+  "provenance": {
+    "timestamp_utc": "2026-12-16T11:20:38Z",
+    "environment": "colab",
+    "git_sha": "b53ae8bd659622436a2ce991607aa8ace25cce17",
+    "git_dirty": true
+  },
+  "out": "data/raw/benign/benign.csv",
+  "layout": "separate",
+  "label_files": [
+    "privacy_detection_dataset_v2/Dataset_split/train_with_labels_2classes.csv",
+    "privacy_detection_dataset_v2/Dataset_split/val_with_labels_2classes.csv"
+  ],
+  "url_files": [
+    "privacy_detection_dataset_v2/ImFiles/train_urls.csv",
+    "privacy_detection_dataset_v2/ImFiles/val_urls.csv"
+  ],
+  "skipped_files_never_read": [
+    "privacy_detection_dataset_v2/Dataset_split/test_with_labels_2classes.csv",
+    "privacy_detection_dataset_v2/ImFiles/test_urls.csv"
+  ],
+  "rows": 5000,
+  "dropped_no_url": 0,
+  "public": 3746,
+  "private": 1254,
+  "public_per_split": {
+    "train": 2348,
+    "val": 1398,
+    "test": 0
+  },
+  "split_source": "label file name {'train': 'train_', 'val': 'val_', 'test': 'test_'}; skipped ['test']",
+  "label_values": {
+    "Public": 3746,
+    "Private": 1254
+  }
+}
