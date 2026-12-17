@@ -82,7 +82,7 @@
 // ======================================================================= release ladder (mirrors ppc.ops.release_check.check)
 (function(){const c=document.getElementById('ladder');
  const st={env:'prod',ref:'refs/tags/v0.2.0',serving:'interim',master:true,tag:false};
- const SERV={mock:{model:null,policy:'policy/rules.mock.yaml',status:'mock'},interim:{model:'interim-m1-clip-b32-v0.1',policy:'policy/rules.interim.yaml',status:'interim'},frozen:{model:'m4-early-v1',policy:'policy/rules.yaml',status:'frozen'}};
+ const SERV={mock:{model:null,policy:'policy/rules.mock.yaml',status:'mock'},interim:{model:'interim-m1-clip-b32-v0.4',policy:'policy/rules.interim-v0.4.yaml',status:'interim'},frozen:{model:'m4-early-v1',policy:'policy/rules.yaml',status:'frozen'}};
  function check(){if(st.env==='staging')return [];const e=[];const s=SERV[st.serving];const m=/^refs\/tags\/v(\d+)\.(\d+)\.(\d+)$/.exec(st.ref);
   if(!m)e.push('prod deploys only from a version tag vX.Y.Z');if(!st.master)e.push('the tagged commit is not on master');
   if(!s.model)e.push('serving.yaml serves the mock detector; prod never does');

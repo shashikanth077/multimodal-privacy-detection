@@ -198,6 +198,13 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     <tr><td>D-033</td><td>Late-fusion weighting learned on train, selected on val; early fusion = concatenation (cross-attention only if time)</td><td>W12</td></tr>
     <tr><td>D-034</td><td>Fine-tuning depth (last N blocks) and learning rates</td><td>W13</td></tr>
     <tr><td>D-035</td><td>Calibration method per model (temperature vs isotonic) chosen by validation ECE</td><td>W14</td></tr>
+    <tr><td>D-049</td><td>Interim image-only model (frozen CLIP ViT-B/32 + logistic heads) for the demo, labelled "interim" everywhere — not a thesis result</td><td>decided</td></tr>
+    <tr><td>D-084</td><td>Interim v0.2: harmless-image report, extra harmless negatives, harmless share weighting in calibration, per-category harmless cap on thresholds</td><td>decided</td></tr>
+    <tr><td>D-086</td><td>Cap refused when the harmless sample is too small (min_items 500)</td><td>decided</td></tr>
+    <tr><td>D-087</td><td>Harmless-image list from PrivacyAlert "Public" labels (Zenodo 6406870, links only, no images in Git)</td><td>decided</td></tr>
+    <tr><td>D-088</td><td>Interim runs reuse the verified encoder of the served release</td><td>decided</td></tr>
+    <tr><td>D-089</td><td>Sensitivity runs v0.3 (5% cap), v0.4 (5% cap + share 0.25), v0.5 (5% cap, no share); v0.1 re-scored on the same validation set</td><td>proposal</td></tr>
+    <tr><td>D-090</td><td>Publish and serve interim v0.4 in place of v0.1</td><td>decided</td></tr>
   </table></div>
 
   <h2 id="risks">Risks and fallbacks</h2>
@@ -373,6 +380,22 @@ const DIAGRAMS={
    <p><b>M4 early fusion</b> (toy head with an interaction term): <b>${inter.toFixed(2)}</b> — ${inter>mx?'<b>above both single scores</b>: the head reacts to the combination of cues, which late fusion cannot do.':'not above the single scores here: the interaction only matters when both cues are present. Raise both sliders.'}</p>
    <p class="muted">Whether M4 actually learns such interactions on this data is exactly RQ2; the caption–image disagreement subset (D-019) is where to look.</p>`};
   c.querySelectorAll('input').forEach(i=>i.addEventListener('input',calc));calc()},
+ tradeoff(c){const R=[
+   {v:'v0.1',h:0.7004,p:0.9651,ap:0.718,d:'Served until 2026-12-17. No harmless negatives, no cap. Re-scored on the v0.2 validation set (interim.audit_v01): 70% of harmless photos got a warning.',src:'results/interim/v0.1/harmless_audit_v02set.json · metrics.json'},
+   {v:'v0.3',h:0.2289,p:0.8439,ap:0.713,d:'Harmless negatives + 5% per-category harmless cap + harmless share 0.5. Fewest harmless warnings, but private photos lose most recall.',src:'results/interim/v0.3/harmless.json · metrics.json'},
+   {v:'v0.4',h:0.2651,p:0.8859,ap:0.713,d:'Same cap, harmless share 0.25. Keeps more private photos warned for a small rise in harmless warnings. Chosen and served (D-090).',src:'results/interim/v0.4/harmless.json · metrics.json'},
+   {v:'v0.5',h:0.2305,p:0.8534,ap:0.713,d:'Same cap, no share weighting. The validation set is already about half harmless, so this behaves like share 0.5 (v0.3).',src:'results/interim/v0.5/harmless.json · metrics.json'}];
+  const s=el('svg',{viewBox:'0 0 560 320',width:'100%',role:'img','aria-label':'Harmless warnings against private photos warned'},c);const out=document.createElement('div');out.className='panel';c.appendChild(out);
+  const X=v=>60+v/0.8*460,Y=v=>280-(v-0.8)/0.2*250;
+  el('line',{x1:X(0),y1:Y(0.8),x2:X(0.8),y2:Y(0.8),stroke:'var(--muted)'},s);el('line',{x1:X(0),y1:Y(0.8),x2:X(0),y2:Y(1),stroke:'var(--muted)'},s);
+  [0,0.2,0.4,0.6,0.8].forEach(t=>txt(s,X(t),298,(t*100)+'%','lbl','middle'));[0.8,0.9,1].forEach(t=>txt(s,52,Y(t)+4,(t*100)+'%','lbl','end'));
+  txt(s,X(0.4),316,'harmless photos that got a warning (lower is better)','lbl','middle');txt(s,64,22,'private photos that got a warning (higher is better)','lbl');
+  const show=r=>{out.innerHTML=`<h3>${r.v}${r.v==='v0.4'?' · ✔ served':''}</h3><p>${r.d}</p><p>Harmless warned <b>${(r.h*100).toFixed(1)}%</b> of 1245 · private warned <b>${(r.p*100).toFixed(1)}%</b> · val macro-AP <b>${r.ap.toFixed(3)}</b></p><p class="muted">Source: ${r.src}</p>`};
+  R.forEach(r=>{const g=el('g',{class:'node',tabindex:0,role:'button'},s);
+   el('circle',{cx:X(r.h),cy:Y(r.p),r:r.v==='v0.4'?10:7,fill:r.v==='v0.4'?'var(--ok)':'var(--accent)','fill-opacity':.8,stroke:'var(--text)'},g);
+   txt(g,X(r.h)+(r.v==='v0.5'?-14:14),Y(r.p)+(r.v==='v0.5'?18:4),r.v+(r.v==='v0.4'?' ✔ served':''),'lbl',r.v==='v0.5'?'end':'start');
+   g.addEventListener('click',()=>show(r));g.addEventListener('keydown',e=>{if(e.key==='Enter')show(r)})});
+  show(R[2])},
  calib(c){c.innerHTML=`<label>Temperature T: <b id="tv">1.00</b><input type="range" min="50" max="300" value="100" id="tr"></label>`;
   const s=el('svg',{viewBox:'0 0 520 300',width:'100%',role:'img','aria-label':'Reliability diagram'},c);const out=document.createElement('div');c.appendChild(out);
   const rnd=i=>{const x=Math.sin(i*12.9898+78.233)*43758.5453;return x-Math.floor(x)};
@@ -388,7 +411,7 @@ const DIAGRAMS={
   c.querySelector('#tr').addEventListener('input',draw);draw()}
 };
 
-// ======================================================================= the 17 steps
+// ======================================================================= the steps (2.1–2.17 thesis models, 2.18–2.22 interim demo model)
 const C=(cmd,where)=>({cmd,where});
 const STAGES=[
 {id:'stA',title:'A · Prepare',sub:'Week 9 · ≈ 20 h · gate check, GPU plan, encoder pilot',steps:[
@@ -495,6 +518,47 @@ const STAGES=[
   why:'The policy thresholds (Phase 4) must be fitted on fixed models.',
   do:['Ask Claude to run the methodology-reviewer on Phase 2.',C('uv run python scripts/freeze.py freeze models v1 results/p2/models_manifest.json','laptop'),'Weights stay on Drive (hash list in the manifest); the API weights go to Azure Blob in Phase 6.','Ask Claude: "complete phase 2".'],
   checks:['Reviewer: no blockers','Tag models-v1 pushed','README and roadmap say done']}
+]},
+{id:'stF',title:'F · Interim demo model: fewer warnings on harmless photos',sub:'Side track, December 2026 · D-049, D-084–D-090 · not a thesis result',steps:[
+ {n:'2.18',title:'Measure the problem: how often is a harmless photo warned?',week:'Dec',hours:4,tags:['interim'],who:['Colab','laptop'],
+  goal:'A number for "the demo warns on ordinary photos" instead of an anecdote (a lake photo got a warning).',
+  why:'Validation AP only measures ranking among labelled images. A privacy tool that warns on most harmless posts is ignored by users (warning fatigue), so the false-warning rate on harmless photos is a metric of its own (D-084).',
+  before:['The interim model v0.1 (D-049) is served.','FineViP validation has only 46 images labelled Public — too few to measure a rate.'],
+  do:['Build a harmless-image list from PrivacyAlert "Public" labels (links only, D-087), download into the same SHA-256 cache, and embed with the same ONNX encoder as the API (D-088).',C('python scripts/run_pipeline.py --stages privacyalert.download privacyalert.inspect privacyalert.csv benign.build benign.images','Colab / Kaggle'),C('python scripts/run_pipeline.py --stages interim.audit_v01','Colab / Kaggle')],
+  expect:{pre:'v0.1 on 46 FineViP harmless images:      any warning 63.0%\nv0.1 on 1245 harmless val images:       any warning 70.0%\n  (46 FineViP + 1199 PrivacyAlert)    private photos warned 96.5%\n  Minors fired on 29.7% of harmless photos, Personal Information on 19.4%',src:'results/interim/v0.1/harmless.json, results/interim/v0.1/harmless_audit_v02set.json'},
+  checks:['Harmless rate computed on validation rows only','Every number in this step comes from a results file'],
+  pitfalls:['Judging the model by one screenshot: one photo is an example, the 1245-image rate is the evidence.','Using PrivacyAlert "Public" as ground truth for the thesis: it is a different label scheme, used here only as harmless negatives.'],
+  decisions:['D-084','D-087','D-088']},
+ {n:'2.19',title:'Teach the model what harmless looks like',week:'Dec',hours:6,tags:['interim','GPU'],who:['Colab'],
+  goal:'Same encoder and categories, plus harmless negatives in training and two validation-only controls.',
+  why:'Three separate levers, each with its own reason: (1) negatives show the heads what "nothing private" looks like; (2) the calibration weights harmless rows to a target share, so scores mean the same on a feed with more ordinary photos; (3) each category threshold may warn on at most a capped share of harmless validation photos.',
+  do:['Train: 2110 extra harmless images join the FineViP train rows; class-balanced logistic heads as in v0.1.','Calibrate: Platt scaling on validation with harmless rows weighted to <code>target_share</code>.','Threshold: expected-cost threshold (D-046), then raised until the category warns on at most <code>max_benign_rate</code> of harmless val photos; refused below 500 harmless items (D-086).',C('python scripts/run_pipeline.py --stages interim.features_v02 interim.train','Colab / Kaggle')],
+  expect:{pre:'n_train 12769 (incl. 2110 harmless) · n_val 2507 (1308 FineViP + 1199 PrivacyAlert)',src:'results/interim/v0.4/metrics.json'},
+  checks:['Threshold and calibration fitted on validation only — no test split exists for the interim model','Same features file for every version, so only the settings differ'],
+  pitfalls:['Raising every threshold "by hand" until the demo looks good: that is tuning on anecdotes. The cap is one written rule applied to every category.'],
+  decisions:['D-084','D-086']},
+ {n:'2.20',title:'Sensitivity sweep: cap and share (v0.3–v0.5)',week:'Dec',hours:4,tags:['interim','GPU'],who:['Colab'],diagram:'tradeoff',
+  goal:'See the trade-off between fewer harmless warnings and fewer missed private photos before choosing.',
+  why:'Any setting moves both rates. Showing the curve — not one point — is what makes the choice defensible.',
+  do:[C('python scripts/run_pipeline.py --stages interim.train_v03 interim.train_v04 interim.train_v05','Colab / Kaggle'),'Click the points: each version on the same 1245 harmless validation photos.'],
+  expect:{pre:'version  cap   share   harmless warned   private warned   val macro-AP\nv0.1     –     –       70.0%             96.5%            0.718\nv0.3     5%    0.5     22.9%             84.4%            0.713\nv0.4     5%    0.25    26.5%             88.6%            0.713\nv0.5     5%    none    23.1%             85.3%            0.713',src:'results/interim/v0.{1,3,4,5}/metrics.json and harmless.json (v0.1: harmless_audit_v02set.json)'},
+  checks:['All versions scored on the same validation images','AP barely moves (0.718 → 0.713): ranking is unchanged; the gain comes from calibration and thresholds'],
+  pitfalls:['Reading v0.5 as "no weighting is best": the validation set is already about 50% harmless, so no weighting ≈ share 0.5.','Claiming 26.5% is the real-world false-warning rate: PrivacyAlert "Public" is one dataset\'s idea of harmless.'],
+  decisions:['D-089']},
+ {n:'2.21',title:'Publish and serve v0.4',week:'Dec',hours:3,tags:['interim','needs you'],who:['Kaggle','you'],
+  goal:'v0.4 replaces v0.1 in the API through the same hash-verified bundle route (D-050).',
+  why:'v0.4 cuts harmless warnings from 70.0% to 26.5% while keeping 88.6% of private photos warned; v0.3 loses more recall for little gain.',
+  do:[C('python scripts/run_pipeline.py --stages interim.bundle_v04 interim.verify_v04 interim.publish','Kaggle (GH_TOKEN secret)'),'Actions → Publish model → staging; merge the serving.yaml PR.'],
+  expect:{pre:'GET /version → model interim-m1-clip-b32-v0.4 · policy_version interim-0.4\nPersonal Information: threshold 0.26 · recall 0.713 · harmless rate 0.050 · val AP 0.751',src:'configs/serving.yaml, results/interim/v0.4/metrics.json, staging /version 2026-12-17'},
+  checks:['verify.json: the API loader reproduces the training scores','Every response still says "interim"'],
+  decisions:['D-050','D-090']},
+ {n:'2.22',title:'Known limit: a face is not Personal Information in this thesis',week:'Dec',hours:1,tags:['interim'],who:['you'],
+  goal:'Understand why a plain selfie in a park can still get a Personal Information warning from the interim model.',
+  why:'The interim heads learned FineViP\'s own labels, where faces and identity cues count towards personal information. The thesis annotation guide says the opposite: a face with no name or identifier is <b>not</b> positive — its own example is "✘ Selfie at the beach, caption weekend mood, no name anywhere". So such a warning is a label-definition mismatch, not a privacy finding. Under the GDPR a photo is biometric data only when processed to identify a person uniquely (Art. 4(14), Recital 51).',
+  do:['Read docs/annotation-guide.md → Personal Information.','Score in the report: 0.44 is above the PI threshold 0.26, so it warns; the word "low" next to it comes from a fixed score scale, not from the threshold.'],
+  checks:['No retraining on one screenshot','The fix for the thesis models is the own post-level annotations (Phase 1), which follow the guide'],
+  pitfalls:['Adding a dataset to "fix" one selfie: the thesis M1–M4 are trained on your own labels with the guide\'s definition, so the mismatch disappears by construction.','Saying "the model detected biometric data": it did not identify anyone.'],
+  decisions:['D-049','D-084']}
 ]}];
 Kit.steps(STAGES,'p2v2',DIAGRAMS);
 
@@ -538,7 +602,14 @@ const Q=[
  ['Results','What if the text-only model beats the image-only model?','Plausible for PRISM, whose captions are written to carry clues. It would say where privacy cues live in this data, not that images do not matter in general — FineViP image-only results show the visual side.',''],
  ['Engineering','Why Hydra configs?','One file fully describes a run, overrides are recorded, and multi-runs over seeds and models are one command. This keeps the comparison systematic rather than ad hoc.',''],
  ['Limitations','What are the main limitations of this phase?','Synthetic post data, limited GPU time (ViT-B size, last-block fine-tuning), English captions only, and few positives for some categories. Each is stated, and per-category intervals make the uncertainty visible.',''],
- ['What if','What if you ran out of GPU time in week 14?','The frozen-feature runs of all models already answer RQ1 and RQ2 at a lower level; I would drop the reference fine-tune and the optional cross-attention first, as the cut order says.','']
+ ['What if','What if you ran out of GPU time in week 14?','The frozen-feature runs of all models already answer RQ1 and RQ2 at a lower level; I would drop the reference fine-tune and the optional cross-attention first, as the cut order says.',''],
+ ['Interim','Why does the demo have a model before your thesis models exist?','To find deployment problems early and to demo a real detector while labels are made. It is image-only, trained on FineViP labels, and every response and screen says "interim" (D-049); no thesis claim rests on it.','Calling interim numbers thesis results.'],
+ ['Interim','How did you measure that the demo warned too often?','On 1245 harmless validation photos (46 FineViP Public + 1199 PrivacyAlert Public): v0.1 warned on 70.0% of them. Validation AP alone could not show that, because AP measures ranking, not the decision.','Quoting one lake photo as the evidence.'],
+ ['Interim','What exactly changed from v0.1 to v0.4?','Same encoder and categories. Added 2110 harmless training negatives, weighted harmless rows to a 0.25 share in Platt calibration, and capped each category threshold at 5% harmless warnings on validation. Harmless warned 70.0% → 26.5%; private warned 96.5% → 88.6%; macro-AP 0.718 → 0.713.',''],
+ ['Interim','Did you not just tune on the validation set until it looked good?','Validation is where tuning belongs; the interim model has no test claim. The settings are written rules (cap, share), compared as a sweep of four versions on the same images, and every version is kept in results/.','Pretending the 26.5% is a test result.'],
+ ['Interim','Why v0.4 and not v0.3, which warns less?','v0.3 warns on 22.9% of harmless photos but misses more private ones (84.4% warned vs 88.6%). Missing a high-risk disclosure costs more than an extra warning (5:1, D-046), so the small extra false-warning rate is the better trade.',''],
+ ['Interim','A selfie in a park got a Personal Information warning. Is the model wrong?','By the thesis definition, yes: a face without a name or identifier is not Personal Information (annotation guide). The interim model inherited FineViP\'s broader notion. The thesis models learn from my own labels, so this mismatch is removed by design, not by adding data.','Saying the photo is biometric data — that needs processing for unique identification.'],
+ ['Interim','Do you need more data or training because of such cases?','Not for the thesis: M1–M4 train on the own post-level annotations, and harmless posts are part of the evaluation set so false warnings are measured. For the interim demo, relabelling face-only images or adding harmless selfies would be optional and decided on the 1245-image rate, never on one example.','']
 ];
 Kit.qbank(Q,'p2v2-rates');
 </script>
