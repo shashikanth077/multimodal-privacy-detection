@@ -19,13 +19,18 @@ import { ActionBadge } from "../../components/common/ActionBadge";
 import { ScoreBar } from "../../components/charts/ScoreBar";
 import type { Action, CategoryResult, Finding, ModalityView } from "../../types/api";
 import { ACTION_META, EVIDENCE_LABEL, toneColor } from "../../utils/actions";
-import { categoryLabel, num, riskWord, scoreText } from "../../utils/format";
+import { categoryLabel, num, scoreText, thresholdWord } from "../../utils/format";
 
-/** Confidence in words first, the number second (reason before score). */
+/** The score against its threshold: word first, then "score / threshold" (reason before score). */
 function Confidence({ score, threshold }: { score: number; threshold: number | null }) {
+  const word = thresholdWord(score, threshold);
   return (
     <>
-      {riskWord(score)} <span className="mono">({scoreText(score, threshold)})</span>
+      {word ? `${word} ` : "score "}
+      <span className="mono">
+        ({scoreText(score, threshold)}
+        {threshold !== null ? ` / ${num(threshold)}` : ""})
+      </span>
     </>
   );
 }

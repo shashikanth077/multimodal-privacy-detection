@@ -4,7 +4,7 @@
 # FineViP validation by ppc.policy.thresholds and written into policy/rules.interim.yaml.
 source: "Provisional tier (D-051): GDPR Art. 9 special categories and direct identifiers high, others low"
 categories:
-  Personal Information:   {tier: high, reason: "The photo may show an ID document or other personal identifier."}
+  Personal Information:   {tier: high, reason: "The photo may show something that can identify a person, such as a face, a name or a document."}
   Financial Information:  {tier: low,  reason: "The photo may show financial information such as a card or statement."}
   Health Condition:       {tier: high, reason: "The photo may reveal a health condition. Please review before posting."}
   Sensitive Behaviors:    {tier: low,  reason: "The photo may show behaviour some people prefer to keep private."}

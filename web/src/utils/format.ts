@@ -1,10 +1,14 @@
-export type RiskWord = "low" | "medium" | "high";
+export type ThresholdWord = "above threshold" | "below threshold";
 
-/** Reason before score: the score is shown as a word first, the number second. */
-export function riskWord(score: number): RiskWord {
-  if (score >= 0.8) return "high";
-  if (score >= 0.5) return "medium";
-  return "low";
+/**
+ * Reason before score: the word says what the policy did with the score, the number follows.
+ * The word comes from the category's own threshold, never from a fixed score scale: a fixed
+ * "low / medium / high" scale read "low (0.44)" next to a warning whose threshold was 0.26.
+ * Without a threshold there is no honest word, so none is returned.
+ */
+export function thresholdWord(score: number, threshold: number | null | undefined): ThresholdWord | null {
+  if (threshold === null || threshold === undefined) return null;
+  return score >= threshold ? "above threshold" : "below threshold";
 }
 
 export function categoryLabel(c: string): string {

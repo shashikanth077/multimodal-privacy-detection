@@ -1,12 +1,13 @@
 import { ACTIONS } from "../types/api";
 import { ACTION_META } from "./actions";
-import { categoryLabel, num, pct, riskWord, scoreText } from "./format";
+import { categoryLabel, num, pct, scoreText, thresholdWord } from "./format";
 import { analysisSchema, imageProblem } from "./validation";
 
-test("risk words: reason before score", () => {
-  expect(riskWord(0.2)).toBe("low");
-  expect(riskWord(0.5)).toBe("medium");
-  expect(riskWord(0.8)).toBe("high");
+test("score words follow the category threshold, not a fixed scale", () => {
+  expect(thresholdWord(0.44, 0.26)).toBe("above threshold");
+  expect(thresholdWord(0.26, 0.26)).toBe("above threshold");
+  expect(thresholdWord(0.9, 0.95)).toBe("below threshold");
+  expect(thresholdWord(0.44, null)).toBeNull();
 });
 
 test("missing numbers are shown as n/a, never as zero", () => {
