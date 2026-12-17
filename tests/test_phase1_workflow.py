@@ -202,6 +202,23 @@ def test_stratified_sample_covers_rare_category_and_is_blank(tmp_path) -> None:
     assert len(rare & set(b["item_id"])) >= 3  # guaranteed positives of the rare category
 
 
+def test_pilot_sheets_same_posts_new_order_and_excluded_from_b(tmp_path) -> None:
+    pr = tmp_path / "pr.parquet"
+    manifest.write(prism_df(30), pr)
+    sheet = annotate.make_sheet([pr])
+    copies = annotate.pilot_sheets(sheet, n=12)
+    assert set(copies) == set(annotate.PILOT_COPIES)
+    ids = [list(df["item_id"]) for df in copies.values()]
+    assert all(set(x) == set(ids[0]) and len(x) == 12 for x in ids)
+    assert ids[0] != ids[2]  # the retest copy is reshuffled
+    assert all((df[annotate.COLUMNS[3:]] == "").all().all() for df in copies.values())
+    assert annotate.pilot_sheets(sheet, n=12)["pilot_a"].equals(copies["pilot_a"])  # seeded
+    b = annotate.stratified_sample(filled(sheet), n=15, per_category=3, exclude=ids[0])
+    assert not set(b["item_id"]) & set(ids[0])
+    with pytest.raises(ValueError):
+        annotate.pilot_sheets(sheet, n=0)
+
+
 def test_reference_requires_adjudication(tmp_path) -> None:
     a = pd.DataFrame(
         [

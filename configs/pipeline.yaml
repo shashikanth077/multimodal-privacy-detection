@@ -90,6 +90,15 @@ stages:
       data/annotations/sheet_a_blank.csv
     outputs: [data/annotations/sheet_a_blank.csv]
 
+  - name: annotate.pilot   # D-092: 40 random posts for A, B and A's retest, before the full sheet
+    phase: 1
+    module: ppc.labels.annotate
+    needs: [data/annotations/sheet_a_blank.csv]
+    run: >-
+      python -m ppc.labels.annotate pilot data/annotations/sheet_a_blank.csv
+      data/annotations/pilot --n 40
+    outputs: [data/annotations/pilot/pilot_a_blank.csv]
+
   - name: annotate.sample  # after A finished: stratified blind sample for annotator B
     phase: 1
     module: ppc.labels.annotate
@@ -97,6 +106,7 @@ stages:
     run: >-
       python -m ppc.labels.annotate sample data/annotations/a.csv
       data/annotations/sheet_b_blank.csv --n 200
+      --exclude data/annotations/pilot/pilot_a_blank.csv
     outputs: [data/annotations/sheet_b_blank.csv]
 
   - name: labels.agreement

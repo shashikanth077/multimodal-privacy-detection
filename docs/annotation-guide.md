@@ -161,6 +161,7 @@ category is ticked with the mouse.
 | Step | Who | Command / tool | Output |
 |------|-----|----------------|--------|
 | 1. Blank sheet | — | `python scripts/run_pipeline.py --stages annotate.sheet` | `data/annotations/sheet_a_blank.csv` |
+| 1a. Pilot (D-092) | A, then B or A again | `python scripts/run_pipeline.py --stages annotate.pilot` → label `data/annotations/pilot/pilot_a_blank.csv` (A) and `pilot_b_blank.csv` (B) or, after ≥ 3 days, `pilot_a_retest_blank.csv` (A); export as `pilot_a.csv`, `pilot_b.csv` / `pilot_a_retest.csv` | `results/p1/pilot_agreement.json` via `ppc.labels.agreement`; guide revised, see the change list |
 | 2. Annotate all posts | A (you) | open `tools/annotator.html` → load sheet, `data/label_mapping.csv`, PRISM image folder → **Export** | save as `data/annotations/a.csv` |
 | 3. Validate | — | `uv run python -m ppc.labels.annotate validate data/annotations/a.csv` | no problems listed |
 | 4. Sample for B | — | `python scripts/run_pipeline.py --stages annotate.sample` | `data/annotations/sheet_b_blank.csv` (≥ 200, stratified, blank) |
@@ -173,3 +174,14 @@ category is ticked with the mouse.
 Keyboard in the tool: `1`…`9`,`0` toggle a category · `i`/`c`/`b` evidence · `u` unsure ·
 `d` disagreement · `Enter` confirm & next · `←`/`→` move · `n` next unconfirmed. Work is
 autosaved in the browser; nothing is uploaded.
+
+## Change list
+
+Every change to a definition, example or boundary rule is listed here with its reason, so the
+thesis can report which version of the guide the labels follow. The pilot (D-092) relabels
+nothing: the full annotation (step 2) labels every post, pilot posts included, with the final
+guide.
+
+| Date | Change | Reason (pilot post or note) |
+|------|--------|-----------------------------|
+| 2026-12-15 | Categories and tiers decided (D-006, D-023) | supervisor |

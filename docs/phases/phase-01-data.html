@@ -212,6 +212,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     <tr><td>D-023</td><td>FineViP -H/-L → category X with X's tier; level kept as instance severity</td><td>decided · supervisor · 2026-12-15</td></tr>
     <tr><td>D-026</td><td>Annotators blind to profile attributes and to each other</td><td>decided</td></tr>
     <tr><td>D-027</td><td>Annotators label target categories; reference = A + adjudicated disagreements</td><td>decided</td></tr>
+    <tr><td>D-092</td><td>Annotation pilot before the full sheet: 40 random posts labelled by A, by B (or A again after ≥ 3 days), guide refined on the disagreements; pilot posts excluded from B's blind sample</td><td>decided (pilot) · details proposal</td></tr>
     <tr><td>D-028</td><td>Nested PRISM attribute values stored as JSON</td><td>decided</td></tr>
   </table></div>
 
@@ -528,7 +529,22 @@ const STAGES=[
   why:'Shuffling stops you seeing one person\'s posts together; blindness to profiles prevents priming (D-026).',
   do:[C('python scripts/run_pipeline.py --stages annotate.sheet','laptop')],
   expect:{pre:'wrote data/annotations/sheet_a_blank.csv: 1534 posts',src:'columns: item_id, image, caption, labels, evidence, disagreement, unsure, notes'},
-  checks:['No profile attribute appears anywhere in the sheet','Same seed → same order (rerun gives an identical file)']}
+  checks:['No profile attribute appears anywhere in the sheet','Same seed → same order (rerun gives an identical file)']},
+ {n:'1.13a',title:'Pilot: 40 posts by A, B and A again, then refine the guide',week:'W5–W6',hours:6,who:['you','annotator B','laptop'],tags:['before 1.14'],diagram:'kappa',
+  goal:'Find unclear categories on a small batch before 1,534 posts are labelled with them.',
+  why:'Every change to the guide after the full annotation means relabelling. A pilot shows, cheaply, which definitions two people (or you on two days) read differently. Its κ is a guide check, not the reported agreement: that stays the ≥ 200-post blind sample of D-016.',
+  before:['Guide read once in full (categories + boundary rules)','If possible: annotator B named (D-008) and given only the guide'],
+  do:['Generate the three blank pilot copies — the same 40 random posts, each copy in its own order (already in the repo):',C('python scripts/run_pipeline.py --stages annotate.pilot','laptop'),
+   '<b>Day 1 — you:</b> open <code>tools/annotator.html</code>, load <code>data/annotations/pilot/pilot_a_blank.csv</code>, the mapping table and the image folder; label all 40; write in <i>notes</i> every case where you hesitated and why. Export as <code>data/annotations/pilot/pilot_a.csv</code>.',
+   '<b>Independently — annotator B:</b> gets only the guide, the tool and <code>pilot_b_blank.csv</code>; no talking about posts before both are done. Export as <code>pilot_b.csv</code>.',
+   '<b>No B available — retest yourself:</b> after ≥ 3 days, without looking at your first pass, label <code>pilot_a_retest_blank.csv</code> (reshuffled) and export as <code>pilot_a_retest.csv</code>. Same-person agreement is weaker evidence than two people; say so.',
+   'Validate each export, then compute agreement:',C('uv run python -m ppc.labels.annotate validate data/annotations/pilot/pilot_a.csv','laptop'),C('uv run python -m ppc.labels.agreement data/annotations/pilot/pilot_a.csv data/annotations/pilot/pilot_b.csv results/p1/pilot_agreement.json','laptop'),
+   '<b>Review meeting (30–60 min):</b> for every post where the labels differ, decide which guide sentence caused it. Fix the guide (definition, example or a boundary rule) — never just the label. Log each change in the guide\'s change list and as a decision.',
+   'If many categories changed: run a second pilot round on 20 new posts (<code>--n</code> with a new output folder) before step 1.14.'],
+  expect:{pre:'"n_items": 40, "categories": { "<category>": {"kappa": …, "positives_a": …, "positives_b": …, "percent_agreement": …} }, "mean_kappa": …',src:'results/p1/pilot_agreement.json (written once you have both exports)'},
+  checks:['Every category with ≥ 3 positives in either pass has κ ≥ 0.60, or its definition was revised','Every hesitation note led to a kept or changed guide sentence','Guide version and change list updated before 1.14 starts'],
+  pitfalls:['Reading κ for a category with 0–2 positives: it is noise on 40 posts. Look at the disagreeing posts instead.','Copying the pilot labels into the full sheet: the full annotation relabels these posts with the final guide, so every post uses one guide version.','Discussing posts with B before both passes are exported: that inflates agreement.','B\'s later blind sample must not reuse pilot posts — step 1.15 excludes them automatically (D-092).'],
+  decisions:['D-016','D-008','D-092']}
 ]},
 {id:'stD',title:'D · Annotate and measure agreement',sub:'Weeks 6–7 · ≈ 38 h · the evaluation labels',steps:[
  {n:'1.14',title:'Annotate all posts with the offline tool',week:'W6',hours:18,who:['annotator A (you)'],diagram:'swimlane',
@@ -639,7 +655,10 @@ const Q=[
  ['Limitations','What are the main threats to validity from this phase?','Synthetic posts may not look like real ones; cross-dataset mapping can merge different concepts; one main annotator; English only; dead links can bias the image set. Each is measured where possible (counts, κ, exclusions) and stated.','Name them before the examiner does.'],
  ['What if','What if you had re-split the data after seeing test results?','Every later result would be invalid: choosing a split that flatters the test score is tuning on test. That is why splits are frozen and tagged before Phase 2, verified by hash, and any change becomes splits-v2 with a stated reason.',''],
  ['What if','What if the second annotator strongly disagrees on one category?','κ below 0.60 shows it. I sharpen the definition, re-annotate and recompute; if it stays low I merge or drop the category and report both rounds.',''],
- ['What if','What if PRISM contained no minors at all?','Then the Minors category has no PRISM positives and cannot be evaluated at post level; it stays an image-only category from FineViP, and the thesis says so rather than inventing positives.','']
+ ['What if','What if PRISM contained no minors at all?','Then the Minors category has no PRISM positives and cannot be evaluated at post level; it stays an image-only category from FineViP, and the thesis says so rather than inventing positives.',''],
+ ['Labels','Why did you run a pilot before annotating everything?','To find unclear definitions while fixing them was cheap: 40 posts labelled twice showed which categories two readings disagree on. The guide was revised on those disagreements before the 1,534-post annotation, so every post uses one guide version.','Treating the pilot κ as the reported agreement.'],
+ ['Labels','Is the pilot κ your inter-annotator agreement?','No. On 40 posts, rare categories have too few positives for a stable κ. The pilot is a guide check; the reported κ is per category on the ≥ 200-post stratified blind sample (D-016), which excludes the pilot posts.',''],
+ ['Labels','What if you had no second annotator for the pilot?','I relabelled the same posts myself after at least three days in a new order. That measures my own consistency, not whether another person reads the guide the same way, so it is weaker evidence and reported as such.','Calling self-agreement inter-annotator agreement.']
 ];
 Kit.qbank(Q,'p1v2-rates');
 </script>
