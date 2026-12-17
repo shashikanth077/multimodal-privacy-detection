@@ -12,7 +12,7 @@ import {
 } from "@mui/material";
 import type { CategoryResult, HistoryCategory } from "../../types/api";
 import { ACTION_META, EVIDENCE_LABEL, toneColor } from "../../utils/actions";
-import { categoryLabel, riskWord } from "../../utils/format";
+import { categoryLabel, scoreText, thresholdWord } from "../../utils/format";
 import { ActionBadge } from "../common/ActionBadge";
 import { ScoreBar } from "../charts/ScoreBar";
 
@@ -53,7 +53,7 @@ export function CategoryTable({ rows, caption }: { rows: Row[]; caption: string 
                         color={r.action === "no_warning" ? theme.palette.text.disabled : color}
                       />
                       <Typography variant="caption" color="text.secondary">
-                        {riskWord(r.score)} · {r.score.toFixed(2)}
+                        {thresholdWord(r.score, r.threshold) ?? "score"} · {scoreText(r.score, r.threshold)}
                         {r.threshold !== null && ` / ${r.threshold.toFixed(2)}`}
                       </Typography>
                     </>

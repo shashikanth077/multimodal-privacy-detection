@@ -51,7 +51,8 @@ rules:
   when:
     score_at_least: 0.26
   action: specific_warning
-  reason: The photo may show an ID document or other personal identifier.
+  reason: The photo may show something that can identify a person, such as a face,
+    a name or a document.
   source: 'Provisional tier (D-051): GDPR Art. 9 special categories and direct identifiers
     high, others low'
 - id: I05

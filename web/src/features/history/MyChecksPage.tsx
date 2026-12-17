@@ -30,9 +30,17 @@ import { PageHeader } from "../../components/common/PageHeader";
 import { EmptyState, ErrorState, LoadingState } from "../../components/common/States";
 import { useHistory, useVersion } from "../../hooks/queries";
 import { clearHistory, deleteHistoryItem } from "../../services/historyService";
-import { type Action, THESIS_ACTIONS, VARIANTS, type Variant } from "../../types/api";
+import { type Action, type HistoryItem, THESIS_ACTIONS, VARIANTS, type Variant } from "../../types/api";
 import { ACTION_META } from "../../utils/actions";
-import { categoryLabel, dateTime, riskWord } from "../../utils/format";
+import { categoryLabel, dateTime, num, thresholdWord } from "../../utils/format";
+
+/** Top category with its score against that category's own threshold (never a fixed scale). */
+function topText(it: HistoryItem): string {
+  const score = it.top_score ?? 0;
+  const thr = it.categories.find((c) => c.category === it.top_category)?.threshold ?? null;
+  const word = thresholdWord(score, thr);
+  return `${categoryLabel(it.top_category ?? "")} (${word ? `${word}, ` : ""}${num(score)}${thr !== null ? ` / ${num(thr)}` : ""})`;
+}
 
 export function MyChecksPage() {
   const version = useVersion();
@@ -213,11 +221,7 @@ export function MyChecksPage() {
                       <TableCell>
                         <ActionBadge action={it.action} />
                       </TableCell>
-                      <TableCell>
-                        {it.top_category
-                          ? `${categoryLabel(it.top_category)} (${riskWord(it.top_score ?? 0)}, ${(it.top_score ?? 0).toFixed(2)})`
-                          : "—"}
-                      </TableCell>
+                      <TableCell>{it.top_category ? topText(it) : "—"}</TableCell>
                       <TableCell>{it.detector}</TableCell>
                       <TableCell>{it.mock ? "mock" : it.model}</TableCell>
                       <TableCell className="mono">{it.policy_on ? it.policy_version : "off"}</TableCell>

@@ -11,7 +11,7 @@ import { EmptyState, ErrorState, LoadingState } from "../../components/common/St
 import { CategoryTable } from "../../components/tables/CategoryTable";
 import { getHistoryItem } from "../../services/historyService";
 import { EVIDENCE_LABEL } from "../../utils/actions";
-import { categoryLabel, dateTime, riskWord } from "../../utils/format";
+import { categoryLabel, dateTime } from "../../utils/format";
 import { DecisionPipeline } from "./DecisionPipeline";
 import { CaptionHighlights, ImageWithRegions } from "./Evidence";
 
@@ -83,7 +83,7 @@ function LatestResult() {
               <ListItem key={f.category} divider sx={{ display: "block", px: 0 }}>
                 <Typography sx={{ fontWeight: 600 }}>{f.reason}</Typography>
                 <Typography variant="body2" color="text.secondary">
-                  {categoryLabel(f.category)} · {riskWord(f.score)} ({f.score.toFixed(2)}) · seen in{" "}
+                  {categoryLabel(f.category)} · score {f.score.toFixed(2)} · seen in{" "}
                   {EVIDENCE_LABEL[f.evidence]} · rule <span className="mono">{f.rule_id}</span>
                 </Typography>
               </ListItem>

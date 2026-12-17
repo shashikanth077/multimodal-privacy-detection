@@ -1,5 +1,5 @@
 import { Box, Tooltip, useTheme } from "@mui/material";
-import { riskWord } from "../../utils/format";
+import { scoreText, thresholdWord } from "../../utils/format";
 
 /** Score bar with the policy threshold marked. Number on hover and in the accessible label. */
 export function ScoreBar({
@@ -12,7 +12,8 @@ export function ScoreBar({
   color: string;
 }) {
   const theme = useTheme();
-  const label = `score ${score.toFixed(2)} (${riskWord(score)})${threshold !== null ? `, threshold ${threshold.toFixed(2)}` : ""}`;
+  const word = thresholdWord(score, threshold);
+  const label = `score ${scoreText(score, threshold)}${threshold !== null ? `, threshold ${threshold.toFixed(2)}` : ""}${word ? ` (${word})` : ""}`;
   return (
     <Tooltip title={label}>
       <Box
