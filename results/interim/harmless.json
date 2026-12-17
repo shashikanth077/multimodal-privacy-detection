@@ -1,7 +1,7 @@
 {
   "policy_version": "interim-0.2",
   "benign_items": 1245,
-  "any_warning_rate": 0.1285,
+  "any_warning_rate": 0.1277,
   "per_dataset": {
     "finevip": {
       "items": 46,
@@ -11,24 +11,24 @@
     },
     "privacyalert": {
       "items": 1199,
-      "no_warning": 0.8707,
-      "specific_warning": 0.1293,
+      "no_warning": 0.8716,
+      "specific_warning": 0.1284,
       "request_review": 0.0
     }
   },
   "per_category_fire_rate": {
-    "Financial Information": 0.004,
-    "Health Condition": 0.0104,
+    "Financial Information": 0.0032,
+    "Health Condition": 0.012,
     "Minors": 0.0177,
     "Personal Information": 0.0193,
     "Personal Space": 0.0056,
-    "Religious Beliefs": 0.0185,
-    "Sensitive Behaviors": 0.008,
-    "Sensitive Interests": 0.004,
-    "Sensitive Location": 0.0112,
-    "Sensitive Occupations": 0.0193,
+    "Religious Beliefs": 0.0169,
+    "Sensitive Behaviors": 0.0088,
+    "Sensitive Interests": 0.0048,
+    "Sensitive Location": 0.0129,
+    "Sensitive Occupations": 0.0161,
     "Sensitive Relationships": 0.0193
   },
-  "private_warned_rate": 0.7053,
+  "private_warned_rate": 0.71,
   "note": "validation rows only; harmless = labelled Public (FineViP or ppc.data.benign)"
 }
