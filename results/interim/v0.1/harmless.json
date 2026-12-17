@@ -1,12 +1,12 @@
 {
   "policy_version": "interim-0.1",
   "benign_items": 46,
-  "any_warning_rate": 0.6087,
+  "any_warning_rate": 0.6304,
   "per_dataset": {
     "finevip": {
       "items": 46,
-      "no_warning": 0.3913,
-      "specific_warning": 0.4783,
+      "no_warning": 0.3696,
+      "specific_warning": 0.5,
       "request_review": 0.1304
     }
   },
@@ -14,15 +14,15 @@
     "Financial Information": 0.0,
     "Health Condition": 0.0217,
     "Minors": 0.2826,
-    "Personal Information": 0.1304,
+    "Personal Information": 0.1522,
     "Personal Space": 0.0,
     "Religious Beliefs": 0.0435,
     "Sensitive Behaviors": 0.0217,
     "Sensitive Interests": 0.0652,
-    "Sensitive Location": 0.087,
+    "Sensitive Location": 0.0652,
     "Sensitive Occupations": 0.0435,
     "Sensitive Relationships": 0.0
   },
-  "private_warned_rate": 0.9627,
+  "private_warned_rate": 0.9651,
   "note": "validation rows only; harmless = labelled Public (FineViP or ppc.data.benign)"
 }

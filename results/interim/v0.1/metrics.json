@@ -1,16 +1,16 @@
 {
   "provenance": {
-    "timestamp_utc": "2026-12-16T11:20:23Z",
+    "timestamp_utc": "2026-12-17T11:43:35Z",
     "environment": "colab",
-    "git_sha": "b53ae8bd659622436a2ce991607aa8ace25cce17",
+    "git_sha": "2014b3c0f3f5f7ab2607f3c019446fdfb8af94b5",
     "git_dirty": true
   },
   "name": "interim-m1-clip-b32-v0.1",
-  "n_train": 10646,
-  "n_val": 1305,
+  "n_train": 10659,
+  "n_val": 1308,
   "n_train_extra_negatives": 0,
-  "n_val_finevip": 1305,
-  "val_macro_ap": 0.7156435937522917,
+  "n_val_finevip": 1308,
+  "val_macro_ap": 0.7184400054710128,
   "calibration": "Platt (temperature + bias) on validation",
   "harmless_options": {
     "target_share": null,
@@ -19,108 +19,108 @@
   },
   "harmless_summary": {
     "benign_val_items": 46,
-    "any_warning_rate": 0.6087,
-    "private_val_warned_rate": 0.9627
+    "any_warning_rate": 0.6304,
+    "private_val_warned_rate": 0.9651
   },
   "per_category": {
     "Personal Information": {
-      "val_ap": 0.7609529528709641,
-      "ece_before": 0.14629228458564972,
-      "ece_after": 0.012416884252958546,
+      "val_ap": 0.7613339769376569,
+      "ece_before": 0.14543428893638233,
+      "ece_after": 0.01467474810056394,
       "threshold": 0.24,
-      "recall_at_threshold": 0.7685589519650655,
-      "harmless_warning_rate": 0.1304,
-      "val_positives": 229
+      "recall_at_threshold": 0.7608695652173914,
+      "harmless_warning_rate": 0.1522,
+      "val_positives": 230
     },
     "Financial Information": {
-      "val_ap": 0.6487968661525976,
-      "ece_before": 0.19541482729676726,
-      "ece_after": 0.014004340482720928,
+      "val_ap": 0.6477837156023053,
+      "ece_before": 0.1957965895616512,
+      "ece_after": 0.01152265305062225,
       "threshold": 0.41,
-      "recall_at_threshold": 0.5862068965517241,
+      "recall_at_threshold": 0.5724137931034483,
       "harmless_warning_rate": 0.0,
       "val_positives": 145
     },
     "Health Condition": {
-      "val_ap": 0.665146587616243,
-      "ece_before": 0.13258157082248154,
-      "ece_after": 0.01023623949583393,
-      "threshold": 0.12,
-      "recall_at_threshold": 0.8282828282828283,
+      "val_ap": 0.6610908642950777,
+      "ece_before": 0.13117790752507402,
+      "ece_after": 0.011356065908586373,
+      "threshold": 0.13,
+      "recall_at_threshold": 0.8080808080808081,
       "harmless_warning_rate": 0.0217,
       "val_positives": 99
     },
     "Sensitive Behaviors": {
-      "val_ap": 0.660099714568522,
-      "ece_before": 0.18034981360901645,
-      "ece_after": 0.009211659828072477,
-      "threshold": 0.42,
-      "recall_at_threshold": 0.5494505494505495,
+      "val_ap": 0.657423744097654,
+      "ece_before": 0.17926286455722307,
+      "ece_after": 0.01127472893338129,
+      "threshold": 0.43,
+      "recall_at_threshold": 0.5384615384615384,
       "harmless_warning_rate": 0.0217,
       "val_positives": 182
     },
     "Personal Space": {
-      "val_ap": 0.5712098257763147,
-      "ece_before": 0.1516515995386517,
-      "ece_after": 0.009820078384705241,
-      "threshold": 0.6,
-      "recall_at_threshold": 0.3625,
+      "val_ap": 0.5866477147123641,
+      "ece_before": 0.15365867527258376,
+      "ece_after": 0.008875330370670053,
+      "threshold": 0.54,
+      "recall_at_threshold": 0.4074074074074074,
       "harmless_warning_rate": 0.0,
-      "val_positives": 80
+      "val_positives": 81
     },
     "Sensitive Occupations": {
-      "val_ap": 0.7963654498641025,
-      "ece_before": 0.1415646619641604,
-      "ece_after": 0.010148502829381156,
-      "threshold": 0.54,
+      "val_ap": 0.7983328831527963,
+      "ece_before": 0.1416925489845535,
+      "ece_after": 0.01033450755076102,
+      "threshold": 0.53,
       "recall_at_threshold": 0.6284153005464481,
       "harmless_warning_rate": 0.0435,
       "val_positives": 183
     },
     "Sensitive Location": {
-      "val_ap": 0.6733093608269152,
-      "ece_before": 0.155624714857003,
-      "ece_after": 0.010600000319840076,
-      "threshold": 0.42,
-      "recall_at_threshold": 0.5733333333333334,
-      "harmless_warning_rate": 0.087,
-      "val_positives": 150
+      "val_ap": 0.6770530238648454,
+      "ece_before": 0.15458490324348342,
+      "ece_after": 0.009123152354287135,
+      "threshold": 0.43,
+      "recall_at_threshold": 0.5695364238410596,
+      "harmless_warning_rate": 0.0652,
+      "val_positives": 151
     },
     "Sensitive Relationships": {
-      "val_ap": 0.8651282256210517,
-      "ece_before": 0.08267698704525543,
-      "ece_after": 0.022131294639195918,
+      "val_ap": 0.8673766922140874,
+      "ece_before": 0.08336897182067576,
+      "ece_after": 0.022563405880446058,
       "threshold": 0.55,
-      "recall_at_threshold": 0.768361581920904,
+      "recall_at_threshold": 0.7759103641456583,
       "harmless_warning_rate": 0.0,
-      "val_positives": 354
+      "val_positives": 357
     },
     "Sensitive Interests": {
-      "val_ap": 0.5933513981827006,
-      "ece_before": 0.20231980801135363,
-      "ece_after": 0.027436949023432758,
+      "val_ap": 0.598780764209022,
+      "ece_before": 0.20071771611539302,
+      "ece_after": 0.02261048150247936,
       "threshold": 0.43,
-      "recall_at_threshold": 0.4489795918367347,
+      "recall_at_threshold": 0.4623115577889447,
       "harmless_warning_rate": 0.0652,
-      "val_positives": 196
+      "val_positives": 199
     },
     "Religious Beliefs": {
-      "val_ap": 0.7087502593632342,
-      "ece_before": 0.1527026848987073,
-      "ece_after": 0.012398122762502937,
-      "threshold": 0.19,
-      "recall_at_threshold": 0.7471264367816092,
+      "val_ap": 0.7193204270643582,
+      "ece_before": 0.15398552804022586,
+      "ece_after": 0.01206637564721245,
+      "threshold": 0.16,
+      "recall_at_threshold": 0.7674418604651163,
       "harmless_warning_rate": 0.0435,
-      "val_positives": 87
+      "val_positives": 86
     },
     "Minors": {
-      "val_ap": 0.9289688904325627,
-      "ece_before": 0.06477651581724828,
-      "ece_after": 0.010910079577871714,
-      "threshold": 0.23,
-      "recall_at_threshold": 0.9096774193548387,
+      "val_ap": 0.9276962540309747,
+      "ece_before": 0.06332988856005732,
+      "ece_after": 0.01093238291541749,
+      "threshold": 0.24,
+      "recall_at_threshold": 0.9073482428115016,
       "harmless_warning_rate": 0.2826,
-      "val_positives": 310
+      "val_positives": 313
     }
   },
   "policy_file": "results/interim/v0.1/rules.interim.yaml",

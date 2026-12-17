@@ -1,8 +1,8 @@
 {
   "provenance": {
-    "timestamp_utc": "2026-12-16T11:20:43Z",
+    "timestamp_utc": "2026-12-17T11:44:19Z",
     "environment": "colab",
-    "git_sha": "b53ae8bd659622436a2ce991607aa8ace25cce17",
+    "git_sha": "2014b3c0f3f5f7ab2607f3c019446fdfb8af94b5",
     "git_dirty": true
   },
   "manifest": "data/manifests/benign_raw.parquet",

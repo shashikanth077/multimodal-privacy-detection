@@ -1,1 +1,1 @@
-model-interim-m1-clip-b32-v0.2
+model-interim-m1-clip-b32-v0.4
