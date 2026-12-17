@@ -10,13 +10,19 @@ Sheet format (CSV, one row per post; open it in tools/annotator.html or a spread
 Rules enforced here (docs/annotation-guide.md, D-016, D-026):
 - sheets never contain profile attributes or another annotator's labels (blind);
 - row order is shuffled with a fixed seed, so posts of one person are not seen together;
-- annotator B gets a stratified sample of A's items: rare categories are over-represented.
+- annotator B gets a stratified sample of A's items: rare categories are over-represented;
+- the pilot (D-092) is a small random batch labelled before the full sheet, by A, by B and
+  by A again days later (retest), each copy shuffled differently; its posts never enter B's
+  blind sample, because B has already seen and discussed them.
 
 Run:
   uv run python -m ppc.labels.annotate sheet data/manifests/prism_raw.parquet data/annotations/a.csv
   uv run python -m ppc.labels.annotate validate data/annotations/a.csv \
       --mapping data/label_mapping.csv
-  uv run python -m ppc.labels.annotate sample data/annotations/a.csv data/annotations/b.csv --n 200
+  uv run python -m ppc.labels.annotate pilot data/annotations/sheet_a_blank.csv \
+      data/annotations/pilot --n 40
+  uv run python -m ppc.labels.annotate sample data/annotations/a.csv data/annotations/b.csv \
+      --n 200 --exclude data/annotations/pilot/pilot_a_blank.csv
   uv run python -m ppc.labels.annotate reference a.csv b.csv adjudication.csv reference.csv
 """
 
@@ -108,12 +114,35 @@ def validate(sheet: pd.DataFrame, categories: Sequence[str] = ()) -> dict:
     }
 
 
+PILOT_COPIES = ("pilot_a", "pilot_b", "pilot_a_retest")
+
+
+def pilot_sheets(sheet: pd.DataFrame, n: int = 40, seed: int = SEED) -> dict[str, pd.DataFrame]:
+    """Blank pilot sheets (D-092): the same `n` random posts for A, B and A's retest, each in
+    its own order so the retest is not a copy of the first pass. Labels are always blank."""
+    if not 0 < n <= len(sheet):
+        raise ValueError(f"pilot size {n} must be between 1 and {len(sheet)}")
+    base = sheet.sample(n=n, random_state=seed + 100).copy()
+    for c in COLUMNS[3:]:
+        base[c] = ""
+    return {
+        name: base.sample(frac=1.0, random_state=seed + 101 + k).reset_index(drop=True)
+        for k, name in enumerate(PILOT_COPIES)
+    }
+
+
 def stratified_sample(
-    sheet_a: pd.DataFrame, n: int = 200, per_category: int = 10, seed: int = SEED
+    sheet_a: pd.DataFrame,
+    n: int = 200,
+    per_category: int = 10,
+    seed: int = SEED,
+    exclude: Sequence[str] = (),
 ) -> pd.DataFrame:
     """Blank sheet for annotator B: up to `per_category` positives of every category
-    (rare ones first), then random items up to n. Never includes A's labels."""
+    (rare ones first), then random items up to n. Never includes A's labels, and never an
+    item in `exclude` (the pilot posts B has already seen)."""
     rng = random.Random(seed)
+    sheet_a = sheet_a[~sheet_a["item_id"].isin(set(exclude))]
     by_cat: dict[str, list[str]] = {}
     for _, r in sheet_a.iterrows():
         for c in split_list(r["labels"]):
@@ -170,6 +199,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     m.add_argument("out")
     m.add_argument("--n", type=int, default=200)
     m.add_argument("--per-category", type=int, default=10)
+    m.add_argument("--exclude", action="append", default=[], help="sheet whose posts to skip")
+    pl = sub.add_parser("pilot")
+    pl.add_argument("sheet")
+    pl.add_argument("out_dir")
+    pl.add_argument("--n", type=int, default=40)
     r = sub.add_parser("reference")
     for x in ("a", "b", "adjudication", "out"):
         r.add_argument(x)
@@ -184,9 +218,14 @@ def main(argv: Sequence[str] | None = None) -> None:
         print(json.dumps(res, indent=2, ensure_ascii=False))
         raise SystemExit(1 if res["problems"] else 0)
     elif a.cmd == "sample":
-        b = stratified_sample(read_sheet(a.sheet_a), a.n, a.per_category)
+        skip = [i for x in a.exclude for i in read_sheet(x)["item_id"]]
+        b = stratified_sample(read_sheet(a.sheet_a), a.n, a.per_category, exclude=skip)
         write_sheet(b, a.out)
-        print(f"wrote {a.out}: {len(b)} posts for annotator B (blind)")
+        print(f"wrote {a.out}: {len(b)} posts for annotator B (blind, {len(set(skip))} excluded)")
+    elif a.cmd == "pilot":
+        for name, df in pilot_sheets(read_sheet(a.sheet), a.n).items():
+            write_sheet(df, Path(a.out_dir) / f"{name}_blank.csv")
+        print(f"wrote {a.out_dir}: {a.n} pilot posts x {len(PILOT_COPIES)} copies (blind)")
     else:
         adj = read_sheet(a.adjudication) if Path(a.adjudication).exists() else None
         ref, rep = reference(read_sheet(a.a), read_sheet(a.b), adj)
