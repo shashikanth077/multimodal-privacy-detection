@@ -1,4 +1,4 @@
-import { Box, Card, CardContent, Typography } from "@mui/material";
+import { alpha, Box, Card, CardContent, Typography, useTheme } from "@mui/material";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -44,6 +44,10 @@ export function Section({
   actions?: ReactNode;
   id?: string;
 }) {
+  const theme = useTheme();
+  // "1. What the detector predicted" → a number badge + the words; the "1. " stays in the
+  // heading's accessible name.
+  const m = /^(\d+)\.\s+(.*)$/.exec(title);
   return (
     <Card component="section" aria-labelledby={id ? `${id}-h` : undefined} sx={{ mb: 3 }}>
       <CardContent>
@@ -57,8 +61,37 @@ export function Section({
             flexWrap: "wrap",
           }}
         >
-          <Typography variant="h2" id={id ? `${id}-h` : undefined}>
-            {title}
+          <Typography
+            variant="h2"
+            id={id ? `${id}-h` : undefined}
+            sx={{ display: "flex", alignItems: "center", gap: 1.25 }}
+          >
+            {m ? (
+              <>
+                <Box
+                  component="span"
+                  aria-hidden
+                  sx={{
+                    display: "grid",
+                    placeItems: "center",
+                    flexShrink: 0,
+                    width: 28,
+                    height: 28,
+                    borderRadius: 2,
+                    fontSize: 14,
+                    fontWeight: 750,
+                    color: "primary.main",
+                    bgcolor: alpha(theme.palette.primary.main, 0.1),
+                  }}
+                >
+                  {m[1]}
+                </Box>
+                <span className="visually-hidden">{m[1]}. </span>
+                <span>{m[2]}</span>
+              </>
+            ) : (
+              title
+            )}
           </Typography>
           {actions}
         </Box>

@@ -1,4 +1,4 @@
-import { Box, Button, FormHelperText, Typography, useTheme } from "@mui/material";
+import { alpha, Box, Button, FormHelperText, Typography, useTheme } from "@mui/material";
 import { ImagePlus, X } from "lucide-react";
 import { type DragEvent, useEffect, useId, useRef, useState } from "react";
 import { ACCEPTED_IMAGE_TYPES } from "../../services/apiClient";
@@ -51,12 +51,17 @@ export function ImageDropzone({
         onDrop={onDrop}
         sx={{
           border: "2px dashed",
-          borderColor: error ? "error.main" : over ? "primary.main" : "divider",
-          borderRadius: 2,
+          borderColor: error
+            ? "error.main"
+            : over
+              ? "primary.main"
+              : alpha(theme.palette.primary.main, value ? 0.18 : 0.3),
+          borderRadius: 3,
           p: 2,
           textAlign: "center",
-          bgcolor: over ? theme.palette.action.hover : "transparent",
-          transition: "border-color 120ms",
+          bgcolor: alpha(theme.palette.primary.main, over ? 0.08 : value ? 0 : 0.03),
+          transition: "border-color 120ms, background-color 120ms",
+          "&:hover": value ? undefined : { borderColor: "primary.main" },
         }}
       >
         <input
@@ -82,7 +87,7 @@ export function ImageDropzone({
                 width: 120,
                 height: 120,
                 objectFit: "cover",
-                borderRadius: 1.5,
+                borderRadius: 2,
                 border: 1,
                 borderColor: "divider",
               }}
@@ -108,9 +113,23 @@ export function ImageDropzone({
             </Box>
           </Box>
         ) : (
-          <Box sx={{ py: 2 }}>
-            <ImagePlus size={32} aria-hidden />
-            <Typography sx={{ mt: 1 }}>Drag an image here, or</Typography>
+          <Box sx={{ py: 2.5 }}>
+            <Box
+              aria-hidden
+              sx={{
+                mx: "auto",
+                display: "grid",
+                placeItems: "center",
+                width: 56,
+                height: 56,
+                borderRadius: "50%",
+                color: "primary.main",
+                bgcolor: alpha(theme.palette.primary.main, 0.1),
+              }}
+            >
+              <ImagePlus size={26} />
+            </Box>
+            <Typography sx={{ mt: 1.5, fontWeight: 600 }}>Drag an image here, or</Typography>
             <Button variant="outlined" sx={{ mt: 1 }} onClick={() => input.current?.click()}>
               Choose an image
             </Button>

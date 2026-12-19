@@ -1,4 +1,5 @@
-import { Box, Button, Grid, Typography } from "@mui/material";
+import { alpha, Box, Button, Grid, Typography, useTheme } from "@mui/material";
+import { FileCheck2, ImagePlus, type LucideIcon, ScanSearch, Scale } from "lucide-react";
 import { Link as RouterLink } from "react-router-dom";
 import { ActionBadge } from "../../components/common/ActionBadge";
 import { PageHeader } from "../../components/common/PageHeader";
@@ -6,20 +7,24 @@ import { Section } from "../../components/common/StatCard";
 import { THESIS_ACTIONS } from "../../types/api";
 import { ACTION_META } from "../../utils/actions";
 
-const STEPS = [
+const STEPS: { t: string; d: string; icon: LucideIcon }[] = [
   {
+    icon: ImagePlus,
     t: "1. You add a photo and a caption",
     d: "Exactly what you plan to post. Nothing is published, and nothing is sent anywhere until you press Check My Post.",
   },
   {
+    icon: ScanSearch,
     t: "2. Detectors score the post",
     d: "Trained models give each privacy category (for example health, location or religion) a score between 0 and 1. One looks at the image, one at the caption, and one at both together, because a photo and a caption can reveal more together than either alone.",
   },
   {
+    icon: Scale,
     t: "3. A written policy decides",
     d: "Fixed rules compare each score with a threshold and choose a recommendation. No language model takes part in this step: the same scores always give the same recommendation and the same reason text.",
   },
   {
+    icon: FileCheck2,
     t: "4. You get a report and decide",
     d: "The report keeps the detector's scores apart from the policy's recommendation, so you can see both what was predicted and why the rule fired.",
   },
@@ -27,6 +32,7 @@ const STEPS = [
 
 /** Static explainer for the user area. Says what the prototype does and, as plainly, what it cannot. */
 export function HowItWorksPage() {
+  const theme = useTheme();
   return (
     <>
       <PageHeader
@@ -38,15 +44,34 @@ export function HowItWorksPage() {
           <Grid key={s.t} size={{ xs: 12, sm: 6 }}>
             <Box
               sx={{
-                p: 2,
+                p: 2.5,
                 border: 1,
                 borderColor: "divider",
-                borderRadius: 3,
+                borderRadius: 4,
                 height: "100%",
                 bgcolor: "background.paper",
+                boxShadow:
+                  theme.palette.mode === "dark"
+                    ? "none"
+                    : "0 1px 2px rgba(15,23,42,0.04), 0 8px 24px -12px rgba(15,23,42,0.10)",
               }}
             >
-              <Typography variant="h3" sx={{ fontSize: "1rem", fontWeight: 700, mb: 0.5 }}>
+              <Box
+                aria-hidden
+                sx={{
+                  display: "grid",
+                  placeItems: "center",
+                  width: 40,
+                  height: 40,
+                  mb: 1.5,
+                  borderRadius: 2.5,
+                  color: "primary.main",
+                  bgcolor: alpha(theme.palette.primary.main, 0.1),
+                }}
+              >
+                <s.icon size={20} />
+              </Box>
+              <Typography variant="h3" sx={{ fontSize: "1.05rem", fontWeight: 700, mb: 0.5 }}>
                 {s.t}
               </Typography>
               <Typography color="text.secondary">{s.d}</Typography>
