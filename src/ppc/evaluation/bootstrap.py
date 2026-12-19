@@ -101,3 +101,24 @@ def holm(p_values: Mapping[str, float | None]) -> dict[str, float | None]:
         running = max(running, min(1.0, (m - i) * p))
         adjusted[k] = running
     return adjusted
+
+
+def mcnemar(a_correct: Sequence[bool], b_correct: Sequence[bool]) -> dict:
+    """Exact McNemar test for two systems judged on the same items (D-094e).
+
+    Only discordant items count: b01 = A wrong and B right, b10 = A right and B wrong.
+    Two-sided exact binomial p-value on min(b01, b10) with p = 0.5. Items are treated as
+    independent, which posts of one person are not, so this is secondary to the paired
+    cluster bootstrap; it is reported with the Holm correction of its own family.
+    """
+    from scipy.stats import binomtest
+
+    a = np.asarray(a_correct, dtype=bool)
+    b = np.asarray(b_correct, dtype=bool)
+    if a.shape != b.shape:
+        raise ValueError("both systems must be judged on the same items")
+    b01 = int((~a & b).sum())
+    b10 = int((a & ~b).sum())
+    n = b01 + b10
+    p = None if n == 0 else float(binomtest(min(b01, b10), n, 0.5).pvalue)
+    return {"n_items": int(a.size), "a_wrong_b_right": b01, "a_right_b_wrong": b10, "p_value": p}

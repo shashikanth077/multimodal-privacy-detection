@@ -248,6 +248,40 @@ def test_m1_to_m4_end_to_end(cfg: dict) -> None:
     ecfg["bootstrap"]["n_boot"] = 100
     ev = evalrun.evaluate(ecfg, "val")
     assert ev["rehearsal"] and set(ev["by_source"]["prism"]["rq1"]) == {"M1", "M2", "M3", "M4"}
+    assert ev["by_source"]["prism"]["rq3"] is None  # no human reference actions yet
+    assert "M4 vs M3 · Alpha" in ev["by_source"]["prism"]["rq2_mcnemar"]
+
+    # human reference actions for half the val posts (D-094b) -> RQ3 on those posts only
+    labelled = ids[::2]
+    acts = ["no_warning", "specific_warning", "request_review"]
+    with (tmp / "reference.csv").open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["item_id", "expected_action", "basis"])
+        for k, i in enumerate(labelled):
+            w.writerow([i, acts[k % 3], "agreed"])
+    predict.run({**cfg, "action_reference": str(tmp / "reference.csv")}, ["val"])
+    ev = evalrun.evaluate({**ecfg, "out": str(tmp / "p5b")}, "val")
+    r3 = ev["by_source"]["prism"]["rq3"]
+    assert r3["n"] == len(labelled) and "mcnemar_correct_action" in r3["on_minus_off"]
+
+
+def test_scenarios_scored_but_never_tune(cfg: dict) -> None:
+    tmp = cfg["_tmp"]
+    train.run(cfg)
+    calibrate.run(cfg)
+    sdf = _manifest(tmp / "scen.parquet").assign(dataset="scenarios")
+    sdf["item_id"] = "scenario_" + sdf["item_id"]
+    sdf = sdf[sdf["split"] == "val"].head(9)
+    manifest.write(sdf, tmp / "scen.parquet")
+    summary = _features(sdf.reset_index(drop=True), tmp / "features", tmp / "scen.parquet", "-")
+    (tmp / "scen_summary.json").write_text(json.dumps(summary))
+    c = {**cfg, "score_also": [{"manifest": str(tmp / "scen.parquet"),
+                                "features_summary": str(tmp / "scen_summary.json")}]}  # fmt: skip
+    predict.run(c, ["val"])
+    out = Path(cfg["out"])
+    scores = pd.read_parquet(out / "scores" / "val" / "M3_seed0.parquet")
+    assert (scores["source"] == "scenarios").sum() == 9
+    assert "scenarios" not in set(pd.read_parquet(out / "val_scores" / "M3.parquet")["source"])
 
 
 def test_test_split_locked_for_prediction(cfg: dict) -> None:

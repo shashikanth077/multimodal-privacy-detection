@@ -5,6 +5,11 @@ features_summary: results/p2/features_prism.json  # from stage features.extract
 features_root: data/features
 encoders_config: configs/model/encoders.yaml
 mapping: data/label_mapping.csv                   # target categories + tiers (labels-v1)
+action_reference:                                 # human actions for RQ3 (D-094b); missing files skipped
+  - data/annotations/actions/reference.csv
+  - data/scenarios/reference.csv
+score_also:                                       # scored with frozen models, never trained on (D-094c)
+  - {manifest: data/manifests/scenarios.parquet, features_summary: results/p2/features_scenarios.json}
 
 seeds: [0, 1, 2]                                  # >= 3 seeds per model (rule 6)
 head:                                             # fixed for every model (heads.HeadConfig)

@@ -436,6 +436,7 @@ const STAGES=[
   before:['finevip_fetched.parquet and the image cache on Drive (Phase 1 step 1.6)'],
   do:['Open <code>colab/02_phase2_detectors.ipynb</code> with a T4 GPU and run the pilot cell:',C('python scripts/run_pipeline.py --stages features.finevip pilot.encoders','Colab'),
       'Label space for the pilot only: the 11 FineViP categories, High/Low collapsed, Public excluded (D-037). One class-balanced logistic probe per category, identical for both encoders.',
+      'ResNet-50 (stage features.finevip) is a baseline row, not a candidate (D-094f); RoBERTa-base is the text baseline row when the text pilot runs.',
       'Compare val macro-AP (primary), macro-F1, extraction time and memory; write D-030 and <code>configs/model/encoders.yaml</code> (<code>image: &lt;name&gt;</code>).'],
   expect:{pre:'results/p2/pilot.json\n{"encoders": {"clip-vit-b-32": {"val_macro_ap": …, "val_macro_f1": …, "n_train": …, "n_val": …},\n              "siglip-vit-b-16": {…}},\n "ranking_by_val_macro_ap": [...]}',src:'train + val only; the guard refuses the test split'},
   checks:['pilot.json committed via a colab/results-… PR','D-030 written with the table that justified it','configs/model/encoders.yaml names the chosen image encoder'],

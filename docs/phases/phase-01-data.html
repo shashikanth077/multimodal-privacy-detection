@@ -212,6 +212,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     <tr><td>D-023</td><td>FineViP -H/-L → category X with X's tier; level kept as instance severity</td><td>decided · supervisor · 2026-12-15</td></tr>
     <tr><td>D-026</td><td>Annotators blind to profile attributes and to each other</td><td>decided</td></tr>
     <tr><td>D-027</td><td>Annotators label target categories; reference = A + adjudicated disagreements</td><td>decided</td></tr>
+    <tr><td>D-094</td><td>Supervisor plan added to the decided scheme: α next to κ, independent human action labels for RQ3, 100 reviewed scenarios, near-duplicates and licences in the audit, McNemar, ResNet/RoBERTa pilot rows, ≥ 50 references</td><td>decided · details proposal</td></tr>
     <tr><td>D-092</td><td>Annotation pilot before the full sheet: 40 random posts labelled by A, by B (or A again after ≥ 3 days), guide refined on the disagreements; pilot posts excluded from B's blind sample</td><td>decided (pilot) · details proposal</td></tr>
     <tr><td>D-028</td><td>Nested PRISM attribute values stored as JSON</td><td>decided</td></tr>
   </table></div>
@@ -488,9 +489,9 @@ const STAGES=[
  {n:'1.7',title:'Run the dataset audit',week:'W4',hours:4,who:['laptop'],
   goal:'One generated file describing both datasets: sizes, groups, captions, duplicates, labels per unit.',
   why:'The thesis audit table is generated from it — no number typed by hand (rule 5).',
-  do:[C('python scripts/run_pipeline.py --stages data.audit','laptop'),'Skim each section: items_per_group, captions.words, images, source_label_counts.'],
+  do:[C('python scripts/run_pipeline.py --stages data.audit','laptop (images in the cache)'),'Skim each section: items_per_group, captions.words, images, source_label_counts.','Near-duplicates (D-094d): with the images in the local cache the audit adds <code>images.near_duplicates</code>: pairs whose perceptual hash (dHash, 64 bits) differs in ≤ 6 bits, and how many cross splits or persons. Only counts and ids are written, never images.','Licences (D-094d): fill <code>configs/data/licences.yaml</code> from each dataset\'s own release page (licence, permitted use, conditions, where you read it). The audit lists every field still <code>to_check</code>.'],
   expect:{pre:'"prism": {"items": 1534, "groups": 543, "units": {"profile": 1534},\n          "captions": {"present": 1534, "words": {...}}, ...}',src:'results/p1/audit.json'},
-  checks:['audit.json has a provenance block from a clean commit','For split data, test shows item counts only'],decisions:['D-020']},
+  checks:['audit.json has a provenance block from a clean commit','For split data, test shows item counts only','licences.to_check is empty before labels-v1','Near-duplicate pairs across splits are 0 after splitting (or each one is explained)'],decisions:['D-020','D-094']},
  {n:'1.8',title:'Write the dataset-audit section (thesis Ch. 3)',week:'W4',hours:9,who:['you'],
   goal:'A short section: sources, units, sizes, exclusions, licences, synthetic vs real.',
   why:'Examiners check that the evaluation set is described and its limits stated before results are shown.',
@@ -561,10 +562,10 @@ const STAGES=[
   do:[C('python scripts/run_pipeline.py --stages annotate.sample','laptop'),'Send B the sheet, the guide, the mapping table and the images; B uses the same tool and returns <code>b.csv</code>.'],
   checks:['B\'s sheet has no labels and no notes from A','B returned data/annotations/b.csv and it validates']},
  {n:'1.16',title:'Compute κ per category and refine weak categories',week:'W7',hours:7,who:['laptop','you'],diagram:'kappa',
-  goal:'Cohen\'s κ per category; every category ≥ 0.60 or handled.',
+  goal:'Cohen\'s κ per category (the gate, D-016) with Krippendorff\'s α next to it (D-094a); every category κ ≥ 0.60 or handled.',
   why:'Low κ means the label is unreliable; models cannot be fairly compared on unreliable labels.',
   do:[C('python scripts/run_pipeline.py --stages labels.agreement','laptop'),'For κ &lt; 0.60: sharpen the definition, re-annotate that category (A and B), save round-2 files, recompute.'],
-  expect:{pre:'"n_items": 200, "categories": {"health": {"kappa": 0.7x, "positives_a": …}, …},\n"mean_kappa": 0.xx',src:'results/p1/agreement.json (+ agreement_round2.json if needed)'},
+  expect:{pre:'"n_items": 200, "categories": {"health": {"kappa": 0.7x, "alpha": 0.7x, "positives_a": …}, …},\n"mean_kappa": 0.xx, "mean_alpha": 0.xx',src:'results/p1/agreement.json (+ agreement_round2.json if needed); α is reported, not gated'},
   checks:['Every category has κ and its positive counts reported','Round-1 files are kept, not overwritten'],
   pitfalls:['κ is null when both annotators said "no" to every post — report it as undefined, never as 0 or 1.']},
  {n:'1.17',title:'Adjudicate disagreements and build the reference labels',week:'W7',hours:4,who:['annotator A','annotator B'],
@@ -573,12 +574,20 @@ const STAGES=[
   do:['List posts where A and B differ; agree final labels; write them to <code>data/annotations/adjudication.csv</code> (same columns).',C('python scripts/run_pipeline.py --stages labels.reference','laptop')],
   expect:{pre:'{"items": 1534, "double_annotated": 200, "disagreements": …, "adjudicated": …}',src:'reference refuses to run while any disagreement is not adjudicated'},
   checks:['reference.csv written','disagreements == adjudicated']},
- {n:'1.18',title:'Draft the scenario set (first 40)',week:'W7',hours:8,who:['you'],
-  goal:'Short synthetic posts with an expected action and reason, for RQ3.',
-  why:'Tests whether the policy layer produces the right action; built now, used in Phase 4.',
-  do:['Use <code>data/scenarios/scenarios_template.csv</code>: id, caption, image_description, expected_categories, expected_action, reason.','Cover each category × action; include disagreement cases (harmless photo + revealing caption).'],
-  checks:['40 scenarios, each with an expected action and a one-line reason','A second person checked a sample of 10'],
-  pitfalls:['Never use scenarios to choose thresholds — that would make RQ3 circular.']}
+ {n:'1.17a',title:'Label the publication action for every post (RQ3 reference)',week:'W7',hours:8,who:['annotator A','annotator B','laptop'],
+  goal:'An independent human action for each post: no_warning, specific_warning or request_review, with a reason (D-094b).',
+  why:'RQ3 asks whether the policy layer gives the right action. If the "right" action came from the policy itself, the test would be circular; it must come from people who never saw the policy output.',
+  do:[C('python scripts/run_pipeline.py --stages actions.sheet','laptop'),'A fills <code>data/annotations/actions/actions_a_blank.csv</code> → save as <code>a.csv</code> in the same folder. The sheet shows the post only: no split, no labels, no model score, no policy result.',C('python scripts/run_pipeline.py --stages actions.sheet_b','laptop'),'B fills the same 200-post blind sample → <code>b.csv</code>.',C('python scripts/run_pipeline.py --stages actions.agreement','laptop'),'Fill the empty <code>action</code> and <code>reason</code> in <code>conflicts.csv</code> together, then:',C('python scripts/run_pipeline.py --stages actions.reference','laptop')],
+  expect:{pre:'results/p1/action_agreement.json: {"n_items": 200, "kappa": …, "alpha": …, "table_a_by_b": {…}}\ndata/annotations/actions/reference.csv: item_id, expected_action, basis (agreed / adjudicated / single_annotator)',src:'agreement is reported BEFORE adjudication'},
+  checks:['Every non-"no_warning" action has a reason','reference refuses to run while a conflict is open','predict joins reference.csv as expected_action (config action_reference)'],
+  pitfalls:['Do the action pass after the category pass, and never with the policy file open.','Annotators use the thesis vocabulary only: the five-action code (mask, block) is refused.'],decisions:['D-094']},
+ {n:'1.18',title:'Author and review the 100 policy scenarios',week:'W7',hours:10,who:['you','reviewer'],
+  goal:'About 100 controlled synthetic posts that cover every category, all three actions, image-only, caption-only, cross-modal, disagreement and harmless cases (D-094c).',
+  why:'Real posts are thin for some category × evidence combinations; scenarios test the policy exactly there. They are reported apart from PRISM and FineViP and called controlled scenarios.',
+  do:[C('python scripts/run_pipeline.py --stages scenarios.plan','laptop'),'<code>data/scenarios/scenarios.csv</code> has 100 slots: 11 categories × 4 evidence types × 2 variants (clear, borderline) + 12 harmless, with a seeded 20% val (rehearsal) / 80% test split.','You write caption, image description or file, labels and <code>action_author</code> + reason. A second person fills <code>action_reviewer</code> without seeing the policy output; disagreements get <code>action_final</code>.',C('python scripts/run_pipeline.py --stages scenarios.check scenarios.build','laptop')],
+  expect:{pre:'results/p1/scenarios_check.json: {"n": 100, "by_final_action": {…}, "author_reviewer_agreement": …, "gaps": [], "ready": true}',src:'build refuses to run until ready is true'},
+  checks:['Every category and all three actions covered','Author vs reviewer agreement reported','Scenario manifest kept separate: scored via score_also, never trained, calibrated or used for thresholds'],
+  pitfalls:['Never use scenarios to choose thresholds — that would make RQ3 circular.','Synthetic images only: no photo of a real person.'],decisions:['D-094']}
 ]},
 {id:'stE',title:'E · Split, review, freeze',sub:'Week 8 · ≈ 18 h · the gate',steps:[
  {n:'1.19',title:'Build the final manifests and splits',week:'W8',hours:6,who:['laptop'],diagram:'leak',
@@ -627,6 +636,10 @@ Kit.checklist('gateList',[
 
 // ======================================================================= defence questions
 const Q=[
+ ['Validity','Where do the "correct" actions for RQ3 come from?','From people, not from the policy. Annotators label each post no_warning / specific_warning / request_review with a reason, without seeing any score or policy output; A and B overlap on 200 posts, agreement is reported before adjudication, and conflicts are adjudicated (D-094b).','Deriving the expected action from the category labels through the policy rules — then RQ3 only checks the code, not the decision.'],
+ ['Statistics','Why report Krippendorff\'s α if κ is the gate?','α handles missing ratings and more than two coders and is common in annotation studies, so readers can compare. κ on the 200-post blind sample stays the decided gate (D-016); α is reported next to it, not used to pass or fail (D-094a).',''],
+ ['Data','How do you find near-duplicate images?','A 64-bit perceptual hash (dHash) per cached image; pairs within 6 bits are near-duplicates. An exact bucket search finds every such pair without comparing all pairs. The audit reports pairs across splits and persons, so leakage through re-uploaded photos is visible (D-094d).','Exact SHA-256 duplicates only — a resized copy has a different hash.'],
+ ['Methodology','Why are the 100 scenarios kept out of training and threshold selection?','They exist to test the policy. If they influenced calibration or thresholds, the policy would be tuned on its own test cases. The scenario manifest is scored with the frozen models through score_also and removed from the validation scores used for thresholds (D-094c).',''],
  ['Data & ethics','Why did you have to build your own evaluation set?','None of the chosen datasets has labelled image–caption pairs from real posts: FineViP labels images without captions, PRISM labels synthetic profiles. RQ1 and RQ2 compare modalities on the same posts, so I built a post-level subset from PRISM, annotated it, plus a scenario set, and report synthetic and real results separately.','Don\'t call it a new dataset contribution; it is a necessary evaluation subset with stated limits.'],
  ['Data & ethics','What does "unit of a label" mean and why record it?','A label can describe an image, a post or a profile. A PRISM attribute describes the profile, not every post. Recording the unit stops profile targets being treated as post labels, which would create false positives and distort every metric.',''],
  ['Data & ethics','How exactly do you prevent profile attributes being copied onto posts?','Three layers: a profile-level mapping row is rejected unless requires_post_evidence is true; annotators never see profile attributes (D-026); and PRISM final labels come only from the annotated reference file, never from the profile table. Each layer has a unit test.','Point to the enforcement, not just the intention.'],

@@ -7,9 +7,11 @@ What it computes (thesis RQs; phase page docs/phases/phase-05-evaluation.html):
 - RQ1  per detector: macro-F1, macro-AP, high-risk recall with cluster-bootstrap 95% CIs,
        per-category P/R/F1/AP; F1 at each detector's own validation thresholds (D-056).
 - RQ2  paired bootstrap differences (late vs early fusion, fusion vs single modality),
-       Holm-adjusted over the comparison family (D-054).
-- RQ3  policy on vs off on the scenario rows (`expected_action`): agreement, missed required
-       and unnecessary warnings, consistency across seeds (ppc.evaluation.policy_metrics).
+       Holm-adjusted over the comparison family (D-054); exact McNemar per comparison and
+       category on seed-consensus correctness as a secondary test, own Holm family (D-094).
+- RQ3  policy on vs off on the rows with a human reference action (`expected_action`, D-094b:
+       independent annotators, never derived from the policy): agreement, missed required and
+       unnecessary warnings, consistency across seeds, exact McNemar on correct actions.
 - RQ4  operating point of the frozen policy: post-level high-risk recall, false-warning rate,
        review rate.
 - calibration (ECE, Brier, reliability bins) and an error list (ids only, no content).
@@ -219,6 +221,36 @@ def rq2(metric_fns: dict, comparisons: Sequence[Sequence[str]], groups, boot: di
     return res
 
 
+def consensus_correct(hits: Sequence[np.ndarray]) -> np.ndarray:
+    """Per item: correct for the majority of seeds (ties count as wrong)."""
+    return np.mean(np.stack(hits), axis=0) > 0.5
+
+
+def rq2_mcnemar(
+    data: dict[str, dict[int, Scores]],
+    thr: dict[str, np.ndarray],
+    rows: np.ndarray,
+    categories: Sequence[str],
+    comparisons: Sequence[Sequence[str]],
+) -> dict:
+    """Exact McNemar per comparison and category on seed-consensus correctness (D-094e),
+    Holm-adjusted over the whole family. Secondary to the paired cluster bootstrap."""
+    correct = {
+        m: [(sc.p[rows] >= thr[m]) == (sc.y[rows] == 1) for sc in seeds.values()]
+        for m, seeds in data.items()
+    }
+    res = {}
+    for a, b in comparisons:
+        for j, c in enumerate(categories):
+            ca = consensus_correct([h[:, j] for h in correct[a]])
+            cb = consensus_correct([h[:, j] for h in correct[b]])
+            res[f"{b} vs {a} · {c}"] = bootstrap.mcnemar(ca, cb)
+    adj = bootstrap.holm({k: v["p_value"] for k, v in res.items()})
+    for k in res:
+        res[k]["p_holm"] = adj[k]
+    return res
+
+
 def rq3(
     policy: Policy,
     seeds: dict[int, Scores],
@@ -228,7 +260,11 @@ def rq3(
     boot: dict,
 ) -> dict | None:
     first = next(iter(seeds.values()))
-    if "expected_action" not in first.frame or len(rows) == 0:
+    if "expected_action" not in first.frame:
+        return None
+    labelled = first.frame["expected_action"].notna().to_numpy()
+    rows = rows[labelled[rows]]  # only posts with a human reference action (D-094b)
+    if len(rows) == 0:
         return None
     expected = first.frame["expected_action"].to_numpy()[rows]
     acts = {
@@ -272,6 +308,10 @@ def rq3(
     out["on_minus_off"] = {
         "agreement": bootstrap.paired(agree(False), agree(True), groups, **boot),
         "missed_required_rate": bootstrap.paired(missed(False), missed(True), groups, **boot),
+        "mcnemar_correct_action": bootstrap.mcnemar(
+            consensus_correct([a == expected for a in acts[False].values()]),
+            consensus_correct([a == expected for a in acts[True].values()]),
+        ),
     }
     return out
 
@@ -391,6 +431,7 @@ def evaluate(cfg: dict, split: str, rerun_reason: str | None = None) -> dict:
             "n_groups": len(set(first.groups[rows])),
             "rq1": r1,
             "rq2": rq2(fns, cfg["comparisons"], first.groups[rows], boot),
+            "rq2_mcnemar": rq2_mcnemar(data, thr, rows, categories, cfg["comparisons"]),
             "rq3": rq3(policy, data[pm], pm, categories, rows, boot),
             "rq4": rq4(policy, data[pm], pm, categories, rows, high, boot),
             "calibration": {
