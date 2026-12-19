@@ -1,0 +1,6 @@
+# D-030: encoders of the thesis detectors. PROVISIONAL until the encoder pilot (stage
+# pilot.encoders, image side on FineViP val; text side after labels-v1) decides. Changing a
+# name changes the feature-cache key (D-031), so stale features are never reused.
+status: provisional
+image: clip-vit-b-32     # candidates: clip-vit-b-32, siglip-vit-b-16 (ResNet-50 as a baseline row, D-093)
+text: deberta-v3-base    # candidates: deberta-v3-base, sbert-mpnet (RoBERTa-base as a baseline row, D-093)

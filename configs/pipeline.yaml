@@ -336,35 +336,37 @@ stages:
       --splits train val --summary results/p2/features_prism.json
     outputs: [results/p2/features_prism.json]
 
-  - name: models.train
-    phase: 2
-    gpu: true
+  - name: models.train        # D-093: M1, M2, M4 heads on frozen features; same grid, seed 0 search
+    phase: 2                   # then seeds 0-2. CPU is enough (NumPy heads on cached features)
     module: ppc.models.train
-    run: python -m ppc.models.train -m model=m1_image,m2_text,m3_late,m4_early seed=0,1,2
+    needs: [data/manifests/prism_final.parquet, results/p2/features_prism.json]
+    run: python -m ppc.models.train
     outputs: [results/p2/train/DONE]
 
-  - name: models.calibrate
+  - name: models.calibrate    # temperature vs isotonic per category (grouped CV on val) + M3 fusion
     phase: 2
     module: ppc.models.calibrate
-    run: python -m ppc.models.calibrate split=val
+    needs: [results/p2/train/DONE]
+    run: python -m ppc.models.calibrate
     outputs: [results/p2/calibration/DONE]
 
   - name: models.predict      # calibrated scores per model x seed in the Phase 5 format (D-056)
     phase: 2
-    gpu: true
     module: ppc.models.predict
-    run: python -m ppc.models.predict --splits val --out results/p2/scores  # test: after policy-v1.0
-    outputs: [results/p2/scores/val/M4_seed2.parquet]
+    needs: [results/p2/calibration/DONE]
+    run: python -m ppc.models.predict --splits val  # test: only after tag policy-v1.0 (guard)
+    outputs: [results/p2/scores/val/M4_seed2.parquet, results/p2/val_scores/M4.parquet]
 
   # ---------------------------------------------------------------- Phase 4–5 · policy, evaluation
-  - name: policy.sweep      # RQ4: thresholds chosen on calibrated VALIDATION scores (D-046, D-047)
+  - name: policy.sweep      # RQ4: thresholds per detector on calibrated VALIDATION scores (D-046, D-047)
     phase: 4
     module: ppc.policy.thresholds
-    needs: [results/p2/val_scores.parquet, data/label_mapping.csv]
+    needs: [results/p2/val_scores/M4.parquet, data/label_mapping.csv]
     run: >-
-      python -m ppc.policy.thresholds --scores results/p2/val_scores.parquet
-      --tiers data/label_mapping.csv --out results/p4/thresholds.json
-    outputs: [results/p4/thresholds.json]
+      for m in M1 M2 M3 M4; do python -m ppc.policy.thresholds
+      --scores results/p2/val_scores/$m.parquet --tiers data/label_mapping.csv
+      --out results/p4/thresholds/$m.json || exit 1; done
+    outputs: [results/p4/thresholds/M4.json]
 
   - name: evaluation.val       # rehearsal of the single test run on VALIDATION (allowed any time)
     phase: 5

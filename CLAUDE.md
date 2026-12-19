@@ -65,6 +65,8 @@ uv run python scripts/freeze.py freeze|verify …   # hash + record a frozen art
 python scripts/run_pipeline.py --list | --phase N | --stages a b | --all [--dry-run]  # end-to-end pipeline
 uv run python -m ppc.features.extract --manifest … --encoders … --summary …  # feature cache (GPU)
 uv run python -m ppc.models.pilot --summary … --manifest … --out results/p2/pilot.json  # encoder pilot
+uv run python -m ppc.models.train [--models M1 M2 M4] [key=value …]   # M1/M2/M4 heads: grid at seed 0, then seeds (D-093)
+uv run python -m ppc.models.calibrate && uv run python -m ppc.models.predict --splits val  # calibration + M3 fusion → score files
 uv run python -m ppc.policy.thresholds --scores results/p2/val_scores.parquet --out results/p4/thresholds.json  # RQ4 (val only)
 uv run python -m ppc.evaluation.run --config configs/eval/p5.yaml --split val|test  # P5 (test: once, needs policy-v1.0 + frozen policy)
 uv run python -m ppc.evaluation.tables --split val|test   # every RQ table (MD + LaTeX) + reliability figure

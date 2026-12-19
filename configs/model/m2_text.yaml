@@ -1,0 +1,5 @@
+# M2 caption-only: head on the caption features
+name: M2
+kind: head
+inputs: [text]
+evidence: caption

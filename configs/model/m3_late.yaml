@@ -1,0 +1,6 @@
+# M3 late fusion: per-category weighted mean of the CALIBRATED M1 and M2 scores of the same
+# seed (D-033): candidates = plain average and the weight fitted on train; chosen on val.
+name: M3
+kind: late
+parts: [M1, M2]
+evidence: both
