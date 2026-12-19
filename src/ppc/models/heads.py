@@ -55,7 +55,9 @@ def pos_weights(y: np.ndarray, cap: float) -> np.ndarray:
 class Head:
     def __init__(self, cfg: HeadConfig, d_in: int, k: int, seed: int):
         self.cfg, self.seed = cfg, seed
-        rng = np.random.default_rng(seed)
+        init_ss, order_ss = np.random.SeedSequence(seed).spawn(2)  # independent streams
+        self._order_ss = order_ss
+        rng = np.random.default_rng(init_ss)
         self.params: dict[str, np.ndarray] = {}
         if cfg.hidden > 0:
             self.params["W1"] = rng.normal(0, np.sqrt(2.0 / d_in), (d_in, cfg.hidden))
@@ -104,7 +106,7 @@ class Head:
         self.pos_weight = pos_weights(y, cfg.pos_weight_cap)
         xs, xv = self._scale(x), self._scale(x_val)
         y, y_val = y.astype(float), y_val.astype(float)
-        rng = np.random.default_rng(self.seed + 1)
+        rng = np.random.default_rng(self._order_ss)
         m = {k: np.zeros_like(v) for k, v in self.params.items()}
         v = {k: np.zeros_like(v) for k, v in self.params.items()}
         b1, b2, eps, t = 0.9, 0.999, 1e-8, 0

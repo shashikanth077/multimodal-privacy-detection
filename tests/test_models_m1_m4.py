@@ -24,7 +24,8 @@ from ppc.models.heads import Head, HeadConfig, pos_weights
 from ppc.policy import thresholds
 
 REPO = Path(__file__).resolve().parents[1]
-CATS = {"Alpha": "high", "Beta": "high", "Gamma": "low"}  # image->Alpha, both->Beta, text->Gamma
+# image -> Alpha, both -> Beta, caption -> "Gamma Two" (a name with a space, as in D-006)
+CATS = {"Alpha": "high", "Beta": "high", "Gamma Two": "low"}
 
 
 def _manifest(path: Path) -> pd.DataFrame:
@@ -203,7 +204,7 @@ def test_m1_to_m4_end_to_end(cfg: dict) -> None:
     m3 = json.loads((out / "calibration" / "M3_seed0.json").read_text())
     for c in CATS:
         assert 0.0 <= m3["categories"][c]["w_image"] <= 1.0
-        assert m3["categories"][c]["chosen"] in ("average", "train_fitted")
+        assert m3["categories"][c]["chosen"] in ("average", "val_fitted")
     m1 = json.loads((out / "calibration" / "M1_seed0.json").read_text())
     assert m1["categories"]["Alpha"]["params"]["method"] in ("temperature", "isotonic")
 
@@ -215,6 +216,11 @@ def test_m1_to_m4_end_to_end(cfg: dict) -> None:
     assert all(f["id"].tolist() == ids for f in frames.values())  # rule 2
     assert cfg["_missing"] not in ids and not any("test" in s for s in frames["M1_seed0"]["split"])
     assert {"pi_Alpha", "pt_Alpha"} <= set(frames["M3_seed0"])
+    pooled = pd.read_parquet(out / "val_scores" / "M2.parquet")
+    assert sorted(set(pooled["seed"])) == [0, 1] and len(pooled) == 2 * len(ids)
+    prov = json.loads((out / "scores" / "val" / "PROVENANCE.json").read_text())
+    assert prov["provenance"]["git_sha"] and prov["seeds"] == [0, 1]
+    assert m3["manifest_sha256"] and m3["categories"]["Beta"]["cv_logloss"]
 
     ap = {
         m: train.macro_ap(

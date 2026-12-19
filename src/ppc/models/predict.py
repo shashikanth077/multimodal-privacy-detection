@@ -7,7 +7,10 @@ Writes <out>/scores/<split>/<M>_seed<k>.parquet with `id`, `group`, `split`, `so
 category `y_<cat>` and calibrated `p_<cat>`; M3 adds the image/caption parts `pi_<cat>` and
 `pt_<cat>`; `expected_action` / `disagreement` are passed through when the manifest has them.
 Every file holds the same posts (rule 2). For val it also writes the seed-mean scores per model,
-<out>/val_scores/<M>.parquet, which `ppc.policy.thresholds` reads (thresholds on val only).
+<out>/val_scores/<M>.parquet: every seed's rows pooled (column `seed`), which
+`ppc.policy.thresholds` reads, so thresholds are fitted on the same per-seed score
+distribution they are applied to in Phase 5 (val only). PROVENANCE.json sits next to the
+score files (commit, config overrides, manifest, encoders).
 """
 
 from __future__ import annotations
@@ -20,7 +23,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ppc import guard
+from ppc import guard, runtime
 from ppc.data import manifest
 from ppc.labels.mapping import MappingTable
 from ppc.models import calibrate as mcal
@@ -96,15 +99,25 @@ def run(cfg: dict, splits: Sequence[str]) -> list[Path]:
                 df.to_parquet(path, index=False)
                 written.append(path)
             if split == "val":
-                mean = next(iter(seeds.values()))[["id", "split"]].copy()
-                cols = [c for c in next(iter(seeds.values())) if c.startswith(("y_", "p_"))]
-                for col in cols:
-                    stack = np.stack([df[col].to_numpy() for df in seeds.values()])
-                    mean[col] = stack[0] if col.startswith("y_") else stack.mean(axis=0)
+                # thresholds are applied to each seed's scores, so they are fitted on the
+                # same distribution: all seeds' rows pooled (one row per post x seed)
+                pooled = pd.concat(
+                    [df.assign(seed=seed) for seed, df in seeds.items()], ignore_index=True
+                )
                 (root / "val_scores").mkdir(parents=True, exist_ok=True)
                 path = root / "val_scores" / f"{name}.parquet"
-                mean.to_parquet(path, index=False)
+                pooled.to_parquet(path, index=False)
                 written.append(path)
+        prov = {
+            "split": split,
+            "provenance": runtime.provenance(),
+            "overrides": cfg["overrides"],
+            "manifest": cfg["manifest"],
+            "encoders": cfg["encoders"],
+            "models": list(res),
+            "seeds": cfg["seeds"],
+        }
+        (root / "scores" / split / "PROVENANCE.json").write_text(json.dumps(prov, indent=2) + "\n")
     return written
 
 

@@ -23,6 +23,7 @@ calibration:
   folds: 5
   ece_bins: 10                                    # D-055
   min_positives_isotonic: 10                      # fewer val positives -> temperature only
+  fusion_step: 0.05                               # M3 weight grid on [0, 1]; average vs fitted by grouped CV
 
 out: results/p2                                   # search/, train/, calibration/, scores/, val_scores/
 checkpoints: checkpoints/p2                       # git-ignored; weights go to Blob, never Git

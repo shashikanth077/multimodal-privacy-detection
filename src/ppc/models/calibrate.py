@@ -10,8 +10,9 @@ Per model x seed x category:
   then fitted on the whole val split;
 - reported: ECE and Brier before calibration, out-of-fold (honest) and in-sample after.
 M3 per seed and category: p = w * p_M1 + (1 - w) * p_M2 on calibrated scores. Candidates are
-the plain average (w = 0.5) and the weight that minimises TRAIN log-loss; the one with the
-lower VAL log-loss is kept (D-033). M3 is not recalibrated (a weighted mean of calibrated
+the plain average (w = 0.5) and a weight fitted on val; person-grouped CV inside val decides
+between them (`fusion_weight`; train predictions are not used because the heads were fitted
+on those posts). M3 is not recalibrated (a weighted mean of calibrated
 scores stays close to calibrated; its ECE is reported).
 Output: results/p2/calibration/<M>_seed<k>.json + DONE. The test split is never loaded.
 """
@@ -36,14 +37,15 @@ from ppc.models import train as mtrain
 from ppc.models.heads import Head, bce, sigmoid
 
 EPS = 1e-6
+TEMPERATURE_LOG_BOUND = 4.0  # T searched in [e^-4, e^4]; a fitted T at the bound is reported
 
 
 # ----------------------------------------------------------------------------- calibrators
-def fit_temperature(z: np.ndarray, y: np.ndarray) -> dict:
+def fit_temperature(z: np.ndarray, y: np.ndarray, bound: float = TEMPERATURE_LOG_BOUND) -> dict:
     def loss(log_t: float) -> float:
         return bce(y, z / np.exp(log_t))
 
-    r = minimize_scalar(loss, bounds=(-4.0, 4.0), method="bounded")
+    r = minimize_scalar(loss, bounds=(-bound, bound), method="bounded")
     return {"method": "temperature", "T": float(np.exp(r.x))}
 
 
@@ -125,20 +127,44 @@ def logloss(y: np.ndarray, p: np.ndarray) -> float:
     return float(-(y * np.log(p) + (1 - y) * np.log(1 - p)).mean())
 
 
+def _best_w(y: np.ndarray, p1: np.ndarray, p2: np.ndarray, grid: np.ndarray) -> float:
+    return float(min(grid, key=lambda w: logloss(y, w * p1 + (1 - w) * p2)))
+
+
 def fusion_weight(
-    y_tr: np.ndarray,
-    p1_tr: np.ndarray,
-    p2_tr: np.ndarray,
-    y_va: np.ndarray,
-    p1_va: np.ndarray,
-    p2_va: np.ndarray,
+    y: np.ndarray, p1: np.ndarray, p2: np.ndarray, groups: np.ndarray, step: float, folds: int
 ) -> dict:
-    grid = np.round(np.arange(0.0, 1.0001, 0.05), 2)
-    w_train = float(min(grid, key=lambda w: logloss(y_tr, w * p1_tr + (1 - w) * p2_tr)))
-    cands = {"average": 0.5, "train_fitted": w_train}
-    val = {k: logloss(y_va, w * p1_va + (1 - w) * p2_va) for k, w in cands.items()}
-    pick = min(val, key=lambda k: (val[k], k != "average"))
-    return {"w_image": cands[pick], "chosen": pick, "candidates": cands, "val_logloss": val}
+    """Late-fusion weight on VALIDATION with person-grouped CV (review of D-093).
+
+    Train-set predictions are not used: the heads were fitted on those posts, so a weight
+    fitted there favours whichever head overfits more. Two strategies are compared out of
+    fold inside val: the plain average (w = 0.5) and a weight fitted on the other folds; the
+    lower pooled out-of-fold log-loss wins, ties go to the average. The winning strategy is
+    then applied to all of val (the fitted weight refitted on all of val).
+    """
+    grid = np.round(np.arange(0.0, 1.0 + 1e-9, step), 6)
+    w_val = _best_w(y, p1, p2, grid)
+    k = min(folds, len(set(groups)))
+    oof = {"average": np.empty(len(y)), "val_fitted": np.empty(len(y))}
+    fold_w = []
+    if k >= 2:
+        for tr, te in GroupKFold(n_splits=k).split(p1, y, groups):
+            w = _best_w(y[tr], p1[tr], p2[tr], grid)
+            fold_w.append(w)
+            oof["average"][te] = 0.5 * p1[te] + 0.5 * p2[te]
+            oof["val_fitted"][te] = w * p1[te] + (1 - w) * p2[te]
+        cv = {name: logloss(y, v) for name, v in oof.items()}
+        pick = min(cv, key=lambda n: (round(cv[n], 9), n != "average"))
+    else:
+        cv, pick = {}, "average"
+    cands = {"average": 0.5, "val_fitted": w_val}
+    return {
+        "w_image": cands[pick],
+        "chosen": pick,
+        "candidates": cands,
+        "cv_logloss": cv,
+        "fold_weights": fold_w,
+    }
 
 
 # ----------------------------------------------------------------------------- run
@@ -149,7 +175,7 @@ def _write(out: Path, name: str, seed: int, doc: dict) -> None:
 
 def run(cfg: dict) -> dict:
     ds = mtrain.load_data(cfg)
-    tr, va = ds.subset("train"), ds.subset("val")
+    va = ds.subset("val")
     out, cc, cats = Path(cfg["out"]), cfg["calibration"], ds.categories
     probs: dict[tuple[str, int, str], np.ndarray] = {}
     summary: dict = {}
@@ -157,7 +183,7 @@ def run(cfg: dict) -> dict:
         spec = cfg["models"][name]
         for seed in cfg["seeds"]:
             head = Head.load(Path(cfg["checkpoints"]) / f"{name}_seed{seed}.npz")
-            z_va, z_tr = head.logits(va.x(spec["inputs"])), head.logits(tr.x(spec["inputs"]))
+            z_va = head.logits(va.x(spec["inputs"]))
             per = {c: choose(z_va[:, j], va.y[:, j], va.groups, cc) for j, c in enumerate(cats)}
             doc = {
                 "model": name,
@@ -166,11 +192,12 @@ def run(cfg: dict) -> dict:
                 "n_val": len(va.ids),
                 "manifest_sha256": ds.manifest_sha256,
                 "categories": per,
+                "calibration_config": cc,
+                "overrides": cfg["overrides"],
                 "provenance": runtime.provenance(),
             }
             _write(out, name, seed, doc)
             probs[(name, seed, "val")] = apply_all(doc, z_va, cats)
-            probs[(name, seed, "train")] = apply_all(doc, z_tr, cats)
             summary[f"{name}_seed{seed}"] = {c: v["params"]["method"] for c, v in per.items()}
     for name in mconfig.late_models(cfg):
         a, b = cfg["models"][name]["parts"]
@@ -178,12 +205,12 @@ def run(cfg: dict) -> dict:
             per = {}
             for j, c in enumerate(cats):
                 fw = fusion_weight(
-                    tr.y[:, j],
-                    probs[(a, seed, "train")][:, j],
-                    probs[(b, seed, "train")][:, j],
                     va.y[:, j],
                     probs[(a, seed, "val")][:, j],
                     probs[(b, seed, "val")][:, j],
+                    va.groups,
+                    cc["fusion_step"],
+                    cc["folds"],
                 )
                 p = (
                     fw["w_image"] * probs[(a, seed, "val")][:, j]
@@ -201,6 +228,8 @@ def run(cfg: dict) -> dict:
                 "seed": seed,
                 "split": "val",
                 "parts": [a, b],
+                "manifest_sha256": ds.manifest_sha256,
+                "overrides": cfg["overrides"],
                 "categories": per,
                 "provenance": runtime.provenance(),
             }
