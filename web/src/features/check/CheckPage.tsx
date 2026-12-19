@@ -12,6 +12,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useMutation } from "@tanstack/react-query";
+import { alpha, useTheme } from "@mui/material/styles";
 import { EyeOff, Lock, ShieldCheck, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -37,6 +38,7 @@ type Values = { image: File | null; caption: string };
  * published. The draft stays in this tab's memory so "Edit post" on the report comes back here.
  */
 export function CheckPage() {
+  const theme = useTheme();
   const { settings, update } = useSettings();
   const { draft, setDraft, setRun } = useAnalysisRun();
   const navigate = useNavigate();
@@ -106,16 +108,46 @@ export function CheckPage() {
 
   return (
     <>
-      <Box component="header" sx={{ mb: 3, maxWidth: 720 }}>
+      <Box component="header" sx={{ mb: { xs: 3, sm: 4 }, maxWidth: 760, pt: { sm: 1 } }}>
+        <Box
+          sx={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 0.75,
+            px: 1.25,
+            py: 0.5,
+            mb: 1.5,
+            borderRadius: 99,
+            border: 1,
+            borderColor: alpha(theme.palette.primary.main, 0.25),
+            bgcolor: alpha(theme.palette.primary.main, 0.07),
+            color: "primary.main",
+            fontSize: 13,
+            fontWeight: 600,
+          }}
+        >
+          <Lock size={14} aria-hidden /> Checked in memory · nothing is published
+        </Box>
         <Typography
           variant="h1"
           id="page-title"
           tabIndex={-1}
-          sx={{ fontSize: { xs: "1.75rem", sm: "2.25rem" } }}
+          sx={{ fontSize: { xs: "2rem", sm: "2.75rem" }, letterSpacing: "-0.03em" }}
         >
-          Before you share, check what you reveal.
+          Before you share,{" "}
+          <Box
+            component="span"
+            sx={{
+              background: `linear-gradient(90deg, ${theme.palette.primary.main}, ${theme.palette.mode === "dark" ? "#c4b5fd" : "#7c3aed"})`,
+              WebkitBackgroundClip: "text",
+              backgroundClip: "text",
+              color: "transparent",
+            }}
+          >
+            check what you reveal.
+          </Box>
         </Typography>
-        <Typography color="text.secondary" sx={{ mt: 1 }}>
+        <Typography color="text.secondary" sx={{ mt: 1.5, fontSize: { sm: "1.075rem" }, lineHeight: 1.6 }}>
           Add the photo and caption you plan to post. The check looks at both, together, and tells you which
           private information they may reveal, and why. You decide what to do; this app never publishes
           anything.
@@ -186,7 +218,7 @@ export function CheckPage() {
                     size="large"
                     startIcon={<ShieldCheck size={18} />}
                     disabled={check.isPending}
-                    sx={{ flex: { xs: "1 1 100%", sm: "0 0 auto" } }}
+                    sx={{ flex: { xs: "1 1 100%", sm: "0 0 auto" }, minWidth: { sm: 200 } }}
                   >
                     {check.isPending ? "Checking your post…" : "Check My Post"}
                   </Button>
@@ -202,7 +234,7 @@ export function CheckPage() {
           <Box
             component="ul"
             aria-label="How your data is handled"
-            sx={{ listStyle: "none", p: 0, mt: 2, display: "grid", gap: 1 }}
+            sx={{ listStyle: "none", p: 0, m: 0, mt: 2, display: "grid", gap: 1.25 }}
           >
             <Assurance icon={<EyeOff size={16} />}>
               This app does not publish. Nothing you add here is posted anywhere.
@@ -219,10 +251,17 @@ export function CheckPage() {
           </Box>
         </Grid>
         <Grid size={{ xs: 12, md: 5 }}>
-          <Typography variant="overline" color="text.secondary" component="h2">
-            Draft preview
-          </Typography>
-          <PostCard imageUrl={imageUrl} caption={caption} />
+          <Box sx={{ position: { md: "sticky" }, top: { md: 88 } }}>
+            <Typography
+              variant="overline"
+              color="text.secondary"
+              component="h2"
+              sx={{ display: "block", mb: 0.5, textAlign: { md: "center" } }}
+            >
+              Draft preview
+            </Typography>
+            <PostCard imageUrl={imageUrl} caption={caption} />
+          </Box>
         </Grid>
       </Grid>
     </>
@@ -230,12 +269,30 @@ export function CheckPage() {
 }
 
 function Assurance({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
+  const theme = useTheme();
   return (
-    <Box component="li" sx={{ display: "flex", gap: 1, alignItems: "flex-start", color: "text.secondary" }}>
-      <Box sx={{ mt: "2px" }} aria-hidden>
+    <Box
+      component="li"
+      sx={{ display: "flex", gap: 1.25, alignItems: "flex-start", color: "text.secondary" }}
+    >
+      <Box
+        aria-hidden
+        sx={{
+          flexShrink: 0,
+          display: "grid",
+          placeItems: "center",
+          width: 28,
+          height: 28,
+          borderRadius: 2,
+          color: "primary.main",
+          bgcolor: alpha(theme.palette.primary.main, 0.08),
+        }}
+      >
         {icon}
       </Box>
-      <Typography variant="body2">{children}</Typography>
+      <Typography variant="body2" sx={{ pt: "4px" }}>
+        {children}
+      </Typography>
     </Box>
   );
 }

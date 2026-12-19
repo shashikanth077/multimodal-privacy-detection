@@ -11,7 +11,7 @@ import {
   Toolbar,
   Typography,
 } from "@mui/material";
-import { useTheme } from "@mui/material/styles";
+import { alpha, useTheme } from "@mui/material/styles";
 import { FlaskConical, Menu, Moon, Shield, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, Link as RouterLink, useLocation } from "react-router-dom";
@@ -42,7 +42,17 @@ export function UserShell() {
   }, [pathname]);
 
   return (
-    <Box sx={{ minHeight: "100vh", display: "flex", flexDirection: "column", bgcolor: "background.default" }}>
+    <Box
+      sx={{
+        minHeight: "100vh",
+        display: "flex",
+        flexDirection: "column",
+        bgcolor: "background.default",
+        // A soft wash of the brand colour behind the top of every user page.
+        backgroundImage: `radial-gradient(1100px 420px at 50% -160px, ${alpha(theme.palette.primary.main, dark ? 0.16 : 0.11)}, transparent 70%)`,
+        backgroundRepeat: "no-repeat",
+      }}
+    >
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -50,7 +60,13 @@ export function UserShell() {
         position="sticky"
         color="inherit"
         elevation={0}
-        sx={{ borderBottom: 1, borderColor: "divider", bgcolor: "background.paper" }}
+        sx={{
+          borderBottom: 1,
+          borderColor: "divider",
+          bgcolor: alpha(theme.palette.background.paper, 0.82),
+          backdropFilter: "saturate(180%) blur(12px)",
+          WebkitBackdropFilter: "saturate(180%) blur(12px)",
+        }}
       >
         <Toolbar sx={{ gap: 1, maxWidth: 1120, width: "100%", mx: "auto" }}>
           <Box
@@ -69,15 +85,16 @@ export function UserShell() {
               sx={{
                 display: "grid",
                 placeItems: "center",
-                width: 30,
-                height: 30,
-                borderRadius: 2,
-                bgcolor: "primary.main",
+                width: 32,
+                height: 32,
+                borderRadius: 2.5,
+                background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${dark ? "#5b7cfa" : "#1f3fa8"})`,
+                boxShadow: `0 4px 12px -4px ${alpha(theme.palette.primary.main, 0.6)}`,
               }}
             >
               <Shield size={16} color="#fff" aria-hidden />
             </Box>
-            <Typography sx={{ fontWeight: 700 }} noWrap>
+            <Typography sx={{ fontWeight: 750, letterSpacing: "-0.01em" }} noWrap>
               Privacy Post-Check
             </Typography>
           </Box>
@@ -98,8 +115,11 @@ export function UserShell() {
                   aria-current={active ? "page" : undefined}
                   sx={{
                     fontWeight: active ? 700 : 500,
-                    color: active ? "primary.main" : "text.primary",
-                    borderRadius: 2,
+                    color: active ? "primary.main" : "text.secondary",
+                    bgcolor: active ? alpha(theme.palette.primary.main, dark ? 0.16 : 0.08) : "transparent",
+                    borderRadius: 2.5,
+                    px: 1.5,
+                    "&:hover": { bgcolor: alpha(theme.palette.primary.main, 0.08), color: "text.primary" },
                   }}
                 >
                   {n.label}
@@ -169,7 +189,7 @@ export function UserShell() {
       </Container>
       <Box
         component="footer"
-        sx={{ borderTop: 1, borderColor: "divider", py: 2, px: 2, textAlign: "center" }}
+        sx={{ borderTop: 1, borderColor: "divider", py: 2.5, px: 2, textAlign: "center", mt: 4 }}
       >
         <Typography variant="body2" color="text.secondary">
           Research prototype for a master thesis. It never publishes anything and never stores your image or

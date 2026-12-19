@@ -63,10 +63,54 @@ function Result({ c }: { c: CategoryResult }) {
 /** Part 1 — predictions only: what the detector scored, before any rule is applied. */
 export function Predictions({ rows }: { rows: CategoryResult[] }) {
   const theme = useTheme();
+  const narrow = useMediaQuery(theme.breakpoints.down("sm"));
   const scored = rows.filter((c) => c.score > 0).sort((a, b) => b.score - a.score);
   const zero = rows.length - scored.length;
   if (!scored.length)
     return <Typography color="text.secondary">The detector gave every category a score of 0.</Typography>;
+  const note = (
+    <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+      {zero > 0 && `${zero} other categor${zero === 1 ? "y" : "ies"} scored 0. `}
+      The detector scores every category for every post, so a row here does not mean something was found: only
+      a score above the policy's threshold (the dark tick on each bar) counts. A score is the detector's
+      confidence, not a decision.
+    </Typography>
+  );
+  // Phones: one stacked item per category instead of a four-column table that scrolls sideways.
+  if (narrow)
+    return (
+      <>
+        <Box
+          component="ul"
+          aria-label="Detector predictions per category"
+          sx={{ listStyle: "none", p: 0, m: 0, display: "grid", gap: 1.25 }}
+        >
+          {scored.map((c) => (
+            <Box
+              component="li"
+              key={c.category}
+              sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 2.5 }}
+            >
+              <Typography sx={{ fontWeight: 650 }}>{categoryLabel(c.category)}</Typography>
+              <Typography variant="body2" sx={{ mt: 0.25 }}>
+                <Result c={c} />
+              </Typography>
+              <Box sx={{ my: 1 }}>
+                <ScoreBar
+                  score={c.score}
+                  threshold={c.threshold}
+                  color={toneColor(c.above_threshold ? "high" : "low", theme.palette.mode)}
+                />
+              </Box>
+              <Typography variant="body2" color="text.secondary">
+                <Confidence score={c.score} threshold={c.threshold} />
+              </Typography>
+            </Box>
+          ))}
+        </Box>
+        {note}
+      </>
+    );
   return (
     <>
       <TableContainer sx={{ overflowX: "auto" }}>
@@ -101,12 +145,7 @@ export function Predictions({ rows }: { rows: CategoryResult[] }) {
           </TableBody>
         </Table>
       </TableContainer>
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-        {zero > 0 && `${zero} other categor${zero === 1 ? "y" : "ies"} scored 0. `}
-        The detector scores every category for every post, so a row here does not mean something was found:
-        only a score above the policy's threshold (the dark tick on each bar) counts. A score is the
-        detector's confidence, not a decision.
-      </Typography>
+      {note}
     </>
   );
 }

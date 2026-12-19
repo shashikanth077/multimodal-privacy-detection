@@ -1,4 +1,4 @@
-import { Alert, Box, Button, Card, CardContent, Grid, Typography, useTheme } from "@mui/material";
+import { alpha, Alert, Box, Button, Card, CardContent, Grid, Typography, useTheme } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, PenLine, Plus } from "lucide-react";
 import { useState } from "react";
@@ -23,37 +23,107 @@ export function ReportPage() {
 }
 
 /** The headline a person reads first: the policy's recommendation in plain words. */
-function Overall({ action, children }: { action: Action; children?: React.ReactNode }) {
+function Overall({
+  action,
+  children,
+  facts,
+}: {
+  action: Action;
+  children?: React.ReactNode;
+  /** Short label/value pairs taken from the API response (never computed beyond counting). */
+  facts?: { label: string; value: string }[];
+}) {
   const theme = useTheme();
   const m = ACTION_META[action];
   const h = USER_HEADLINE[action];
   const Icon = m.icon;
   const color = toneColor(m.tone, theme.palette.mode);
+  const dark = theme.palette.mode === "dark";
   return (
     <Box
-      role="status"
       sx={{
-        display: "flex",
-        gap: 2,
-        alignItems: "flex-start",
-        p: { xs: 2, sm: 2.5 },
         mb: 3,
-        borderRadius: 3,
-        border: `2px solid ${color}`,
-        bgcolor: theme.palette.mode === "dark" ? "transparent" : `${color}0d`,
+        borderRadius: 4,
+        overflow: "hidden",
+        border: `1px solid ${alpha(color, 0.45)}`,
+        bgcolor: "background.paper",
+        boxShadow: dark ? "none" : `0 12px 32px -18px ${alpha(color, 0.55)}`,
       }}
     >
-      <Icon size={36} color={color} aria-hidden />
-      <Box sx={{ minWidth: 0 }}>
-        <Typography variant="overline" sx={{ color, fontWeight: 700 }}>
-          Recommendation: {m.label}
-        </Typography>
-        <Typography variant="h2" component="p" sx={{ fontSize: "1.35rem" }}>
-          {h.title}
-        </Typography>
-        <Typography sx={{ mt: 0.5 }}>{h.body}</Typography>
-        {children}
+      <Box
+        role="status"
+        sx={{
+          display: "flex",
+          gap: { xs: 1.5, sm: 2.5 },
+          alignItems: "flex-start",
+          p: { xs: 2, sm: 3 },
+          background: `linear-gradient(135deg, ${alpha(color, dark ? 0.2 : 0.1)}, ${alpha(color, 0.02)} 70%)`,
+          borderTop: `5px solid ${color}`,
+        }}
+      >
+        <Box
+          aria-hidden
+          sx={{
+            flexShrink: 0,
+            display: "grid",
+            placeItems: "center",
+            width: { xs: 48, sm: 60 },
+            height: { xs: 48, sm: 60 },
+            borderRadius: "50%",
+            bgcolor: alpha(color, dark ? 0.25 : 0.14),
+            color,
+          }}
+        >
+          <Icon size={30} />
+        </Box>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="overline" sx={{ color }}>
+            Recommendation: {m.label}
+          </Typography>
+          <Typography
+            variant="h2"
+            component="p"
+            sx={{ fontSize: { xs: "1.35rem", sm: "1.6rem" }, letterSpacing: "-0.02em" }}
+          >
+            {h.title}
+          </Typography>
+          <Typography sx={{ mt: 0.5 }} color="text.secondary">
+            {h.body}
+          </Typography>
+          {children}
+        </Box>
       </Box>
+      {facts && facts.length > 0 && (
+        <Box
+          component="dl"
+          sx={{
+            m: 0,
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr 1fr", sm: `repeat(${facts.length}, 1fr)` },
+            borderTop: `1px solid ${theme.palette.divider}`,
+          }}
+        >
+          {facts.map((f, i) => (
+            <Box
+              key={f.label}
+              sx={{
+                px: { xs: 2, sm: 3 },
+                py: 1.5,
+                minWidth: 0,
+                borderLeft: { sm: i ? `1px solid ${theme.palette.divider}` : "none" },
+                borderTop: { xs: i > 1 ? `1px solid ${theme.palette.divider}` : "none", sm: "none" },
+              }}
+            >
+              <Typography component="dt" variant="caption" color="text.secondary">
+                {f.label}
+              </Typography>
+              <Typography component="dd" sx={{ m: 0, fontWeight: 650, wordBreak: "break-word" }}>
+                {f.value}
+              </Typography>
+            </Box>
+          ))}
+        </Box>
+      )}
     </Box>
   );
 }
@@ -81,6 +151,15 @@ function LatestReport() {
       </>
     );
   const r = run.response;
+  const withThreshold = r.categories.filter((c) => c.threshold !== null);
+  const facts = [
+    {
+      label: "Above threshold",
+      value: `${r.categories.filter((c) => c.above_threshold).length} of ${withThreshold.length} categories`,
+    },
+    { label: "Detector", value: r.detector },
+    { label: "Policy", value: r.policy_version },
+  ];
   const newPost = () => {
     setRun(null);
     setDraft({ image: null, caption: "" });
@@ -102,7 +181,7 @@ function LatestReport() {
           </>
         }
       />
-      <Overall action={r.action}>
+      <Overall action={r.action} facts={facts}>
         <Box sx={{ mt: 1.5, display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
           {reviewed ? (
             <Typography
@@ -113,7 +192,11 @@ function LatestReport() {
               you.
             </Typography>
           ) : (
-            <Button size="small" variant="contained" onClick={() => setReviewed(true)}>
+            <Button
+              variant="contained"
+              onClick={() => setReviewed(true)}
+              startIcon={<CheckCircle2 size={16} />}
+            >
               I have reviewed this
             </Button>
           )}
@@ -129,7 +212,7 @@ function LatestReport() {
       </Box>
 
       <Grid container spacing={3}>
-        <Grid size={{ xs: 12, md: 6 }}>
+        <Grid size={{ xs: 12, md: 5 }}>
           <Section title="Your post" id="post">
             {run.imageUrl && <ImageWithRegions src={run.imageUrl} findings={r.findings} />}
             <Box sx={{ mt: 2 }}>
@@ -142,7 +225,7 @@ function LatestReport() {
             </Typography>
           </Section>
         </Grid>
-        <Grid size={{ xs: 12, md: 6 }}>
+        <Grid size={{ xs: 12, md: 7 }}>
           <Section title="What was found" id="found">
             <EvidenceGroups findings={r.findings} />
           </Section>
