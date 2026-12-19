@@ -319,7 +319,10 @@ Status values: `planned` → `current` → `done`. This table, the roadmap page 
 must agree. `uv run pytest` fails otherwise (see `scripts/check_phase_docs.py`).
 
 Several phases run in parallel for the parts that need no frozen data:
-- **P2** (D-036): code and the FineViP image-encoder pilot now; M1–M4 runs after `splits-v1`.
+- **P2** (D-036): code and the FineViP image-encoder pilot now. The M1–M4 train → calibrate →
+  predict chain is built and tested on synthetic features (D-093); real runs after `splits-v1`.
+- **P1** additions from the supervisor plan (D-094): Krippendorff's α, human action labels for RQ3,
+  100 policy scenarios, near-duplicate and licence audit.
 - **P5** (D-052): bootstrap, the evaluation runner with its test-split refusals, and the table
   generator, tested on synthetic scores.
 - **P6** (D-058): prod release rules, cost guardrails and the ops-check workflow.
