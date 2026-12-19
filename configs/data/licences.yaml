@@ -1,0 +1,28 @@
+# Licence and permitted research use per dataset (D-094d). The audit copies this into
+# results/p1/audit.json and flags every entry still marked to_check. Fill each field from the
+# dataset's own release page or paper, verbatim where possible, and name where you read it.
+# Never fill a field from memory.
+finevip:
+  source: "FineViP release — fill in the URL of the official page or repository"
+  licence: to_check
+  permitted_use: to_check          # e.g. research only / non-commercial / attribution
+  conditions: to_check             # e.g. no redistribution of images, cite the paper
+  images_in_git: false             # D-018: links + hashes only
+prism:
+  source: "PRISM release — fill in the URL of the official page or repository"
+  licence: to_check
+  permitted_use: to_check
+  conditions: to_check
+  images_in_git: false
+privacyalert:
+  source: Zenodo record 6406870 (Zhao et al., ICWSM 2022)
+  licence: to_check                # read it on the Zenodo record page
+  permitted_use: to_check
+  conditions: to_check
+  images_in_git: false
+scenarios:
+  source: researcher-authored synthetic scenarios (D-094c)
+  licence: own work
+  permitted_use: thesis evaluation
+  conditions: synthetic, no real person
+  images_in_git: false

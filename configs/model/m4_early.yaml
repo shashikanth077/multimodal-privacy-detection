@@ -1,0 +1,6 @@
+# M4 early fusion: one head on the concatenated image + caption features (D-033).
+# Cross-attention is an optional extension, first in the cut order.
+name: M4
+kind: head
+inputs: [image, text]
+evidence: both

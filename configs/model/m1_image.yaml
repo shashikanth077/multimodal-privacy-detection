@@ -1,0 +1,5 @@
+# M1 image-only: head on the image features
+name: M1
+kind: head
+inputs: [image]
+evidence: image

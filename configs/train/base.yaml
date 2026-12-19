@@ -1,0 +1,34 @@
+# Thesis detectors M1-M4 on frozen features (ppc.models.train / calibrate / predict, D-093).
+# Override like Hydra: python -m ppc.models.train seeds=[0] search.hidden=[0]
+manifest: data/manifests/prism_final.parquet      # splits-v1 (by person); labels-v1
+features_summary: results/p2/features_prism.json  # from stage features.extract
+features_root: data/features
+encoders_config: configs/model/encoders.yaml
+mapping: data/label_mapping.csv                   # target categories + tiers (labels-v1)
+action_reference:                                 # human actions for RQ3 (D-094b); missing files skipped
+  - data/annotations/actions/reference.csv
+  - data/scenarios/reference.csv
+score_also:                                       # scored with frozen models, never trained on (D-094c)
+  - {manifest: data/manifests/scenarios.parquet, features_summary: results/p2/features_scenarios.json}
+
+seeds: [0, 1, 2]                                  # >= 3 seeds per model (rule 6)
+head:                                             # fixed for every model (heads.HeadConfig)
+  epochs: 200
+  batch_size: 256
+  patience: 10                                    # early stopping on val loss, no class weights
+  pos_weight_cap: 10.0                            # D-032
+search:                                           # same grid for M1, M2, M4; seed 0; val only
+  hidden: [0, 256]
+  lr: [0.001, 0.003]
+  weight_decay: [0.0001, 0.001]
+selection_metric: macro_ap                        # validation macro-AP (D-030 uses the same)
+
+calibration:
+  methods: [temperature, isotonic]                # chosen per category by grouped CV on val
+  folds: 5
+  ece_bins: 10                                    # D-055
+  min_positives_isotonic: 10                      # fewer val positives -> temperature only
+  fusion_step: 0.05                               # M3 weight grid on [0, 1]; average vs fitted by grouped CV
+
+out: results/p2                                   # search/, train/, calibration/, scores/, val_scores/
+checkpoints: checkpoints/p2                       # git-ignored; weights go to Blob, never Git

@@ -3,7 +3,10 @@ generated from this file, never typed by hand (CLAUDE.md rule 5).
 
 Per manifest: items, groups, unit, items per group, captions (presence, length in words,
 exact duplicates), images (URL / local hash present, exact duplicate images, duplicates
-that cross splits), and source-label frequencies by unit. For split manifests, label
+that cross splits), near-duplicate images by perceptual hash when the images are in the
+local cache (`--image-cache`, D-094d), licence and permitted use from
+configs/data/licences.yaml (entries still `to_check` are listed), and source-label
+frequencies by unit. For split manifests, label
 counts are given for train and val only; test gets item counts only, so test labels stay
 unseen until policy-v1.0.
 
@@ -20,11 +23,13 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import pandas as pd
+import yaml
 
 from ppc import runtime
-from ppc.data import manifest
+from ppc.data import manifest, neardup
 
 OPEN_SPLITS = ("train", "val")
+LICENCES = Path("configs/data/licences.yaml")
 
 
 def _stats(s: pd.Series) -> dict:
@@ -84,12 +89,50 @@ def audit_one(df: pd.DataFrame) -> dict:
     return out
 
 
-def audit(paths: Sequence[str | Path]) -> dict:
+def near_duplicates(
+    df: pd.DataFrame, image_cache: Path, image_root: Path, max_distance: int
+) -> dict | None:
+    from ppc.features.extract import inputs
+
+    rows, files = inputs(df, "image", image_cache, image_root)
+    if not files:
+        return None
+    hashes = [neardup.dhash(f) for f in files]
+    return neardup.report(
+        rows["item_id"].astype(str).tolist(),
+        [None if pd.isna(s) else str(s) for s in rows["split"]],
+        rows["group_id"].astype(str).tolist(),
+        hashes,
+        max_distance,
+    )
+
+
+def licences(names: Sequence[str], path: Path | None = None) -> dict:
+    path = path or LICENCES
+    table = yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else {}
+    out = {n: table.get(n, {"licence": "to_check", "note": f"no entry in {path}"}) for n in names}
+    open_items = [
+        f"{n}.{k}" for n, v in out.items() for k, val in v.items() if str(val) == "to_check"
+    ]
+    return {"datasets": out, "to_check": open_items}
+
+
+def audit(
+    paths: Sequence[str | Path],
+    image_cache: Path | None = None,
+    image_root: Path = Path("."),
+    max_distance: int = neardup.MAX_DISTANCE,
+) -> dict:
     result: dict = {"provenance": runtime.provenance(), "datasets": {}}
     for p in paths:
         df = manifest.read(p)
         name = str(df["dataset"].iloc[0]) if len(df) else Path(p).stem
-        result["datasets"][name] = {"manifest": str(p), **audit_one(df)}
+        entry = {"manifest": str(p), **audit_one(df)}
+        if image_cache is not None:
+            nd = near_duplicates(df, image_cache, image_root, max_distance)
+            entry["images"]["near_duplicates"] = nd or "no cached images found"
+        result["datasets"][name] = entry
+    result["licences"] = licences(list(result["datasets"]))
     return result
 
 
@@ -97,8 +140,12 @@ def main(argv: Sequence[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("manifests", nargs="+")
     ap.add_argument("--out", default="results/p1/audit.json")
+    ap.add_argument("--image-cache", help="local image cache: enables near-duplicate search")
+    ap.add_argument("--image-root", default=".")
+    ap.add_argument("--max-distance", type=int, default=neardup.MAX_DISTANCE)
     a = ap.parse_args(argv)
-    res = audit(a.manifests)
+    cache = Path(a.image_cache) if a.image_cache else None
+    res = audit(a.manifests, cache, Path(a.image_root), a.max_distance)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(res, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(res, indent=2, ensure_ascii=False)[:3000])

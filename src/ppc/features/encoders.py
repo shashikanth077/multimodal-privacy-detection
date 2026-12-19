@@ -46,6 +46,8 @@ class Encoder:
             return self._hf_mean(batch)
         if kind == "sbert":
             return self._sbert(batch)
+        if kind == "hf_image_pool":
+            return self._hf_image_pool(batch)
         raise ValueError(f"unknown backend {kind}")
 
     def _device(self) -> str:
@@ -98,6 +100,27 @@ class Encoder:
         mask = enc["attention_mask"].unsqueeze(-1).float()
         return ((h * mask).sum(1) / mask.sum(1)).float().cpu().numpy()
 
+    def _hf_image_pool(self, batch: Sequence[Path | str]) -> np.ndarray:
+        """ImageNet CNN baseline (e.g. ResNet-50): the model's pooled output (D-094f)."""
+        import torch
+        from PIL import Image
+        from transformers import AutoImageProcessor, AutoModel
+
+        if self._model is None:
+            proc = AutoImageProcessor.from_pretrained(
+                self.spec["model"], revision=self.spec.get("revision")
+            )
+            model = AutoModel.from_pretrained(
+                self.spec["model"], revision=self.spec.get("revision")
+            )
+            self._model = (model.eval().to(self._device()), proc)
+        model, proc = self._model
+        imgs = [Image.open(p).convert("RGB") for p in batch]
+        x = proc(images=imgs, return_tensors="pt").to(self._device())
+        with torch.no_grad():
+            pooled = model(**x).pooler_output
+        return pooled.reshape(pooled.shape[0], -1).float().cpu().numpy()
+
     def _sbert(self, batch: Sequence[Path | str]) -> np.ndarray:
         from sentence_transformers import SentenceTransformer
 
@@ -128,6 +151,13 @@ REGISTRY: dict[str, dict] = {
         "arch": "ViT-B-16-SigLIP",
         "pretrained": "webli",
     },
+    # baseline row for the pilot, not a candidate (D-094f)
+    "resnet-50": {
+        "modality": "image",
+        "dim": 2048,
+        "backend": "hf_image_pool",
+        "model": "microsoft/resnet-50",
+    },
     # text encoders (pilot waits for annotated PRISM captions, D-036)
     "deberta-v3-base": {
         "modality": "text",
@@ -140,6 +170,13 @@ REGISTRY: dict[str, dict] = {
         "dim": 768,
         "backend": "sbert",
         "model": "sentence-transformers/all-mpnet-base-v2",
+    },
+    # baseline row for the text pilot, not a candidate (D-094f)
+    "roberta-base": {
+        "modality": "text",
+        "dim": 768,
+        "backend": "hf_mean",
+        "model": "FacebookAI/roberta-base",
     },
     # CLIP text tower for the joint-embedding reference model
     "clip-vit-b-32-text": {

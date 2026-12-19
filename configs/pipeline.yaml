@@ -72,6 +72,7 @@ stages:
     run: >-
       python -m ppc.data.audit data/manifests/finevip_raw.parquet
       data/manifests/prism_raw.parquet --out results/p1/audit.json
+      --image-cache data/images --image-root data/raw/PRISM
     outputs: [results/p1/audit.json]
 
   - name: labels.check     # W5 gate: every source label has a valid mapping row (D-006)
@@ -109,6 +110,77 @@ stages:
       --exclude data/annotations/pilot/pilot_a_blank.csv
     outputs: [data/annotations/sheet_b_blank.csv]
 
+  - name: actions.sheet    # D-094b: blank publication-action sheet for A (all posts, no scores)
+    phase: 1
+    module: ppc.labels.actions
+    run: >-
+      python -m ppc.labels.actions sheet data/manifests/prism_raw.parquet
+      data/annotations/actions/actions_a_blank.csv
+    outputs: [data/annotations/actions/actions_a_blank.csv]
+
+  - name: actions.sheet_b  # B labels actions on the same blind sample as the categories
+    phase: 1
+    module: ppc.labels.actions
+    needs: [data/annotations/sheet_b_blank.csv]
+    run: >-
+      python -m ppc.labels.actions sheet data/manifests/prism_raw.parquet
+      data/annotations/actions/actions_b_blank.csv --only data/annotations/sheet_b_blank.csv
+    outputs: [data/annotations/actions/actions_b_blank.csv]
+
+  - name: actions.agreement # kappa + alpha before adjudication, and the conflicts to adjudicate
+    phase: 1
+    module: ppc.labels.actions
+    needs: [data/annotations/actions/a.csv, data/annotations/actions/b.csv]
+    run: >-
+      python -m ppc.labels.actions agreement data/annotations/actions/a.csv
+      data/annotations/actions/b.csv results/p1/action_agreement.json &&
+      python -m ppc.labels.actions conflicts data/annotations/actions/a.csv
+      data/annotations/actions/b.csv data/annotations/actions/conflicts.csv
+    outputs: [results/p1/action_agreement.json, data/annotations/actions/conflicts.csv]
+
+  - name: actions.reference # agreed + adjudicated actions = the RQ3 reference (never the policy)
+    phase: 1
+    module: ppc.labels.actions
+    needs: [data/annotations/actions/conflicts.csv]
+    run: >-
+      python -m ppc.labels.actions reference data/annotations/actions/a.csv
+      data/annotations/actions/b.csv data/annotations/actions/conflicts.csv
+      data/annotations/actions/reference.csv
+    outputs: [data/annotations/actions/reference.csv]
+
+  - name: scenarios.plan   # D-094c: 100 blank scenario slots (11 categories x 4 evidence x 2 + 12 harmless)
+    phase: 1
+    module: ppc.policy.scenarios
+    run: python -m ppc.policy.scenarios plan data/scenarios/scenarios.csv
+    outputs: [data/scenarios/scenarios.csv]
+
+  - name: scenarios.review_sheet # the reviewer's own sheet: post only, no author action (blind)
+    phase: 1
+    module: ppc.policy.scenarios
+    needs: [data/scenarios/scenarios.csv]
+    run: >-
+      python -m ppc.policy.scenarios review-sheet data/scenarios/scenarios.csv
+      data/scenarios/review.csv
+    outputs: [data/scenarios/review.csv]
+
+  - name: scenarios.check  # coverage, author vs reviewer agreement, open items
+    phase: 1
+    module: ppc.policy.scenarios
+    needs: [data/scenarios/scenarios.csv]
+    run: >-
+      python -m ppc.policy.scenarios check data/scenarios/scenarios.csv
+      --out results/p1/scenarios_check.json
+    outputs: [results/p1/scenarios_check.json]
+
+  - name: scenarios.build  # separate manifest + reference; scored later via score_also, never trained on
+    phase: 1
+    module: ppc.policy.scenarios
+    needs: [data/scenarios/scenarios.csv]
+    run: >-
+      python -m ppc.policy.scenarios build data/scenarios/scenarios.csv
+      data/manifests/scenarios.parquet data/scenarios/reference.csv
+    outputs: [data/manifests/scenarios.parquet, data/scenarios/reference.csv]
+
   - name: labels.agreement
     phase: 1
     module: ppc.labels.agreement
@@ -144,7 +216,7 @@ stages:
     needs: [data/manifests/finevip_fetched.parquet]
     run: >-
       python -m ppc.features.extract --manifest data/manifests/finevip_fetched.parquet
-      --encoders clip-vit-b-32 siglip-vit-b-16 --splits train val
+      --encoders clip-vit-b-32 siglip-vit-b-16 resnet-50 --splits train val
       --summary results/p2/features_finevip.json
     outputs: [results/p2/features_finevip.json]
 
@@ -336,35 +408,48 @@ stages:
       --splits train val --summary results/p2/features_prism.json
     outputs: [results/p2/features_prism.json]
 
-  - name: models.train
+  - name: features.scenarios # D-094c: the scenario manifest, same encoders; test after policy-v1.0
     phase: 2
     gpu: true
+    module: ppc.features.extract
+    needs: [data/manifests/scenarios.parquet, configs/model/encoders.yaml]
+    run: >-
+      python -m ppc.features.extract --manifest data/manifests/scenarios.parquet
+      --encoders-config configs/model/encoders.yaml --image-root data/scenarios
+      --splits val --summary results/p2/features_scenarios.json
+    outputs: [results/p2/features_scenarios.json]
+
+  - name: models.train        # D-093: M1, M2, M4 heads on frozen features; same grid, seed 0 search
+    phase: 2                   # then seeds 0-2. CPU is enough (NumPy heads on cached features)
     module: ppc.models.train
-    run: python -m ppc.models.train -m model=m1_image,m2_text,m3_late,m4_early seed=0,1,2
+    needs: [data/manifests/prism_final.parquet, results/p2/features_prism.json]
+    run: python -m ppc.models.train
     outputs: [results/p2/train/DONE]
 
-  - name: models.calibrate
+  - name: models.calibrate    # temperature vs isotonic per category (grouped CV on val) + M3 fusion
     phase: 2
     module: ppc.models.calibrate
-    run: python -m ppc.models.calibrate split=val
+    needs: [results/p2/train/DONE]
+    run: python -m ppc.models.calibrate
     outputs: [results/p2/calibration/DONE]
 
   - name: models.predict      # calibrated scores per model x seed in the Phase 5 format (D-056)
     phase: 2
-    gpu: true
     module: ppc.models.predict
-    run: python -m ppc.models.predict --splits val --out results/p2/scores  # test: after policy-v1.0
-    outputs: [results/p2/scores/val/M4_seed2.parquet]
+    needs: [results/p2/calibration/DONE]
+    run: python -m ppc.models.predict --splits val  # test: only after tag policy-v1.0 (guard)
+    outputs: [results/p2/scores/val/M4_seed2.parquet, results/p2/val_scores/M4.parquet]
 
   # ---------------------------------------------------------------- Phase 4–5 · policy, evaluation
-  - name: policy.sweep      # RQ4: thresholds chosen on calibrated VALIDATION scores (D-046, D-047)
+  - name: policy.sweep      # RQ4: thresholds per detector on calibrated VALIDATION scores (D-046, D-047)
     phase: 4
     module: ppc.policy.thresholds
-    needs: [results/p2/val_scores.parquet, data/label_mapping.csv]
+    needs: [results/p2/val_scores/M4.parquet, data/label_mapping.csv]
     run: >-
-      python -m ppc.policy.thresholds --scores results/p2/val_scores.parquet
-      --tiers data/label_mapping.csv --out results/p4/thresholds.json
-    outputs: [results/p4/thresholds.json]
+      for m in M1 M2 M3 M4; do python -m ppc.policy.thresholds
+      --scores results/p2/val_scores/$m.parquet --tiers data/label_mapping.csv
+      --out results/p4/thresholds/$m.json || exit 1; done
+    outputs: [results/p4/thresholds/M4.json]
 
   - name: evaluation.val       # rehearsal of the single test run on VALIDATION (allowed any time)
     phase: 5

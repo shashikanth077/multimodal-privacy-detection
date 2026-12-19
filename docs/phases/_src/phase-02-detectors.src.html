@@ -73,6 +73,8 @@
     <tr><td>D-088</td><td>Interim runs reuse the verified encoder of the served release</td><td>proposal · interim only</td></tr>
     <tr><td>D-089</td><td>Sensitivity runs v0.3 (5% cap), v0.4 (5% cap + share 0.25), v0.5 (5% cap, no share); v0.1 re-scored on the same validation set</td><td>proposal</td></tr>
     <tr><td>D-090</td><td>Publish and serve interim v0.4 in place of v0.1</td><td>decided</td></tr>
+    <tr><td>D-093</td><td>M1–M4 chain on frozen features: shared NumPy head, same grid at seed 0, seeds 0–2, grouped-CV calibration, M3 fusion on calibrated scores, plain-YAML configs with Hydra-style overrides</td><td>proposal</td></tr>
+    <tr><td>D-094</td><td>Supervisor plan adopted as additions (α next to κ, human action labels, ~100 scenarios, near-duplicates and licences, McNemar, ResNet/RoBERTa pilot rows); 11 categories, 2 tiers and the κ gate stay</td><td>decided · details proposal</td></tr>
   </table></div>
 
   <h2 id="risks">Risks and fallbacks</h2>
@@ -226,6 +228,7 @@ const STAGES=[
   before:['finevip_fetched.parquet and the image cache on Drive (Phase 1 step 1.6)'],
   do:['Open <code>colab/02_phase2_detectors.ipynb</code> with a T4 GPU and run the pilot cell:',C('python scripts/run_pipeline.py --stages features.finevip pilot.encoders','Colab'),
       'Label space for the pilot only: the 11 FineViP categories, High/Low collapsed, Public excluded (D-037). One class-balanced logistic probe per category, identical for both encoders.',
+      'ResNet-50 (stage features.finevip) is a baseline row, not a candidate (D-094f); RoBERTa-base is the text baseline row when the text pilot runs.',
       'Compare val macro-AP (primary), macro-F1, extraction time and memory; write D-030 and <code>configs/model/encoders.yaml</code> (<code>image: &lt;name&gt;</code>).'],
   expect:{pre:'results/p2/pilot.json\n{"encoders": {"clip-vit-b-32": {"val_macro_ap": …, "val_macro_f1": …, "n_train": …, "n_val": …},\n              "siglip-vit-b-16": {…}},\n "ranking_by_val_macro_ap": [...]}',src:'train + val only; the guard refuses the test split'},
   checks:['pilot.json committed via a colab/results-… PR','D-030 written with the table that justified it','configs/model/encoders.yaml names the chosen image encoder'],
@@ -240,13 +243,13 @@ const STAGES=[
  {n:'2.5',title:'M1 and M2 frozen-feature baselines',week:'W10',hours:8,tags:['after splits-v1'],who:['laptop'],
   goal:'Image-only and text-only heads on cached features, 3 seeds, validation metrics.',
   why:'The quick baseline for RQ1 and the fallback if fine-tuning fails.',
-  do:[C('python -m ppc.models.train -m model=m1_image,m2_text variant=frozen seed=0,1,2','laptop')],
-  expect:{pre:'results/p2/train/m1_image-frozen-s0/metrics.json: {"split": "val", "macro_f1": …, "per_category": {…}}',src:'each file has config, seed, commit, GPU / CPU info'},
-  checks:['3 seeds per model','Every metrics.json says split: val']},
+  do:[C('python -m ppc.models.train --models M1 M2','laptop'),'Built (D-093): <code>ppc.models.train</code> searches the same grid (hidden {0, 256} × lr {1e-3, 3e-3} × weight decay {1e-4, 1e-3}) at seed 0, picks by val macro-AP, then trains seeds 0, 1, 2. Overrides are Hydra-style, e.g. <code>seeds=[0] search.hidden=[0]</code>.','Only posts with BOTH an image and a caption feature are used, for every model, so M1–M4 see the same posts (rule 2).'],
+  expect:{pre:'results/p2/search/M1.json   every tried setting + the selected one\nresults/p2/train/M1_seed0.json   {"seed": 0, "val_uncalibrated": {"macro_ap": …}, "dropped": {…}, "provenance": {…}}\ncheckpoints/p2/M1_seed0.npz    (git-ignored)',src:'numbers appear only after labels-v1; the chain is tested end to end on synthetic features (tests/test_models_m1_m4.py)'},
+  checks:['3 seeds per model','All search settings kept in results/p2/search/','No file mentions the test split']},
  {n:'2.6',title:'Weighted loss for rare categories',week:'W11',hours:4,tags:['after splits-v1'],who:['laptop'],
   goal:'pos_weight per category from train counts, with a cap; compared against unweighted on val.',
   why:'Rare high-risk categories would otherwise be ignored by the loss — the plan requires a weighted loss.',
-  do:['Compute pos_weight = negatives / positives on train; cap it (e.g. 20) to avoid instability; record D-032.'],
+  do:['Built into the head (D-093): pos_weight = min(negatives / positives, 10) from TRAIN counts, saved in each <code>results/p2/train/&lt;M&gt;_seed&lt;k&gt;.json</code>. Early stopping uses the unweighted val loss.'],
   checks:['Weights come from train only and are saved with the run']},
  {n:'2.7',title:'Error check of the baselines',week:'W11',hours:8,tags:['after splits-v1'],who:['you'],
   goal:'Look at false positives and negatives per category on val before building fusion.',
@@ -258,18 +261,18 @@ const STAGES=[
  {n:'2.8',title:'M3 late fusion',week:'W12',hours:6,tags:['after splits-v1'],who:['laptop'],diagram:'fusion',
   goal:'Combine M1 and M2 scores: plain average, then per-category weights.',
   why:'The simplest fusion: if it already matches M4, early fusion adds no value (RQ2).',
-  do:[C('python -m ppc.models.train -m model=m3_late variant=frozen seed=0,1,2','laptop'),'Weights learned on train predictions; average vs weighted selected on val (D-033).'],
+  do:[C('python -m ppc.models.calibrate','laptop'),'Built (D-093): M3 has no head. Per category and seed, p = w·p<sub>M1</sub> + (1−w)·p<sub>M2</sub> on CALIBRATED scores; candidates are the plain average and a weight fitted on val; person-grouped CV inside val decides, ties → average. Not train predictions: the heads were fitted on those posts, so the weight would favour the head that overfits more (D-093, deviation from D-033). Written to <code>results/p2/calibration/M3_seed&lt;k&gt;.json</code>.'],
   checks:['Same M1/M2 checkpoints as their own runs (same seed)']},
  {n:'2.9',title:'M4 early fusion',week:'W12',hours:8,tags:['after splits-v1'],who:['laptop','Colab'],
   goal:'Concatenate image and text embeddings, one multi-label head.',
   why:'The only model that can learn image–caption interactions.',
-  do:[C('python -m ppc.models.train -m model=m4_early variant=frozen seed=0,1,2','laptop')],
+  do:[C('python -m ppc.models.train --models M4','laptop'),'Same head code and grid as M1/M2 on the concatenated features (configs/model/m4_early.yaml).'],
   checks:['Head size comparable to M3\'s two heads combined (fair capacity)'],
   pitfalls:['A much bigger head would confound "fusion type" with "model size".']},
  {n:'2.10',title:'Reference: CLIP joint embedding',week:'W12',hours:4,tags:['after splits-v1'],who:['laptop'],
   goal:'CLIP image + text embeddings from one joint model, same head as M4.',
   why:'Answers whether a jointly trained space beats separate encoders (thesis Section 1.4).',
-  do:[C('python -m ppc.models.train -m model=ref_clip variant=frozen seed=0,1,2','laptop')],checks:['3 seeds, val only']},
+  do:['Not built yet: needs a second encoders file (CLIP image + CLIP text) and its own output name, so it cannot overwrite M4. Planned after the D-030 pilot.'],checks:['3 seeds, val only']},
  {n:'2.11',title:'Optional: cross-attention fusion',week:'W12',hours:4,who:['Colab'],tags:['after splits-v1','GPU'],
   goal:'A small cross-attention block before the M4 head — only if time allows.',
   why:'Second in the cut order; the thesis stands without it.',
@@ -290,15 +293,15 @@ const STAGES=[
  {n:'2.14',title:'Three seeds per final configuration',week:'W14',hours:14,who:['Colab / Kaggle'],tags:['after splits-v1','GPU'],
   goal:'≥ 3 seeds for every final model × variant.',
   why:'Run-to-run variance (incl. GPU nondeterminism) must be smaller than the differences you claim.',
-  do:[C('python -m ppc.models.train -m model=m1_image,m2_text,m3_late,m4_early,ref_clip variant=finetuned seed=0,1,2','Colab / Kaggle')],
+  do:['Frozen-feature runs: <code>seeds: [0, 1, 2]</code> in configs/train/base.yaml (stage <code>models.train</code>). Fine-tuned runs: separate GPU module, not built yet (D-034).'],
   checks:['15 fine-tuned + 15 frozen runs present','Seed spread recorded in a summary JSON']}
 ]},
 {id:'stE',title:'E · Calibrate, check, freeze',sub:'Weeks 14–15 · ≈ 26 h · gate',steps:[
  {n:'2.15',title:'Calibrate scores on validation',week:'W14',hours:8,tags:['after splits-v1'],who:['laptop'],diagram:'calib',
   goal:'Temperature scaling and isotonic regression per model; ECE before and after.',
   why:'The policy layer compares scores with thresholds; uncalibrated scores move every decision.',
-  do:[C('python scripts/run_pipeline.py --stages models.calibrate','laptop'),'Choose the method per model by val ECE (D-035).'],
-  expect:{pre:'results/p2/calibration/m4_early-finetuned.json: {"ece_before": …, "ece_after": …, "method": "temperature"}',src:'fitted on val; test untouched'},
+  do:[C('python scripts/run_pipeline.py --stages models.calibrate models.predict','laptop'),'Built (D-093): per model × seed × category, temperature vs isotonic (isotonic only with ≥ 10 val positives) chosen by person-grouped 5-fold CV ECE inside val; ties → temperature; then fitted on all of val (D-035).','<code>models.predict</code> writes the Phase 5 score files and <code>results/p2/val_scores/&lt;M&gt;.parquet</code> (all seeds pooled) that <code>policy.sweep</code> reads per detector, so thresholds fit the same per-seed scores they are applied to.'],
+  expect:{pre:'results/p2/calibration/M4_seed0.json: {"categories": {"Minors": {"params": {"method": "temperature", "T": …}, "cv_ece": {…}, "val": {"ece_before": …, "ece_after_in_sample": …}}}}',src:'fitted on val; test untouched'},
   checks:['Reliability diagrams generated for every model','Calibrators saved next to the checkpoints']},
  {n:'2.16',title:'Validation results table (no test)',week:'W15',hours:6,tags:['after splits-v1'],who:['laptop'],
   goal:'Generated val tables per model and category with seed spread.',
@@ -367,6 +370,15 @@ Kit.checklist('gateList',[
  'README, roadmap and this page updated via /phase-complete 2'],'p2v2-gate');
 
 const Q=[
+ ['Statistics','Your thresholds are fitted once per detector, but you have three seeds. On which scores?','On all seeds\' validation rows pooled, because Phase 5 applies the threshold to each seed\'s scores. Fitting on seed-averaged scores would fit a smoother distribution than the one tested and shift recall and false-warning rates (D-093, from the methodology review).',''],
+ ['Methodology','How do you make sure M1–M4 see exactly the same posts?','The loader keeps only posts that have BOTH an image and a caption feature, and drops the rest for every model, not just the one that misses a view. The number dropped per modality is saved in each training result, and the evaluation refuses score files whose ids or labels differ (D-093).','Saying "we use the same split" — the same split can still give different posts if one model silently skips missing captions.'],
+ ['Methodology','Why one head implementation for M1, M2 and M4?','So the only difference between them is the input: image features, caption features or both concatenated. Same grid, same seeds, same loss, same early-stopping rule. Any gap is then due to modality or fusion, which is what RQ1 and RQ2 ask (D-093).',''],
+ ['Validity','You search hyperparameters on validation and calibrate on validation. Is validation then used twice?','Yes, and that is stated. Both are allowed (only test is held out); the reported numbers come from test. Calibration choice uses person-grouped cross-validation inside validation, so the method is chosen on out-of-fold predictions, and the out-of-fold ECE is reported next to the in-sample one.','Claiming validation numbers as results; they are a rehearsal only.'],
+ ['Statistics','Why choose between temperature scaling and isotonic regression per category?','Temperature keeps the ranking and has one parameter, so it is safe with few positives; isotonic is more flexible but overfits small samples. Isotonic is only a candidate with at least 10 validation positives; the lower out-of-fold ECE wins and ties go to temperature (D-035, D-093).',''],
+ ['Methodology','How is the late-fusion weight chosen, and why not tune it on test?','Per category, two candidates: the plain average and a weight fitted on calibrated validation scores; person-grouped cross-validation inside validation decides between them, ties go to the average. Training predictions are not used: the heads were fitted on those posts, so the weight would favour whichever head overfits more (D-093). Test is never read before policy-v1.0; the guard refuses it in code.','Fitting the weight on training predictions — it rewards overfitting, not generalisation.'],
+ ['Fairness','M4 has one head on twice as many inputs. Is that a fair comparison with M3?','The grid is the same for every head model and includes a linear head, so capacity is chosen the same way for all. The chosen setting per model is published in results/p2/search/, so an examiner can see if M4 won only by size.',''],
+ ['Reproducibility','The project rules say "Hydra config". Your training uses plain YAML. Why?','Hydra is not installed in CI, and the chain must be testable there. The configs follow the same pattern (base file + one file per model + key=value overrides), and the resolved config, overrides, seed, commit and manifest hash are saved in every result file (D-093). This is a recorded deviation.',''],
+ ['Scope','Is fine-tuning done?','Not yet. The current chain trains heads on frozen features, which is the baseline and fallback. Fine-tuning the last encoder blocks (D-034) is a separate GPU module, planned for after the D-030 pilot.','Claiming fine-tuned results that do not exist.'],
  ['Methodology','You started Phase 2 before your splits were frozen. Isn\'t that tuning before freezing?','Only work that cannot touch unfrozen data started early: code, tests, and the image-encoder pilot on FineViP\'s official train and validation split, which is fixed by the dataset authors and independent of my label scheme. Every M1–M4 run waits for splits-v1, and the test split is locked in code until policy-v1.0 (D-036, D-038).','Say precisely what ran early and why it cannot leak.'],
  ['Validity','How is the test split protected in code?','Every loader that hands labels or features to a model calls assert_split_allowed; it refuses "test" unless the Git tag policy-v1.0 exists. A unit test asserts the tag does not exist yet, so the guard is visibly active, and feature extraction itself refuses test images before the freeze.',''],
  ['Methodology','Why does the pilot use FineViP\'s own categories and not your target categories?','The target categories (D-006) are decided only in Phase 1. The pilot asks a narrower question — which frozen image features carry the most privacy signal — and FineViP\'s 11 categories with High/Low collapsed answer it without depending on D-006 (D-037).',''],

@@ -1,9 +1,11 @@
-"""CLI: python -m ppc.thesis check [--strict] | build | stats [--config …]  (phase 7 and 8 pages).
+"""CLI: python -m ppc.thesis check [--strict] | build | stats | refs [--config …] (P7, P8).
 
 check     placeholders resolve or are listed as missing; no hand-typed numbers in the result
           chapters; every D-xxx exists. --strict also fails on missing values (draft-v1 gate).
 build     check, then thesis/build/thesis.md and (with pandoc) thesis/build/thesis.docx.
 stats     words per chapter against thesis/thesis.yaml word_targets, missing placeholders.
+refs      reference list vs the VGTU minimums (>= 50 sources, all cited, >= 10 recent,
+          >= 20 journal articles); --strict fails on any gap (D-094g).
 """
 
 from __future__ import annotations
@@ -25,12 +27,28 @@ def _print(report: Report) -> None:
 
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m ppc.thesis", description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=["check", "build", "stats"])
+    ap.add_argument("command", choices=["check", "build", "stats", "refs"])
     ap.add_argument("--root", default=".", help="repository root")
     ap.add_argument("--config", default="thesis/thesis.yaml", help="e.g. defence/slides.yaml")
     ap.add_argument("--strict", action="store_true", help="fail on values not available yet")
     a = ap.parse_args(argv)
     cfg = Config.load(Path(a.root).resolve(), a.config)
+
+    if a.command == "refs":
+        from ppc.thesis import refs
+
+        res = refs.check(cfg.bibliography, cfg.chapter_files())
+        print(
+            f"sources {res['entries']} (cited {res['cited_in_text']}), recent {res['recent']}, "
+            f"journal articles {res['journal_articles']}"
+        )
+        for g in res["gaps"]:
+            print(f"GAP     {g}")
+        for k in res["uncited_entries"]:
+            print(f"UNCITED {k}")
+        for k in res["citations_without_entry"]:
+            print(f"NO ENTRY {k}")
+        return 1 if a.strict and not res["ok"] else 0
 
     if a.command == "stats":
         report, _ = process(cfg)

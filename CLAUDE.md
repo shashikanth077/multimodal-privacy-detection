@@ -59,12 +59,16 @@ uv run python -m ppc.labels.agreement a.csv b.csv results/p1/agreement.json
 uv run python -m ppc.data.audit <manifests…> --out results/p1/audit.json   # dataset audit
 uv run python -m ppc.labels.mapping scaffold|check <manifests…>   # mapping rows · W5 gate check
 uv run python -m ppc.labels.annotate sheet|validate|sample|reference …  # annotation workflow
+uv run python -m ppc.labels.actions sheet|validate|agreement|conflicts|reference …  # human action labels, RQ3 reference (D-094)
+uv run python -m ppc.policy.scenarios plan|check|build …   # 100 reviewed policy scenarios (D-094)
 uv run python -m ppc.data.finalize        # final manifests + split report (W8)
 uv run python scripts/freeze.py freeze|verify …   # hash + record a frozen artefact
 # tools/annotator.html — offline annotation tool (open in a browser)
 python scripts/run_pipeline.py --list | --phase N | --stages a b | --all [--dry-run]  # end-to-end pipeline
 uv run python -m ppc.features.extract --manifest … --encoders … --summary …  # feature cache (GPU)
 uv run python -m ppc.models.pilot --summary … --manifest … --out results/p2/pilot.json  # encoder pilot
+uv run python -m ppc.models.train [--models M1 M2 M4] [key=value …]   # M1/M2/M4 heads: grid at seed 0, then seeds (D-093)
+uv run python -m ppc.models.calibrate && uv run python -m ppc.models.predict --splits val  # calibration + M3 fusion → score files
 uv run python -m ppc.policy.thresholds --scores results/p2/val_scores.parquet --out results/p4/thresholds.json  # RQ4 (val only)
 uv run python -m ppc.evaluation.run --config configs/eval/p5.yaml --split val|test  # P5 (test: once, needs policy-v1.0 + frozen policy)
 uv run python -m ppc.evaluation.tables --split val|test   # every RQ table (MD + LaTeX) + reliability figure
@@ -83,7 +87,7 @@ uv run python -m ppc.ops.load_test <api> --n 100 --concurrency 10  # latency per
 # .github/workflows/ops-check.yml = privacy check + log scan (marker never in logs) + load test, manual/weekly
 uv run python -m ppc.runtime info|link    # run metadata · link persistent storage (Drive on Colab)
 uv run python scripts/build_notebooks.py  # regenerate colab/*.ipynb (CI checks with --check)
-uv run python -m ppc.thesis check|stats|build   # P7: thesis/chapters/*.md → numbers from results/ placeholders → .docx (pandoc, D-075/D-078)
+uv run python -m ppc.thesis check|stats|build|refs   # P7: thesis/chapters/*.md → numbers from results/ placeholders → .docx (pandoc, D-075/D-078)
 uv run python -m ppc.thesis build --config defence/slides.yaml   # P8: slides → .pptx, same numbers rule (D-080)
 uv run python -m ppc.defence.bank --out defence/build/question-bank.md [--shuffle N --no-answers]  # P8 drill (D-081)
 cd web && npm run demo:record             # P8: demo video of defence/demo-script.md → defence/build/video/ (D-082)
