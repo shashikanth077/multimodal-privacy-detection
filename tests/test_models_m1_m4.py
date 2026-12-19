@@ -263,6 +263,7 @@ def test_m1_to_m4_end_to_end(cfg: dict) -> None:
     ev = evalrun.evaluate({**ecfg, "out": str(tmp / "p5b")}, "val")
     r3 = ev["by_source"]["prism"]["rq3"]
     assert r3["n"] == len(labelled) and "mcnemar_correct_action" in r3["on_minus_off"]
+    assert r3["by_basis"]["double_annotated"]["n"] == len(labelled)
 
 
 def test_scenarios_scored_but_never_tune(cfg: dict) -> None:

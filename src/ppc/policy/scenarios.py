@@ -3,13 +3,17 @@
 About 100 researcher-authored posts that test the policy layer where real posts are thin:
 every category, image-only, caption-only, cross-modal and image-caption disagreement cases,
 clear and borderline variants, plus harmless posts. The author writes the post and an
-expected action; a second person reviews the action without seeing the policy output;
-disagreements are adjudicated. Scenario results are always reported apart from PRISM and
-FineViP (rule 7) and called "controlled scenarios", never real posts.
+expected action; a second person reviews the action on an own sheet that shows neither the
+policy output nor the author's action (`review-sheet`, then `merge-review`); disagreements
+are adjudicated. Test-scenario actions are written to the reference only after policy-v1.0.
+Scenario results are always reported apart from PRISM and FineViP (rule 7) and called
+"controlled scenarios", never real posts.
 
   python -m ppc.policy.scenarios plan data/scenarios/scenarios.csv          # blank coverage plan
+  python -m ppc.policy.scenarios review-sheet data/scenarios/scenarios.csv <review.csv>
+  python -m ppc.policy.scenarios merge-review data/scenarios/scenarios.csv <review.csv>
   python -m ppc.policy.scenarios check data/scenarios/scenarios.csv \
-      --out results/p4/scenarios_check.json
+      --out results/p1/scenarios_check.json
   python -m ppc.policy.scenarios build data/scenarios/scenarios.csv \
       data/manifests/scenarios.parquet data/scenarios/reference.csv
 The scenario manifest stays separate from the training manifest: `ppc.models.predict` scores
@@ -119,6 +123,37 @@ def check(rows: Sequence[dict], categories: Sequence[str]) -> dict:
     }
 
 
+REVIEW_COLUMNS = (
+    "scenario_id", "category", "evidence", "image_description", "image_file", "caption",
+    "action_reviewer", "reason_reviewer",
+)  # fmt: skip
+
+
+def review_sheet(rows: Sequence[dict], out: str | Path, seed: int = 20261130) -> int:
+    """The reviewer's own sheet: the post only, in a new seeded order. No author action, no
+    author reason, no labels, no split, so the review is blind to the author (D-094c)."""
+    order = np.random.default_rng(seed + 7).permutation(len(rows))
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=REVIEW_COLUMNS, extrasaction="ignore")
+        w.writeheader()
+        for i in order:
+            w.writerow({**rows[i], "action_reviewer": "", "reason_reviewer": ""})
+    return len(rows)
+
+
+def merge_review(rows: list[dict], review: Sequence[dict]) -> list[dict]:
+    by_id = {r["scenario_id"]: r for r in review}
+    missing = [r["scenario_id"] for r in rows if r["scenario_id"] not in by_id]
+    if missing:
+        raise ValueError(f"review sheet misses {len(missing)} scenarios: {missing[:5]}")
+    for r in rows:
+        rv = by_id[r["scenario_id"]]
+        r["action_reviewer"], r["reason_reviewer"] = rv["action_reviewer"], rv["reason_reviewer"]
+    return rows
+
+
 def final_action(r: dict) -> str:
     if r["action_final"]:
         return r["action_final"]
@@ -151,14 +186,32 @@ def build(
         }
     )
     sha = manifest.write(df, manifest_out)
+    # test-scenario actions enter the reference only once the test split is unlocked
+    # (policy-v1.0): before the freeze, nothing downstream can see them (review of D-094)
+    from ppc import guard
+
+    try:
+        guard.assert_split_allowed("test")
+        test_open = True
+    except guard.TestSplitLocked:
+        test_open = False
     Path(reference_out).parent.mkdir(parents=True, exist_ok=True)
+    held = 0
     with Path(reference_out).open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["item_id", "expected_action", "basis"])
         for r in rows:
+            if r["split"] == "test" and not test_open:
+                held += 1
+                continue
             basis = "adjudicated" if r["action_final"] else "agreed"
             w.writerow([f"scenario_{r['scenario_id']}", final_action(r), basis])
-    return {"n_scenarios": len(rows), "manifest_sha256": sha, "rows_in_manifest": len(df)}
+    return {
+        "n_scenarios": len(rows),
+        "manifest_sha256": sha,
+        "rows_in_manifest": len(df),
+        "test_actions_held_until_policy_v1": held,
+    }
 
 
 def main(argv: Sequence[str] | None = None) -> None:
@@ -173,6 +226,12 @@ def main(argv: Sequence[str] | None = None) -> None:
     c = sub.add_parser("check")
     c.add_argument("csv")
     c.add_argument("--out")
+    rs = sub.add_parser("review-sheet")
+    rs.add_argument("csv")
+    rs.add_argument("out")
+    mr = sub.add_parser("merge-review")
+    mr.add_argument("csv")
+    mr.add_argument("review")
     b = sub.add_parser("build")
     b.add_argument("csv")
     b.add_argument("manifest_out")
@@ -185,6 +244,11 @@ def main(argv: Sequence[str] | None = None) -> None:
         rows = plan(cats, a.seed)
         write(rows, a.out)
         print(f"{len(rows)} scenario slots → {a.out}")
+    elif a.cmd == "review-sheet":
+        print(f"{review_sheet(read(a.csv), a.out)} scenarios → {a.out} (no author actions)")
+    elif a.cmd == "merge-review":
+        write(merge_review(read(a.csv), read(a.review)), a.csv)
+        print(f"reviewer actions merged into {a.csv}")
     elif a.cmd == "check":
         rep = check(read(a.csv), cats)
         if a.out:

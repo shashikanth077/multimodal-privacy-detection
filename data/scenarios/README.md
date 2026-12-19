@@ -19,9 +19,10 @@ disagreement) × 2 variants (clear, borderline) + 12 harmless, with a seeded 20%
 | `caption` | author | the post text (may be empty for image_only) |
 | `labels` | author | target categories, `;`-separated (`''` = none) |
 | `action_author`, `reason_author` | author | `no_warning` · `specific_warning` · `request_review` + why |
-| `action_reviewer`, `reason_reviewer` | second person | same, without seeing the policy output |
+| `action_reviewer`, `reason_reviewer` | second person | same, filled on the own sheet from `scenarios.review_sheet` (no author action, no policy output), merged back with `merge-review` |
 | `action_final` | both | only when author and reviewer disagree |
 | `note` | anyone | free text |
 
 Then `scenarios.check` (coverage, agreement, open items → `results/p1/scenarios_check.json`)
-and `scenarios.build` (manifest `data/manifests/scenarios.parquet` + `reference.csv`).
+and `scenarios.build` (manifest `data/manifests/scenarios.parquet` + `reference.csv`; before
+policy-v1.0 only the val scenarios' actions go into `reference.csv`).

@@ -135,7 +135,10 @@ def _filled(rows: list[dict]) -> list[dict]:
     return rows
 
 
-def test_scenario_check_and_build(tmp_path: Path) -> None:
+def test_scenario_check_and_build(tmp_path: Path, monkeypatch) -> None:
+    from ppc import guard
+
+    monkeypatch.setattr(guard, "tag_exists", lambda tag, repo=guard.REPO: False)
     rows = scenarios.plan(CATS)
     rep = scenarios.check(rows, CATS)
     assert not rep["ready"] and rep["n_issues"] > 0
@@ -151,7 +154,31 @@ def test_scenario_check_and_build(tmp_path: Path) -> None:
     df = manifest.read(tmp_path / "s.parquet")
     assert out["n_scenarios"] == len(rows) and set(df["dataset"]) == {"scenarios"}
     assert df["synthetic"].all()
-    assert len(actions.load_reference(tmp_path / "ref.csv")) == len(rows)
+    n_test = sum(r["split"] == "test" for r in rows)
+    assert out["test_actions_held_until_policy_v1"] == n_test  # no policy-v1.0 tag here
+    assert len(actions.load_reference(tmp_path / "ref.csv")) == len(rows) - n_test
+
+
+def test_scenario_review_sheet_is_blind_to_the_author(tmp_path: Path) -> None:
+    rows = _filled(scenarios.plan(CATS))
+    scenarios.review_sheet(rows, tmp_path / "review.csv")
+    review = scenarios.read(tmp_path / "review.csv")
+    assert not {"action_author", "reason_author", "labels", "split"} & set(review[0])
+    assert all(r["action_reviewer"] == "" for r in review)
+    for r in review:
+        r["action_reviewer"], r["reason_reviewer"] = "no_warning", "looks harmless"
+    merged = scenarios.merge_review(rows, review)
+    assert all(r["action_reviewer"] == "no_warning" for r in merged)
+    with pytest.raises(ValueError, match="misses"):
+        scenarios.merge_review(rows, review[:-1])
+
+
+def test_scenario_images_are_git_ignored() -> None:
+    import subprocess
+
+    for f in ("data/scenarios/S001.jpg", "data/scenarios/img/S002.png"):
+        r = subprocess.run(["git", "check-ignore", "-q", f], check=False)
+        assert r.returncode == 0, f"{f} would be committed"
 
 
 # ------------------------------------------------------------------ audit

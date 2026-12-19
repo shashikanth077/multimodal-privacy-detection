@@ -154,6 +154,15 @@ stages:
     run: python -m ppc.policy.scenarios plan data/scenarios/scenarios.csv
     outputs: [data/scenarios/scenarios.csv]
 
+  - name: scenarios.review_sheet # the reviewer's own sheet: post only, no author action (blind)
+    phase: 1
+    module: ppc.policy.scenarios
+    needs: [data/scenarios/scenarios.csv]
+    run: >-
+      python -m ppc.policy.scenarios review-sheet data/scenarios/scenarios.csv
+      data/scenarios/review.csv
+    outputs: [data/scenarios/review.csv]
+
   - name: scenarios.check  # coverage, author vs reviewer agreement, open items
     phase: 1
     module: ppc.policy.scenarios

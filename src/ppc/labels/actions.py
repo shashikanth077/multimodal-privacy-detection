@@ -170,6 +170,12 @@ def load_reference(path: str | Path) -> dict[str, str]:
     return ref
 
 
+def load_basis(path: str | Path) -> dict[str, str]:
+    """How each reference action was decided: agreed / adjudicated / single_annotator."""
+    with Path(path).open(newline="", encoding="utf-8") as f:
+        return {r["item_id"]: r.get("basis") or "unknown" for r in csv.DictReader(f)}
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)

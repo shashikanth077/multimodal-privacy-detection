@@ -32,7 +32,7 @@ from ppc.models import config as mconfig
 from ppc.models import data as mdata
 from ppc.models.heads import Head
 
-PASS_THROUGH = ("expected_action", "disagreement")
+PASS_THROUGH = ("expected_action", "action_basis", "disagreement")
 
 
 def reference_columns(cfg: dict) -> pd.DataFrame:
@@ -42,15 +42,22 @@ def reference_columns(cfg: dict) -> pd.DataFrame:
     paths = cfg.get("action_reference") or []
     paths = [paths] if isinstance(paths, str) else list(paths)
     ref: dict[str, str] = {}
+    basis: dict[str, str] = {}
     for path in paths:
         if Path(path).exists():
+            b = actions.load_basis(path)
             for k, v in actions.load_reference(path).items():
                 if k in ref and ref[k] != v:
                     raise ValueError(f"{k}: two different reference actions")
-                ref[k] = v
+                ref[k], basis[k] = v, b.get(k, "unknown")
     if not ref:
         return pd.DataFrame()
-    return pd.DataFrame({"expected_action": pd.Series(ref, dtype="object")})
+    return pd.DataFrame(
+        {
+            "expected_action": pd.Series(ref, dtype="object"),
+            "action_basis": pd.Series(basis, dtype="object"),
+        }
+    )
 
 
 def _frame(ds: mdata.Dataset, extra: pd.DataFrame) -> pd.DataFrame:

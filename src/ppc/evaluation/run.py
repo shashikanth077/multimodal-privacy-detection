@@ -305,6 +305,28 @@ def rq3(
                 else None
             ),
         }
+    if "action_basis" in first.frame:
+        # D-094b: rows decided by two people (agreed / adjudicated) vs one annotator, so the
+        # reader can see whether RQ3 holds on the double-annotated subset alone
+        basis = first.frame["action_basis"].to_numpy()[rows]
+        out["by_basis"] = {}
+        for name, mask in (
+            ("double_annotated", basis != "single_annotator"),
+            ("single_annotator", basis == "single_annotator"),
+        ):
+            if mask.any():
+                out["by_basis"][name] = {
+                    "n": int(mask.sum()),
+                    **{
+                        label: float(
+                            np.mean([np.mean(a[mask] == expected[mask]) for a in acts[on].values()])
+                        )
+                        for on, label in (
+                            (False, "policy_off_agreement"),
+                            (True, "policy_on_agreement"),
+                        )
+                    },
+                }
     out["on_minus_off"] = {
         "agreement": bootstrap.paired(agree(False), agree(True), groups, **boot),
         "missed_required_rate": bootstrap.paired(missed(False), missed(True), groups, **boot),
