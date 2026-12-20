@@ -10,7 +10,10 @@ cite the decision for every choice; the decision's reason is the justification. 
 ## Data
 
 <!-- FineViP (unit: image) and PRISM (unit: post/person), scenario set (synthetic); access conditions;
-link audit; no real people's posts collected. Phase 1 page; decisions D-006, D-020, D-037. -->
+link audit; no real people's posts collected. Phase 1 page; decisions D-006, D-020, D-037.
+Wording: captions written by the researcher (synthetic scenarios, any author-captioned subset)
+are "controlled captions", never authentic user captions; PRISM is synthetic and reported
+separately (rule 7). -->
 
 ## Label scheme and annotation
 

@@ -245,7 +245,7 @@ export function CheckPage() {
             </Assurance>
             <Assurance icon={<Trash2 size={16} />}>
               {historyOn
-                ? "Only if you tick the box, My Checks keeps the scores and the recommendation, never the post. Entries expire after the retention period shown there, and you can delete them at any time."
+                ? "Only if you tick the box, My Checks keeps the scores and the recommendation, never the post. The scores still show which categories were flagged (for example health), and a caption rule id shows the caption matched a listed word. Entries expire after the retention period shown there, and you can delete them at any time."
                 : "My Checks is switched off on this server, so nothing about your check is kept."}
             </Assurance>
           </Box>

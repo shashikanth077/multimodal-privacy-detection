@@ -27,6 +27,8 @@ Science comes first: the app is capped at ~15% of the hours (≈110 h of ≈760 
 6. **Every run is reproducible:** a Hydra config + fixed seed + commit SHA; ≥3 seeds per model;
    results saved as JSON in `results/` and logged to MLflow (local).
 7. **Report synthetic and real data separately.** State threats to validity; never overclaim.
+   Captions written by the researcher are "controlled captions", never authentic user captions.
+   The caption keyword baseline KW (D-095) is a rule-based baseline: never call it a trained model or M2.
 
 ## Privacy & data rules
 
