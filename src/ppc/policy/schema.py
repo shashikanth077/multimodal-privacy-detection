@@ -99,6 +99,11 @@ class Policy(BaseModel):
     categories: dict[str, Risk]
     baseline: Baseline
     rules: list[Rule]
+    caption_baseline: str | None = Field(
+        default=None,
+        description="repo-relative keyword list the API runs on the caption while the served "
+        "model reads the image only (interim demo, D-095); never set in policy/rules.yaml",
+    )
 
     @model_validator(mode="after")
     def _consistent(self) -> Policy:
@@ -113,6 +118,10 @@ class Policy(BaseModel):
                     f"{r.id}: risk {r.risk!r} differs from the category tier "
                     f"{self.categories[r.category]!r}"
                 )
+        if self.caption_baseline and self.status not in ("mock", "interim"):
+            raise ValueError(
+                "only a mock or interim policy may use the caption keyword baseline (D-095)"
+            )
         return self
 
     @classmethod

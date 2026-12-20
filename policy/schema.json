@@ -135,6 +135,19 @@
     "baseline": {
       "$ref": "#/$defs/Baseline"
     },
+    "caption_baseline": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "repo-relative keyword list the API runs on the caption while the served model reads the image only (interim demo, D-095); never set in policy/rules.yaml",
+      "title": "Caption Baseline"
+    },
     "categories": {
       "additionalProperties": {
         "enum": [

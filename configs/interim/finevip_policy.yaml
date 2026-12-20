@@ -15,3 +15,21 @@ categories:
   Sensitive Interests:    {tier: low,  reason: "The photo may reveal a sensitive interest."}
   Religious Beliefs:      {tier: high, reason: "The photo may reveal religious beliefs. Please review before posting."}
   Minors:                 {tier: high, reason: "The photo may show a child. Please review before posting."}
+# Caption rules for the interim demo (D-095): while the served model reads the image only, the
+# API checks the caption with the keyword baseline (score 1 = a listed word matched, else 0).
+caption:
+  baseline: policy/baselines/caption_keywords.yaml
+  score_at_least: 0.5
+  source: "Caption keyword baseline (D-095), provisional tier (D-051); not a trained model"
+  reasons:
+    Personal Information:    "The caption may contain something that identifies a person, such as an address, a phone number or a document."
+    Financial Information:   "The caption may mention financial information."
+    Health Condition:        "The caption may mention a health condition. Please review before posting."
+    Sensitive Behaviors:     "The caption may mention behaviour some people prefer to keep private."
+    Personal Space:          "The caption may describe a private room or home."
+    Sensitive Occupations:   "The caption may reveal a sensitive occupation."
+    Sensitive Location:      "The caption may say where you are."
+    Sensitive Relationships: "The caption may mention a personal relationship."
+    Sensitive Interests:     "The caption may reveal a sensitive interest or affiliation."
+    Religious Beliefs:       "The caption may reveal religious beliefs. Please review before posting."
+    Minors:                  "The caption may mention a child. Please review before posting."
