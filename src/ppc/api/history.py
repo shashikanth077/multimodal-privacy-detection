@@ -6,6 +6,10 @@ threshold, action and rule id. What is NEVER stored: the image, the caption, any
 fingerprint of either, caption spans or image regions, the client's IP, or any request header
 except a SHA-256 of the browser's random history key.
 
+What the metadata can still reveal (D-095): a category's score and rule id show that the post was
+flagged for that category, and a caption rule id (`C…`, score 1.0) shows that the caption contained
+a listed word of that category (e.g. health). The words themselves are never stored.
+
 Scoping: the web app creates a random key per browser (`X-PPC-Client`) and sends it with
 history requests. The database keeps only its SHA-256, so a stolen database cannot be used to
 read another browser's list. This is separation, not authentication: anyone holding the key
