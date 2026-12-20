@@ -22,6 +22,7 @@ def per_category(y_true: np.ndarray, y_pred: np.ndarray, categories: Sequence[st
     for j, c in enumerate(categories):
         t, p = y_true[:, j].astype(bool), y_pred[:, j].astype(bool)
         tp, fp, fn = int((t & p).sum()), int((~t & p).sum()), int((t & ~p).sum())
+        tn = int((~t & ~p).sum())
         prec, rec = _safe_div(tp, tp + fp), _safe_div(tp, tp + fn)
         f1 = (
             None
@@ -37,6 +38,11 @@ def per_category(y_true: np.ndarray, y_pred: np.ndarray, categories: Sequence[st
             "tp": tp,
             "fp": fp,
             "fn": fn,
+            "tn": tn,
+            # accuracy is dominated by the many negatives of a rare category: read it next to
+            # P/R/F1, never alone (user plan 2026-12-20)
+            "accuracy": _safe_div(tp + tn, tp + fp + fn + tn),
+            "false_positive_rate": _safe_div(fp, fp + tn),
             "precision": prec,
             "recall": rec,
             "f1": f1,

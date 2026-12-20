@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -59,7 +60,7 @@ class KeywordBaseline:
 
 
 def score_split(
-    manifest: Path,
+    manifest: Path | Sequence[Path],
     split: str,
     out: Path,
     keywords: Path = DEFAULT,
@@ -77,7 +78,8 @@ def score_split(
 
     assert_split_allowed(split)
     kb = KeywordBaseline.load(keywords)
-    df = mf.read(manifest)
+    paths = [manifest] if isinstance(manifest, (str, Path)) else list(manifest)
+    df = pd.concat([mf.read(Path(m)) for m in paths], ignore_index=True)
     df = df[df["split"] == split]
     captions = dict(zip(df["item_id"], df["caption"].fillna(""), strict=True))
     if like is not None:
@@ -86,7 +88,7 @@ def score_split(
             raise ValueError(f"{like}: not a {split} score file")
         missing = set(ref["id"]) - set(captions)
         if missing:
-            raise ValueError(f"{len(missing)} ids of {like} are not in {manifest}")
+            raise ValueError(f"{len(missing)} ids of {like} are not in {paths}")
         out_df = ref.drop(columns=[c for c in ref.columns if c.startswith("p_")]).copy()
         for cat in kb.categories:
             if f"y_{cat}" not in out_df:
@@ -108,7 +110,7 @@ def score_split(
     return out
 
 
-def provenance(keywords: Path, manifest: Path, like: Path | None) -> dict:
+def provenance(keywords: Path, manifests: Sequence[Path], like: Path | None) -> dict:
     """What a KW score file was made from: list version and hash, inputs, commit."""
     import hashlib
     import subprocess
@@ -128,8 +130,7 @@ def provenance(keywords: Path, manifest: Path, like: Path | None) -> dict:
         "name": kb.name,
         "version": kb.version,
         "keywords_sha256": sha(keywords),
-        "manifest": str(manifest),
-        "manifest_sha256": sha(manifest),
+        "manifests": {str(m): sha(m) for m in manifests},
         "like": str(like) if like else None,
         "commit": commit,
         "note": "deterministic: the seed files are identical copies so the seed loop can read KW",
@@ -140,7 +141,7 @@ def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="python -m ppc.models.keyword", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("score", help="write a KW score file for one split")
-    s.add_argument("--manifest", type=Path, required=True)
+    s.add_argument("--manifest", type=Path, nargs="+", required=True, help="one or more")
     s.add_argument("--split", default="val")
     s.add_argument("--out", type=Path, default=None, help="output folder")
     s.add_argument("--keywords", type=Path, default=DEFAULT)

@@ -14,6 +14,10 @@ What it computes (thesis RQs; phase page docs/phases/phase-05-evaluation.html):
        unnecessary warnings, consistency across seeds, exact McNemar on correct actions.
 - RQ4  operating point of the frozen policy: post-level high-risk recall, false-warning rate,
        review rate.
+- baselines (D-095): rule-based detectors such as the caption keyword list KW, in their own
+       block and table, never an M row: per-category P/R/F1/accuracy/false-positive rate,
+       macro-F1, high-risk recall, post-level false-warning rate, paired differences
+       M - baseline (own Holm family), and ids of false matches for the error analysis.
 - calibration (ECE, Brier, reliability bins) and an error list (ids only, no content).
 Every block is reported per `source` (e.g. prism, finevip, scenario): synthetic and real
 data are never pooled (CLAUDE.md rule 7).
@@ -104,6 +108,24 @@ def load_all(cfg: dict, split: str, categories: Sequence[str]) -> dict[str, dict
                     "(rule 2: same posts for M1-M4)"
                 )
             out[m][s] = sc
+    return out
+
+
+def load_baselines(
+    cfg: dict, split: str, categories: Sequence[str], ref: Scores
+) -> dict[str, Scores]:
+    """Baseline score files (<name>_seed0.parquet): deterministic rules, one file is enough.
+    They must hold the same posts and labels as M1-M4 (rule 2)."""
+    root = Path(cfg["scores_dir"]) / split
+    out = {}
+    for name in cfg.get("baselines") or {}:
+        sc = load_scores(root / f"{name}_seed0.parquet", split, categories)
+        if not (np.array_equal(sc.ids, ref.ids) and np.array_equal(sc.y, ref.y)):
+            raise EvaluationRefused(
+                f"baseline {name}: posts or labels differ from {cfg['models'][0]} (rule 2); "
+                "write it with --like <M1 score file>"
+            )
+        out[name] = sc
     return out
 
 
@@ -206,6 +228,56 @@ def rq1(
             "per_category_per_seed": {str(s): v for s, v in per_seed.items()},
         }
     return res, metric_fns
+
+
+def baseline_block(
+    name: str,
+    sc: Scores,
+    spec: dict,
+    rows: np.ndarray,
+    high: np.ndarray,
+    categories: Sequence[str],
+    model_fns: dict,
+    boot: dict,
+) -> dict:
+    """One rule-based baseline on the same rows as M1-M4 (D-095). Kept apart from RQ1."""
+    thr = float(spec["threshold"])
+    y, p = sc.y[rows], sc.p[rows]
+    pred = p >= thr
+    groups = sc.groups[rows]
+    arrays = {0: (y, pred, p)}
+    f1 = seed_mean(lambda y, pr, p: macro_f1(y, pr), arrays)
+    hr = seed_mean(lambda y, pr, p: high_recall(y, pr, high), arrays)
+
+    def false_warning(idx: np.ndarray) -> float | None:
+        clean = ~y[idx].any(axis=1)
+        return float(pred[idx][clean].any(axis=1).mean()) if clean.any() else None
+
+    pc = per_category(y, pred, categories)
+    diffs = {}
+    for m in spec.get("compare_to") or []:
+        if m not in model_fns:
+            continue
+        for metric, fn in (("macro_f1", f1), ("high_risk_recall", hr)):
+            diffs[f"{m} - {name} · {metric}"] = bootstrap.paired(
+                fn, model_fns[m][metric], groups, **boot
+            )
+    adj = bootstrap.holm({k: v["p_value"] for k, v in diffs.items()})
+    for k in diffs:
+        diffs[k]["p_holm"] = adj[k]
+    ids = sc.ids[rows]
+    return {
+        "kind": "rule-based baseline, not a trained model (D-095)",
+        "threshold": thr,
+        "macro_f1": bootstrap.ci(f1, groups, **boot),
+        "high_risk_recall": bootstrap.ci(hr, groups, **boot),
+        "false_warning_rate": bootstrap.ci(false_warning, groups, **boot),
+        "per_category": pc,
+        "differences": diffs,
+        "false_matches": {  # ids only: the qualitative look at ambiguous matches
+            c: ids[~y[:, j].astype(bool) & pred[:, j]].tolist() for j, c in enumerate(categories)
+        },
+    }
 
 
 def rq2(metric_fns: dict, comparisons: Sequence[Sequence[str]], groups, boot: dict) -> dict:
@@ -425,6 +497,7 @@ def evaluate(cfg: dict, split: str, rerun_reason: str | None = None) -> dict:
     categories = list(policy.categories)
     high = np.array([policy.categories[c] == "high" for c in categories])
     data = load_all(cfg, split, categories)
+    base = load_baselines(cfg, split, categories, data[cfg["models"][0]][cfg["seeds"][0]])
     thr = {
         m: model_thresholds(Path(cfg["thresholds_dir"]) / f"{m}.json", categories)
         for m in cfg["models"]
@@ -440,6 +513,7 @@ def evaluate(cfg: dict, split: str, rerun_reason: str | None = None) -> dict:
         "policy": {"file": cfg["policy"], "version": policy.version, "status": policy.status},
         "policy_model": pm,
         "models": cfg["models"],
+        "baselines": list(base),
         "seeds": cfg["seeds"],
         "categories": {c: policy.categories[c] for c in categories},
         "bootstrap": {**boot, "unit": "group (person / image / scenario)"},
@@ -454,6 +528,10 @@ def evaluate(cfg: dict, split: str, rerun_reason: str | None = None) -> dict:
             "rq1": r1,
             "rq2": rq2(fns, cfg["comparisons"], first.groups[rows], boot),
             "rq2_mcnemar": rq2_mcnemar(data, thr, rows, categories, cfg["comparisons"]),
+            "baselines": {
+                b: baseline_block(b, sc, cfg["baselines"][b], rows, high, categories, fns, boot)
+                for b, sc in base.items()
+            },
             "rq3": rq3(policy, data[pm], pm, categories, rows, boot),
             "rq4": rq4(policy, data[pm], pm, categories, rows, high, boot),
             "calibration": {

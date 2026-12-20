@@ -303,6 +303,7 @@ const STAGES=[
  ['models.train',2,false,true,'M1, M2, M4 heads on frozen features: same grid searched at seed 0 on val, then seeds 0–2 (D-093); waits for labels-v1 features','results/p2/train/DONE'],
  ['models.calibrate',2,false,true,'Temperature vs isotonic per category by grouped CV on validation; M3 late fusion weights (D-033, D-093)','results/p2/calibration/DONE'],
  ['models.predict',2,false,true,'Calibrated scores per detector × seed for val (+ seed-mean per detector); test is scored only after tag policy-v1.0 (guard)','results/p2/scores/val/M4_seed2.parquet, results/p2/val_scores/M4.parquet'],
+ ['baseline.keyword',2,false,true,'Caption keyword baseline KW (D-095) on the same posts and targets as M1: rule-based, its own table, never an M row; test only after policy-v1.0 (guard)','results/p2/scores/val/KW_seed0.parquet, results/p2/scores/val/KW_PROVENANCE.json'],
  ['policy.sweep',4,false,true,'Threshold sweep and cost-based choice on validation per detector (RQ4); waits for calibrated validation scores; then frozen as policy-v1.0','results/p4/thresholds/M4.json'],
  ['evaluation.val',5,false,true,'Rehearsal of the evaluation on validation: same code, tables marked REHEARSAL (allowed any time)','results/p5/val/DONE'],
  ['evaluation.test',5,false,true,'Single test-set run: RQ1–RQ4, bootstrap CIs, calibration, error ids — refuses without tag policy-v1.0 and a frozen policy','results/p5/test/DONE'],

@@ -89,6 +89,11 @@ def make_scores(root: Path, split: str = "val", seeds=(0, 1)) -> None:
                 df[f"y_{c}"] = y[:, j]
                 df[f"p_{c}"] = p[:, j]
             df.sample(frac=1, random_state=s).to_parquet(root / split / f"{m}_seed{s}.parquet")
+    kw = df.copy()  # rule-based baseline: binary scores, right on 60% of positives (D-095)
+    for j, c in enumerate(CATS):
+        kw[f"p_{c}"] = ((y[:, j] == 1) & (rng.random(n) < 0.6)) | (rng.random(n) < 0.05)
+        kw[f"p_{c}"] = kw[f"p_{c}"].astype(float)
+    kw.to_parquet(root / split / "KW_seed0.parquet")
 
 
 @pytest.fixture
@@ -235,3 +240,39 @@ def test_tables_from_rehearsal_carry_the_banner(setup) -> None:
     tex = (tmp / "tables/rq3_scenario.tex").read_text()
     assert r"\begin{tabular}" in tex and "REHEARSAL" in tex
     assert m["rehearsal"] and (tmp / "tables/DONE").exists()
+
+
+def test_keyword_baseline_has_its_own_block(setup) -> None:
+    cfg, _ = setup
+    res = run.evaluate(cfg, "val")
+    prism = res["by_source"]["prism"]
+    assert "KW" not in prism["rq1"] and res["baselines"] == ["KW"]  # never an M row
+    kw = prism["baselines"]["KW"]
+    assert "not a trained model" in kw["kind"]
+    assert kw["macro_f1"]["estimate"] is not None
+    assert 0 <= kw["false_warning_rate"]["estimate"] <= 1
+    assert {"M2 - KW · macro_f1", "M4 - KW · high_risk_recall"} <= set(kw["differences"])
+    assert all("p_holm" in v for v in kw["differences"].values())
+    pc = kw["per_category"]["health"]
+    assert pc["accuracy"] == (pc["tp"] + pc["tn"]) / (pc["tp"] + pc["fp"] + pc["fn"] + pc["tn"])
+    assert isinstance(kw["false_matches"]["health"], list)
+    m1 = prism["rq1"]["M1"]["per_category_per_seed"]["0"]["health"]
+    assert {"accuracy", "false_positive_rate"} <= set(m1)
+
+
+def test_baseline_must_hold_the_same_posts(setup) -> None:
+    cfg, tmp = setup
+    f = tmp / "scores/val/KW_seed0.parquet"
+    pd.read_parquet(f).iloc[1:].to_parquet(f)
+    with pytest.raises(run.EvaluationRefused, match="baseline KW"):
+        run.evaluate(cfg, "val")
+
+
+def test_tables_include_baseline_and_per_category(setup) -> None:
+    cfg, tmp = setup
+    run.evaluate(cfg, "val")
+    tables.build(tmp / "p5", "val", tmp / "tables")
+    text = (tmp / "tables/baseline_KW_prism.md").read_text()
+    assert "not a trained model" in text and "M2 - KW" in text
+    per = (tmp / "tables/per_category_prism.md").read_text()
+    assert "KW (baseline)" in per and "Accuracy" in per

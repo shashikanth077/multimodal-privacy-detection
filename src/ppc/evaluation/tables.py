@@ -56,6 +56,14 @@ def latex(header: Sequence[str], rows: Sequence[Sequence[str]], caption: str) ->
     return "\n".join(lines) + "\n"
 
 
+KEYS = ("precision", "recall", "f1", "accuracy", "false_positive_rate")
+
+
+def mean_over_seeds(per_seed: dict, category: str, key: str) -> float | None:
+    vals = [v[category][key] for v in per_seed.values()]
+    return None if any(x is None for x in vals) else float(sum(vals) / len(vals))
+
+
 def build_tables(ev: dict) -> dict[str, tuple[list[str], list[list[str]], str]]:
     tables: dict[str, tuple[list[str], list[list[str]], str]] = {}
     for src, b in ev["by_source"].items():
@@ -68,6 +76,40 @@ def build_tables(ev: dict) -> dict[str, tuple[list[str], list[list[str]], str]]:
             f"RQ1 — detectors on {src} ({b['n_posts']} posts, {b['n_groups']} groups); "
             "95% cluster-bootstrap CI, mean over seeds",
         )
+        tables[f"per_category_{src}"] = (
+            ["Detector", "Category", "Precision", "Recall", "F1", "Accuracy", "FP rate"],
+            [
+                [m, c, *(fmt(mean_over_seeds(r["per_category_per_seed"], c, k)) for k in KEYS)]
+                for m, r in b["rq1"].items()
+                for c in ev["categories"]
+            ]
+            + [
+                [f"{n} (baseline)", c, *(fmt(bl["per_category"][c][k]) for k in KEYS)]
+                for n, bl in (b.get("baselines") or {}).items()
+                for c in ev["categories"]
+            ],
+            f"Per-category results on {src} at each detector's validation thresholds, mean "
+            "over seeds; accuracy is dominated by negatives, read it with P/R/F1",
+        )
+        for n, bl in (b.get("baselines") or {}).items():
+            tables[f"baseline_{n}_{src}"] = (
+                ["Baseline", "Macro-F1", "High-risk recall", "False-warning rate"],
+                [
+                    [
+                        n,
+                        fmt_ci(bl["macro_f1"]),
+                        fmt_ci(bl["high_risk_recall"]),
+                        fmt_ci(bl["false_warning_rate"]),
+                    ]
+                ]
+                + [
+                    [k, fmt_ci(v), fmt(v["p_value"]), fmt(v["p_holm"])]
+                    for k, v in bl["differences"].items()
+                ],
+                f"Baseline {n} on {src}: {bl['kind']}; one deterministic run, so no seed "
+                "spread; rows below: paired differences (model - baseline), "
+                "difference [95% CI], p, p (Holm)",
+            )
         tables[f"rq2_{src}"] = (
             ["Comparison", "Difference [95% CI]", "p", "p (Holm)"],
             [[k, fmt_ci(v), fmt(v["p_value"]), fmt(v["p_holm"])] for k, v in b["rq2"].items()],

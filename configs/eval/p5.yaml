@@ -13,6 +13,10 @@ comparisons:                          # RQ2 family, difference = second - first 
   - [M2, M3]
   - [M1, M4]
   - [M2, M4]
+baselines:                            # rule-based baselines: own table, never an M row (D-095)
+  KW:                                 # caption keyword list; deterministic, so seed 0 only
+    threshold: 0.5                    # scores are 0/1, any threshold in (0, 1] is the same
+    compare_to: [M2, M3, M4]          # paired differences M - KW, own Holm family
 bootstrap: {n_boot: 2000, seed: 20261130, alpha: 0.05}   # D-053
 ece_bins: 10                          # D-055
 out: results/p5

@@ -440,6 +440,16 @@ stages:
     run: python -m ppc.models.predict --splits val  # test: only after tag policy-v1.0 (guard)
     outputs: [results/p2/scores/val/M4_seed2.parquet, results/p2/val_scores/M4.parquet]
 
+  - name: baseline.keyword    # D-095: caption keyword list KW on M1's posts and targets (own table)
+    phase: 2
+    module: ppc.models.keyword
+    needs: [results/p2/scores/val/M1_seed0.parquet, policy/baselines/caption_keywords.yaml]
+    run: >-
+      python -m ppc.models.keyword score --split val
+      --manifest data/manifests/prism_final.parquet data/manifests/scenarios.parquet
+      --like results/p2/scores/val/M1_seed0.parquet --seeds 0 1 2
+    outputs: [results/p2/scores/val/KW_seed0.parquet, results/p2/scores/val/KW_PROVENANCE.json]
+
   # ---------------------------------------------------------------- Phase 4–5 · policy, evaluation
   - name: policy.sweep      # RQ4: thresholds per detector on calibrated VALIDATION scores (D-046, D-047)
     phase: 4
@@ -454,7 +464,7 @@ stages:
   - name: evaluation.val       # rehearsal of the single test run on VALIDATION (allowed any time)
     phase: 5
     module: ppc.evaluation.run
-    needs: [results/p2/scores/val/M4_seed2.parquet, results/p4/thresholds/M4.json, policy/rules.yaml]
+    needs: [results/p2/scores/val/M4_seed2.parquet, results/p2/scores/val/KW_seed0.parquet, results/p4/thresholds/M4.json, policy/rules.yaml]
     run: python -m ppc.evaluation.run --config configs/eval/p5.yaml --split val
     outputs: [results/p5/val/DONE]
 
