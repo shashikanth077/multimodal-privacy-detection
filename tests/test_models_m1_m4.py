@@ -246,6 +246,8 @@ def test_m1_to_m4_end_to_end(cfg: dict) -> None:
         seeds=[0, 1],
     )
     ecfg["bootstrap"]["n_boot"] = 100
+    # toy categories (Alpha, ...) have no keyword list; KW is tested in test_evaluation_p5
+    ecfg["baselines"] = {}
     ev = evalrun.evaluate(ecfg, "val")
     assert ev["rehearsal"] and set(ev["by_source"]["prism"]["rq1"]) == {"M1", "M2", "M3", "M4"}
     assert ev["by_source"]["prism"]["rq3"] is None  # no human reference actions yet
