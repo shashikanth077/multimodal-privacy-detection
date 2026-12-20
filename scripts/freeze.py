@@ -3,6 +3,8 @@
   uv run python scripts/freeze.py freeze labels v1 data/label_mapping.csv docs/annotation-guide.md
   uv run python scripts/freeze.py freeze splits v1 data/manifests/finevip_final.parquet \
       data/manifests/prism_final.parquet configs/data/splits.yaml
+  uv run python scripts/freeze.py freeze policy v1.0 policy/rules.yaml policy/schema.json \
+      policy/baselines/caption_keywords.yaml   # the KW list too: the test evaluation checks it
   uv run python scripts/freeze.py verify data/frozen/splits-v1.sha256
 
 Writes data/frozen/<artefact>-<version>.sha256 (sha256sum format, repo-relative paths) and

@@ -94,6 +94,7 @@ def make_scores(root: Path, split: str = "val", seeds=(0, 1)) -> None:
         kw[f"p_{c}"] = ((y[:, j] == 1) & (rng.random(n) < 0.6)) | (rng.random(n) < 0.05)
         kw[f"p_{c}"] = kw[f"p_{c}"].astype(float)
     kw.to_parquet(root / split / "KW_seed0.parquet")
+    (root / split / "KW_PROVENANCE.json").write_text(json.dumps({"keywords_sha256": "abc"}))
 
 
 @pytest.fixture
@@ -205,6 +206,9 @@ def test_test_run_needs_frozen_policy_and_runs_once(setup, monkeypatch) -> None:
         run.evaluate(cfg, "test")
     Path(cfg["policy"]).write_text(yaml.safe_dump({**POLICY, "status": "frozen"}))
     make_scores(tmp / "scores", split="test")
+    frozen = tmp / "policy-v1.0.sha256"  # the keyword list as hashed at the freeze (D-095)
+    frozen.write_text("abc  policy/baselines/caption_keywords.yaml\n")
+    cfg["baselines"]["KW"]["frozen_in"] = str(frozen)
     assert not run.evaluate(cfg, "test")["rehearsal"]
     with pytest.raises(run.EvaluationRefused, match="already evaluated"):
         run.evaluate(cfg, "test")
@@ -246,7 +250,8 @@ def test_keyword_baseline_has_its_own_block(setup) -> None:
     cfg, _ = setup
     res = run.evaluate(cfg, "val")
     prism = res["by_source"]["prism"]
-    assert "KW" not in prism["rq1"] and res["baselines"] == ["KW"]  # never an M row
+    assert "KW" not in prism["rq1"] and list(res["baselines"]) == ["KW"]  # never an M row
+    assert res["baselines"]["KW"]["keywords_sha256"] == "abc"  # provenance recorded
     kw = prism["baselines"]["KW"]
     assert "not a trained model" in kw["kind"]
     assert kw["macro_f1"]["estimate"] is not None
@@ -273,6 +278,40 @@ def test_tables_include_baseline_and_per_category(setup) -> None:
     run.evaluate(cfg, "val")
     tables.build(tmp / "p5", "val", tmp / "tables")
     text = (tmp / "tables/baseline_KW_prism.md").read_text()
-    assert "not a trained model" in text and "M2 - KW" in text
+    assert "not a trained model" in text and "CIs over posts" in text
+    diff = (tmp / "tables/baseline_KW_differences_prism.md").read_text()
+    assert "M2 - KW" in diff and "p (Holm)" in diff
     per = (tmp / "tables/per_category_prism.md").read_text()
     assert "KW (baseline)" in per and "Accuracy" in per
+
+
+@pytest.mark.parametrize("thr", [0.0, 1.5])
+def test_baseline_threshold_must_be_in_range(setup, thr) -> None:
+    cfg, _ = setup
+    cfg["baselines"]["KW"]["threshold"] = thr
+    with pytest.raises(run.EvaluationRefused, match=r"\(0, 1\]"):
+        run.evaluate(cfg, "val")
+
+
+def test_missing_baseline_file_is_refused_before_scores_are_read(setup) -> None:
+    cfg, tmp = setup
+    (tmp / "scores/val/KW_PROVENANCE.json").unlink()
+    with pytest.raises(run.EvaluationRefused, match=r"baseline\.keyword"):
+        run.evaluate(cfg, "val")
+
+
+def test_test_run_needs_the_frozen_keyword_list(setup, monkeypatch) -> None:
+    cfg, tmp = setup
+    make_scores(tmp / "scores", split="test")
+    monkeypatch.setattr(guard, "tag_exists", lambda tag, repo=guard.REPO: True)
+    pol = yaml.safe_load(Path(cfg["policy"]).read_text()) | {"status": "frozen"}
+    Path(cfg["policy"]).write_text(yaml.safe_dump(pol))
+    frozen = tmp / "policy-v1.0.sha256"
+    cfg["baselines"]["KW"]["frozen_in"] = str(frozen)  # absolute path: REPO / abs == abs
+    with pytest.raises(run.EvaluationRefused, match="not in the freeze record"):
+        run.evaluate(cfg, "test")
+    frozen.write_text("def  policy/baselines/caption_keywords.yaml\n")
+    with pytest.raises(run.EvaluationRefused, match="differs from the frozen one"):
+        run.evaluate(cfg, "test")
+    frozen.write_text("abc  policy/baselines/caption_keywords.yaml\n")
+    assert run.evaluate(cfg, "test")["baselines"]["KW"]["keywords_sha256"] == "abc"

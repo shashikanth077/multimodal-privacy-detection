@@ -101,14 +101,16 @@ def build_tables(ev: dict) -> dict[str, tuple[list[str], list[list[str]], str]]:
                         fmt_ci(bl["high_risk_recall"]),
                         fmt_ci(bl["false_warning_rate"]),
                     ]
-                ]
-                + [
+                ],
+                f"Baseline {n} on {src}: {bl['kind']}; {bl['ci_note']}",
+            )
+            tables[f"baseline_{n}_differences_{src}"] = (
+                ["Comparison", "Difference [95% CI]", "p", "p (Holm)"],
+                [
                     [k, fmt_ci(v), fmt(v["p_value"]), fmt(v["p_holm"])]
                     for k, v in bl["differences"].items()
                 ],
-                f"Baseline {n} on {src}: {bl['kind']}; one deterministic run, so no seed "
-                "spread; rows below: paired differences (model - baseline), "
-                "difference [95% CI], p, p (Holm)",
+                f"Paired differences model - {n} on {src} (own Holm family); {bl['ci_note']}",
             )
         tables[f"rq2_{src}"] = (
             ["Comparison", "Difference [95% CI]", "p", "p (Holm)"],
