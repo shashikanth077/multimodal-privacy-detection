@@ -58,6 +58,8 @@ export const analyzeResponse: AnalyzeResponse = {
   model: null,
   analysis_id: null,
   comparison: null,
+  inputs_checked: ["caption"],
+  caption_baseline: null,
   findings: [
     {
       category: "health",

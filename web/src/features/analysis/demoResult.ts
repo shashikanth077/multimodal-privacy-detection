@@ -16,6 +16,8 @@ export function demoResult(variant: Variant): AnalyzeResponse {
     model: null,
     analysis_id: null,
     comparison: null,
+    inputs_checked: [],
+    caption_baseline: null,
     findings: [
       {
         category: "health",

@@ -124,12 +124,52 @@ test("unavailable views say why and no disagreement is claimed", async () => {
     version({ detector: "model", model: "interim-m1", variants: ["M1"] }),
   );
   await checkPost();
-  expect(await screen.findByTestId("view-caption")).toHaveTextContent(
-    "Not available: not served until labels-v1",
-  );
+  expect(await screen.findByTestId("view-caption")).toHaveTextContent("Not trained yet");
+  expect(screen.getByTestId("view-combined")).toHaveTextContent(/M3 \(late fusion\) and M4/);
   expect(vi.mocked(analysis.analyzePost).mock.calls[0][0].variant).toBe("M1");
   expect(screen.getByText(/cannot be compared here/)).toBeInTheDocument();
   expect(screen.queryByText(/disagree on/)).toBeNull();
+});
+
+test("an unread caption is never called fine to share (D-095)", async () => {
+  vi.mocked(analysis.analyzePost).mockResolvedValue({
+    ...analyzeResponse,
+    action: "no_warning",
+    detector: "M1",
+    inputs_checked: ["image"],
+    findings: [],
+  } as AnalyzeResponse);
+  vi.mocked(model.getVersion).mockResolvedValue(
+    version({ detector: "model", model: "interim-m1", variants: ["M1"] }),
+  );
+  await checkPost();
+  expect(await screen.findByText("No warning from the image check")).toBeInTheDocument();
+  expect(screen.getByText(/Your caption was not checked/)).toBeInTheDocument();
+  expect(screen.queryByText("Looks fine to share")).toBeNull();
+});
+
+test("the caption keyword baseline is labelled as a word list, not M2", async () => {
+  vi.mocked(analysis.analyzePost).mockResolvedValue({
+    ...analyzeResponse,
+    detector: "M1",
+    model: "interim-m1",
+    mock: false,
+    inputs_checked: ["image", "caption"],
+    caption_baseline: "caption-keywords kw-1",
+    comparison: [
+      view("image", { categories: analyzeResponse.categories }),
+      view("caption", { detector: "KW", action: "specific_warning", categories: analyzeResponse.categories }),
+      view("combined", { available: false, action: null, reason: "not served until labels-v1" }),
+    ],
+  } as AnalyzeResponse);
+  vi.mocked(model.getVersion).mockResolvedValue(
+    version({ detector: "model", model: "interim-m1", variants: ["M1"] }),
+  );
+  await checkPost();
+  const cap = await screen.findByTestId("view-caption");
+  expect(cap).toHaveTextContent("keyword baseline");
+  expect(cap).toHaveTextContent(/not a trained model/);
+  expect(screen.getByText(/caption was read by a keyword baseline/)).toBeInTheDocument();
 });
 
 test("a check sent before /version answers waits for it and never guesses M4", async () => {

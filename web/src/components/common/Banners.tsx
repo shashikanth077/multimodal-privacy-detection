@@ -19,6 +19,8 @@ export function ProvenanceBanner({ response, demo }: { response: AnalyzeResponse
   return (
     <Alert severity="info" role="note">
       Scores from model {response.model}. Interim models are demo-only and not thesis results (D-049).
+      {response.caption_baseline &&
+        ` The caption was read by a keyword baseline (${response.caption_baseline}): a word list, not a trained model.`}
     </Alert>
   );
 }

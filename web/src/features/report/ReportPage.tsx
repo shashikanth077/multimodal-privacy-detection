@@ -27,15 +27,24 @@ function Overall({
   action,
   children,
   facts,
+  unread,
 }: {
   action: Action;
   children?: React.ReactNode;
+  /** The caption was written but nothing read it: never call the post "fine to share". */
+  unread?: boolean;
   /** Short label/value pairs taken from the API response (never computed beyond counting). */
   facts?: { label: string; value: string }[];
 }) {
   const theme = useTheme();
   const m = ACTION_META[action];
-  const h = USER_HEADLINE[action];
+  const h =
+    unread && action === "no_warning"
+      ? {
+          title: "No warning from the image check",
+          body: "Your caption was not checked: the caption model is not trained yet. Read the caption yourself before you post.",
+        }
+      : USER_HEADLINE[action];
   const Icon = m.icon;
   const color = toneColor(m.tone, theme.palette.mode);
   const dark = theme.palette.mode === "dark";
@@ -90,6 +99,11 @@ function Overall({
           <Typography sx={{ mt: 0.5 }} color="text.secondary">
             {h.body}
           </Typography>
+          {unread && action !== "no_warning" && (
+            <Typography variant="body2" sx={{ mt: 0.5, fontWeight: 600 }}>
+              Only the image was checked; your caption was not read.
+            </Typography>
+          )}
           {children}
         </Box>
       </Box>
@@ -152,12 +166,18 @@ function LatestReport() {
     );
   const r = run.response;
   const withThreshold = r.categories.filter((c) => c.threshold !== null);
+  const read = r.inputs_checked ?? [];
+  const unread = Boolean(run.caption.trim()) && !run.demo && !read.includes("caption");
   const facts = [
+    {
+      label: "Checked",
+      value: read.length ? read.map((x) => (x === "image" ? "image" : "caption")).join(" + ") : "nothing",
+    },
     {
       label: "Above threshold",
       value: `${r.categories.filter((c) => c.above_threshold).length} of ${withThreshold.length} categories`,
     },
-    { label: "Detector", value: r.detector },
+    { label: "Detector", value: r.caption_baseline ? `${r.detector} + caption keywords` : r.detector },
     { label: "Policy", value: r.policy_version },
   ];
   const newPost = () => {
@@ -181,7 +201,7 @@ function LatestReport() {
           </>
         }
       />
-      <Overall action={r.action} facts={facts}>
+      <Overall action={r.action} facts={run.demo ? undefined : facts} unread={unread}>
         <Box sx={{ mt: 1.5, display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
           {reviewed ? (
             <Typography
@@ -234,8 +254,11 @@ function LatestReport() {
 
       <Section title="1. What the detector predicted" id="predictions">
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-          Detector {r.detector}. These are scores only; the recommendation comes from the written policy
-          below.
+          Detector {r.detector}
+          {r.caption_baseline
+            ? " on the image; caption rows come from the keyword baseline (score 1 = a listed word was found)"
+            : ""}
+          . These are scores only; the recommendation comes from the written policy below.
         </Typography>
         <Predictions rows={r.categories} />
       </Section>

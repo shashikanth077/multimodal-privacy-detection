@@ -286,7 +286,13 @@ export function Comparison({ views }: { views: ModalityView[] }) {
                     <Typography variant="h3" sx={{ fontSize: "1rem", fontWeight: 700 }}>
                       {M.title}
                     </Typography>
-                    {v && <Chip size="small" label={v.detector} variant="outlined" />}
+                    {v && (
+                      <Chip
+                        size="small"
+                        label={v.detector === "KW" ? "keyword baseline" : v.detector}
+                        variant="outlined"
+                      />
+                    )}
                   </Box>
                   {!v ? (
                     <Typography variant="body2" color="text.secondary">
@@ -295,6 +301,11 @@ export function Comparison({ views }: { views: ModalityView[] }) {
                   ) : v.available && v.action ? (
                     <>
                       <ActionBadge action={v.action} />
+                      {v.detector === "KW" && (
+                        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                          A word list, not a trained model. The caption model M2 is not trained yet.
+                        </Typography>
+                      )}
                       <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
                         {v.categories.filter((c) => c.above_threshold).length} categor
                         {v.categories.filter((c) => c.above_threshold).length === 1 ? "y" : "ies"} above
@@ -302,9 +313,7 @@ export function Comparison({ views }: { views: ModalityView[] }) {
                       </Typography>
                     </>
                   ) : (
-                    <Typography variant="body2" color="text.secondary">
-                      Not available: {v.reason ?? "this detector is not served."}
-                    </Typography>
+                    <NotAvailable view={key} reason={v.reason} />
                   )}
                 </CardContent>
               </Card>
@@ -391,5 +400,30 @@ export function EvidenceGroups({ findings }: { findings: Finding[] }) {
           </Box>
         ))}
     </Box>
+  );
+}
+
+/** An unavailable view: "Not trained yet" when the server says the thesis labels are missing. */
+function NotAvailable({ view, reason }: { view: ModalityView["view"]; reason: string | null }) {
+  const untrained = Boolean(reason?.includes("labels-v1"));
+  if (!untrained)
+    return (
+      <Typography variant="body2" color="text.secondary">
+        Not available: {reason ?? "this detector is not served."}
+      </Typography>
+    );
+  return (
+    <>
+      <Typography variant="body2" sx={{ fontWeight: 650 }}>
+        Not trained yet
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+        {view === "combined"
+          ? "M3 (late fusion) and M4 (early fusion) are trained once the thesis labels are frozen."
+          : view === "caption"
+            ? "M2 is trained once the thesis labels are frozen."
+            : "The thesis M1 is trained once the thesis labels are frozen."}
+      </Typography>
+    </>
   );
 }
