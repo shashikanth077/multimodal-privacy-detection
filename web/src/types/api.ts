@@ -41,9 +41,13 @@ export interface CategoryResult {
 }
 
 /** One modality's answer for the same post (D-072). Unavailable views carry the reason. */
+/** KW = the caption keyword baseline (D-095): a word list, not a trained model. */
+export type ViewDetector = Variant | "KW";
+export type Input = "image" | "caption";
+
 export interface ModalityView {
   view: "image" | "caption" | "combined";
-  detector: Variant;
+  detector: ViewDetector;
   available: boolean;
   reason: string | null;
   action: Action | null;
@@ -60,6 +64,10 @@ export interface AnalyzeResponse {
   model: string | null;
   findings: Finding[];
   categories: CategoryResult[];
+  /** Which parts of the post were read (detector + caption keyword baseline, D-095). */
+  inputs_checked: Input[];
+  /** Keyword baseline that read the caption, or null. Not a trained model. */
+  caption_baseline: string | null;
   comparison: ModalityView[] | null;
   analysis_id: string | null;
 }
@@ -295,6 +303,8 @@ export const RESPONSE_FIELDS = [
   "model",
   "findings",
   "categories",
+  "inputs_checked",
+  "caption_baseline",
   "comparison",
   "analysis_id",
 ] as const;

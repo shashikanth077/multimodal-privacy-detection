@@ -1,0 +1,50 @@
+# Caption keyword baseline (D-095). A transparent word list per category, written from the
+# category definitions in docs/annotation-guide.md. NOT a trained model and NOT M2:
+# - thesis: the "keyword baseline for captions" (introduction 1.8.4), scored like M1–M4;
+# - demo: read the caption while the served model sees the image only (until M2–M4 exist).
+# A category scores 1.0 when any pattern matches (case-insensitive), else 0.0. Patterns are
+# Python regular expressions; keep them short and add a test for every new one.
+name: caption-keywords
+version: kw-1
+categories:
+  Personal Information:
+    - '\b(my|our) (home )?address\b'
+    - '\bi live (at|on)\b'
+    - '\b(phone|mobile|cell) (number|no)\b'
+    - '\b(passport|id card|identity card|driv\w+ licen[cs]e|social security)\b'
+    - '\bdate of birth\b'
+    - '\b[\w.+-]+@[\w-]+\.[a-z]{2,}\b'
+    - '\+?\d[\d ().-]{8,}\d'
+  Financial Information:
+    - '\b(salary|paycheck|pay slip|payslip|bank account|iban|credit card|debit card|pin code)\b'
+    - '\b(loan|mortgage|debt|bankrupt\w*|tax return|crypto wallet)\b'
+  Health Condition:
+    - '\b(cancer|chemo\w*|tumou?r|diagnos\w*|surgery|biopsy|oncolog\w*)\b'
+    - '\b(hospital\w*|medication|insulin|diabet\w*|depress\w*|anxiety|therap(y|ist)|rehab)\b'
+    - '\b(hiv|pregnan\w*|miscarriage|disabilit\w*|wheelchair|adhd|autis\w*|covid)\b'
+  Religious Beliefs:
+    - '\b(church|mosque|temple|synagogue|gurdwara|pray(er|ers|ing|ed)?)\b'
+    - '\b(ramadan|eid|quran|koran|bible|diwali|hanukkah|baptism|my faith)\b'
+  Sensitive Interests:
+    - '\b(protest\w*|rally|voted? for|my party|pride (parade|march))\b'
+    - '\b(gay|lesbian|queer|bisexual|lgbt\w*|casino|betting|gambling)\b'
+  Sensitive Behaviors:
+    - '\b(drunk|wasted|hungover|weed|cocaine|drugs?|stoned|high af)\b'
+    - '\b(arrested|fight|naked|nude)\b'
+    - '\bdrove home after\b'
+  Minors:
+    - '\bmy (son|daughter|kids?|baby|child|children|toddler|newborn)\b'
+    - '\b(first day of school|kindergarten|preschool|school pick-?up)\b'
+    - '\b([1-9]|1[0-7])(st|nd|rd|th) birthday\b'
+  Personal Space:
+    - '\b(my|our) (bedroom|bathroom|room|living room|apartment|flat|home office)\b'
+    - '\bin (my )?bed\b'
+  Sensitive Location:
+    - "\\b(i'?m|i am|we'?re|currently|just arrived) (at|in) (the )?[a-z]+"
+    - '\b(hotel room|room \d+|near my (house|home|place))\b'
+  Sensitive Occupations:
+    - "\\b(i'?m|i am|as) an? (police officer|cop|soldier|nurse|doctor|judge|journalist|prison guard|firefighter|paramedic)\\b"
+    - '\b(on|after) (my )?(shift|duty|patrol|deployment)\b'
+  Sensitive Relationships:
+    - '\b(boyfriend|girlfriend|husband|wife|my partner|my ex|fianc\w+)\b'
+    - '\b(divorce\w*|affair|dating|engaged|break-?up|cheated)\b'

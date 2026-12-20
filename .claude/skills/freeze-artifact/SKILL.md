@@ -19,7 +19,7 @@ version (default `v1`; policy uses `v1.0`).
 1. Compute SHA-256 of every file that defines the artefact:
    - labels → `data/label_mapping.*`; splits → `data/manifests/*.parquet`;
    - models → the exported weights (hash locally; weights live in Azure Blob, not Git) +
-     their configs; policy → `policy/rules.yaml` + schema; results → `results/**/*.json`.
+     their configs; policy → `policy/rules.yaml` + schema + the caption word list `policy/baselines/caption_keywords.yaml` (thesis baseline KW, D-095); results → `results/**/*.json`.
 2. Write `data/FROZEN.md` (append a section): artefact, version, date, commit, files with
    hashes, and the command that verifies them
    (`sha256sum -c data/frozen/<artefact>-<version>.sha256`). Save that `.sha256` file too.

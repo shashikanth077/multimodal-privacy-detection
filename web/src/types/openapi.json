@@ -26,6 +26,18 @@
             "description": "history entry id (metadata only, D-065); null if not saved",
             "title": "Analysis Id"
           },
+          "caption_baseline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "keyword baseline that read the caption (e.g. 'caption-keywords kw-1'); null when none ran. A word list, not a trained model",
+            "title": "Caption Baseline"
+          },
           "categories": {
             "description": "all policy categories with score, threshold, action",
             "items": {
@@ -64,6 +76,18 @@
               "$ref": "#/components/schemas/Finding"
             },
             "title": "Findings",
+            "type": "array"
+          },
+          "inputs_checked": {
+            "description": "which parts of the post something read: the detector and, while the served model reads the image only, the caption keyword baseline (D-095)",
+            "items": {
+              "enum": [
+                "image",
+                "caption"
+              ],
+              "type": "string"
+            },
+            "title": "Inputs Checked",
             "type": "array"
           },
           "mock": {
@@ -767,7 +791,8 @@
               "M1",
               "M2",
               "M3",
-              "M4"
+              "M4",
+              "KW"
             ],
             "title": "Detector",
             "type": "string"
@@ -813,6 +838,18 @@
         "properties": {
           "baseline": {
             "$ref": "#/components/schemas/Baseline"
+          },
+          "caption_baseline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "repo-relative keyword list the API runs on the caption while the served model reads the image only (interim demo, D-095); never set in policy/rules.yaml",
+            "title": "Caption Baseline"
           },
           "categories": {
             "additionalProperties": {

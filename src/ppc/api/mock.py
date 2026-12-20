@@ -116,4 +116,8 @@ def analyze(image: bytes, caption: str, variant: str, policy_on: bool) -> Analyz
         mock=True,
         findings=findings,
         categories=categories,
+        inputs_checked=[
+            *(["image"] if variant in ("M1", "M3", "M4") else []),
+            *(["caption"] if variant in ("M2", "M3", "M4") else []),
+        ],
     )

@@ -20,6 +20,9 @@ from pydantic import BaseModel, Field
 from ppc.policy.schema import Action, Evidence
 
 Variant = Literal["M1", "M2", "M3", "M4"]
+# KW = the caption keyword baseline (D-095): a word list, not a trained model, never one of M1-M4.
+ViewDetector = Literal["M1", "M2", "M3", "M4", "KW"]
+Input = Literal["image", "caption"]
 
 
 class Region(BaseModel):
@@ -72,7 +75,7 @@ class ModalityView(BaseModel):
     """
 
     view: Literal["image", "caption", "combined"]
-    detector: Variant
+    detector: ViewDetector
     available: bool
     reason: str | None = None
     action: Action | None = None
@@ -90,6 +93,16 @@ class AnalyzeResponse(BaseModel):
     findings: list[Finding]
     categories: list[CategoryResult] = Field(
         default_factory=list, description="all policy categories with score, threshold, action"
+    )
+    inputs_checked: list[Input] = Field(
+        default_factory=list,
+        description="which parts of the post something read: the detector and, while the served "
+        "model reads the image only, the caption keyword baseline (D-095)",
+    )
+    caption_baseline: str | None = Field(
+        default=None,
+        description="keyword baseline that read the caption (e.g. 'caption-keywords kw-1'); "
+        "null when none ran. A word list, not a trained model",
     )
     comparison: list[ModalityView] | None = Field(
         default=None, description="image-only, caption-only and combined views (compare=true)"
