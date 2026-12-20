@@ -243,9 +243,13 @@ def test_compare_reports_views_the_model_cannot_serve(pipeline) -> None:
     views = {v["view"]: v for v in r.json()["comparison"]}
     assert views["image"]["available"] and views["image"]["detector"] == "M1"
     assert views["image"]["categories"] == r.json()["categories"]
-    for name in ("caption", "combined"):
-        assert views[name]["available"] is False and "labels-v1" in views[name]["reason"]
-        assert views[name]["categories"] == [] and views[name]["action"] is None
+    # The interim policy names the caption keyword baseline (D-095): the caption view is that
+    # word list, labelled KW and never M2; the fusion view is still not served.
+    assert views["caption"]["available"] and views["caption"]["detector"] == "KW"
+    assert "not a trained model" in views["caption"]["reason"]
+    combined = views["combined"]
+    assert combined["available"] is False and "labels-v1" in combined["reason"]
+    assert combined["categories"] == [] and combined["action"] is None
 
 
 def test_api_refuses_to_start_with_a_mismatched_policy(pipeline) -> None:

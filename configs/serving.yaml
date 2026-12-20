@@ -3,6 +3,7 @@
 #           <name> → model bundle models/<name>/ in the environment's storage account,
 #                    uploaded by the "Publish model" workflow from a GitHub Release
 #   policy: the policy file the engine applies; must cover exactly the model's categories
+#           (a policy with caption_baseline also reads the caption with the keyword list, D-095)
 # colab/publish_model.sh sets both after a successful interim run.
 model: interim-m1-clip-b32-v0.4
-policy: policy/rules.interim-v0.4.yaml
+policy: policy/rules.interim-v0.4-kw.yaml
