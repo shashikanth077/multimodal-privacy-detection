@@ -450,6 +450,16 @@ stages:
       --like results/p2/scores/val/M1_seed0.parquet --seeds 0 1 2
     outputs: [results/p2/scores/val/KW_seed0.parquet, results/p2/scores/val/KW_PROVENANCE.json]
 
+  - name: baseline.keyword.test  # once, after tag policy-v1.0 froze the list (guard + eval check)
+    phase: 5
+    module: ppc.models.keyword
+    needs: [results/p2/scores/test/M1_seed0.parquet, data/frozen/policy-v1.0.sha256]
+    run: >-
+      python -m ppc.models.keyword score --split test
+      --manifest data/manifests/prism_final.parquet data/manifests/scenarios.parquet
+      --like results/p2/scores/test/M1_seed0.parquet --seeds 0 1 2
+    outputs: [results/p2/scores/test/KW_seed0.parquet, results/p2/scores/test/KW_PROVENANCE.json]
+
   # ---------------------------------------------------------------- Phase 4–5 · policy, evaluation
   - name: policy.sweep      # RQ4: thresholds per detector on calibrated VALIDATION scores (D-046, D-047)
     phase: 4
@@ -471,7 +481,7 @@ stages:
   - name: evaluation.test      # once; refuses without tag policy-v1.0 + frozen policy (rule 1, D-057)
     phase: 5
     module: ppc.evaluation.run
-    needs: [results/p2/scores/test/M4_seed2.parquet, results/p4/thresholds/M4.json, policy/rules.yaml]
+    needs: [results/p2/scores/test/M4_seed2.parquet, results/p2/scores/test/KW_seed0.parquet, results/p4/thresholds/M4.json, policy/rules.yaml]
     run: python -m ppc.evaluation.run --config configs/eval/p5.yaml --split test
     outputs: [results/p5/test/DONE]
 

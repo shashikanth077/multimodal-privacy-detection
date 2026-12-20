@@ -111,19 +111,78 @@ def load_all(cfg: dict, split: str, categories: Sequence[str]) -> dict[str, dict
     return out
 
 
+def baseline_files(cfg: dict, split: str, name: str) -> tuple[Path, Path]:
+    root = Path(cfg["scores_dir"]) / split
+    return root / f"{name}_seed0.parquet", root / f"{name}_PROVENANCE.json"
+
+
+def frozen_sha(sha_file: Path, path: str) -> str | None:
+    """The hash recorded for `path` in a freeze record (sha256sum format, scripts/freeze.py)."""
+    if not sha_file.exists():
+        return None
+    for line in sha_file.read_text().splitlines():
+        parts = line.split(maxsplit=1)
+        if len(parts) == 2 and parts[1].lstrip("*").strip() == path:
+            return parts[0]
+    return None
+
+
+def check_baselines(cfg: dict, split: str) -> dict[str, dict]:
+    """Before any score file is read: every baseline has a valid threshold, its score file
+    and its provenance; on test, the definition it was made from (e.g. the keyword list)
+    must be the one hashed in the freeze record (rule 1, D-095)."""
+    prov = {}
+    for name, spec in (cfg.get("baselines") or {}).items():
+        thr = float(spec["threshold"])
+        if not 0 < thr <= 1:
+            raise EvaluationRefused(f"baseline {name}: threshold {thr} must be in (0, 1]")
+        scores, pfile = baseline_files(cfg, split, name)
+        for f in (scores, pfile):
+            if not f.exists():
+                raise EvaluationRefused(
+                    f"baseline {name}: {f} is missing (pipeline stage baseline.keyword"
+                    + (".test" if split == "test" else "")
+                    + ")"
+                )
+        doc = json.loads(pfile.read_text())
+        if split == "test":
+            sha_file = REPO / spec["frozen_in"] if spec.get("frozen_in") else None
+            want = frozen_sha(sha_file, spec["definition"]) if sha_file else None
+            if want is None:
+                raise EvaluationRefused(
+                    f"baseline {name}: {spec.get('definition')} is not in the freeze record "
+                    f"{spec.get('frozen_in')}; freeze it with policy-v1.0 first"
+                )
+            if doc.get("keywords_sha256") != want:
+                raise EvaluationRefused(
+                    f"baseline {name}: its score file was made from a list that differs from "
+                    "the frozen one; rescore with the frozen list"
+                )
+        prov[name] = doc
+    return prov
+
+
 def load_baselines(
     cfg: dict, split: str, categories: Sequence[str], ref: Scores
 ) -> dict[str, Scores]:
     """Baseline score files (<name>_seed0.parquet): deterministic rules, one file is enough.
-    They must hold the same posts and labels as M1-M4 (rule 2)."""
-    root = Path(cfg["scores_dir"]) / split
+    They must hold the same posts, labels, groups and sources as M1-M4 (rule 2)."""
     out = {}
     for name in cfg.get("baselines") or {}:
-        sc = load_scores(root / f"{name}_seed0.parquet", split, categories)
-        if not (np.array_equal(sc.ids, ref.ids) and np.array_equal(sc.y, ref.y)):
+        sc = load_scores(baseline_files(cfg, split, name)[0], split, categories)
+        same = all(
+            np.array_equal(a, b)
+            for a, b in (
+                (sc.ids, ref.ids),
+                (sc.y, ref.y),
+                (sc.groups, ref.groups),
+                (sc.source, ref.source),
+            )
+        )
+        if not same:
             raise EvaluationRefused(
-                f"baseline {name}: posts or labels differ from {cfg['models'][0]} (rule 2); "
-                "write it with --like <M1 score file>"
+                f"baseline {name}: posts, labels, groups or sources differ from "
+                f"{cfg['models'][0]} (rule 2); write it with --like <M1 score file>"
             )
         out[name] = sc
     return out
@@ -268,6 +327,8 @@ def baseline_block(
     ids = sc.ids[rows]
     return {
         "kind": "rule-based baseline, not a trained model (D-095)",
+        "ci_note": "CIs over posts (cluster bootstrap) only: one deterministic run, no seed "
+        "spread; in differences the model side is the mean over its seeds",
         "threshold": thr,
         "macro_f1": bootstrap.ci(f1, groups, **boot),
         "high_risk_recall": bootstrap.ci(hr, groups, **boot),
@@ -488,6 +549,7 @@ def preflight(cfg: dict, split: str, out_dir: Path, rerun_reason: str | None) ->
                 "the test split was already evaluated; a rerun needs --rerun-reason, which is "
                 "recorded in the results and must be logged in docs/decisions.md (D-057)"
             )
+    cfg["_baseline_provenance"] = check_baselines(cfg, split)
     return policy
 
 
@@ -513,7 +575,7 @@ def evaluate(cfg: dict, split: str, rerun_reason: str | None = None) -> dict:
         "policy": {"file": cfg["policy"], "version": policy.version, "status": policy.status},
         "policy_model": pm,
         "models": cfg["models"],
-        "baselines": list(base),
+        "baselines": {b: cfg["_baseline_provenance"][b] for b in base},
         "seeds": cfg["seeds"],
         "categories": {c: policy.categories[c] for c in categories},
         "bootstrap": {**boot, "unit": "group (person / image / scenario)"},
