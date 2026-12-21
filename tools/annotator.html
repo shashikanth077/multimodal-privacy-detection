@@ -26,7 +26,7 @@ label.file input{display:none}
 .cat .k{font-family:ui-monospace,monospace;font-size:12px;color:var(--muted);text-align:center;border:1px solid var(--line);border-radius:4px}
 .cat .tier{font-size:11px;padding:1px 7px;border-radius:99px;background:var(--surface-2);color:var(--muted)}
 .cat .tier.high{background:var(--bad-soft);color:var(--bad)}
-.ev{display:none;gap:4px;grid-column:2/4}.cat.on .ev{display:flex}
+.ev{display:flex;flex-wrap:wrap;gap:4px;grid-column:2/4}
 .ev button{font:inherit;font-size:12px;padding:2px 8px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer}
 .ev button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 .bar{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin:8px 0}.bar>div{height:100%;background:var(--ok);width:0}
@@ -40,19 +40,19 @@ textarea{width:100%;min-height:52px;background:var(--surface);color:var(--text);
 <body>
 <main>
   <h1>Post annotator — Privacy Post-Check</h1>
-  <p class="muted">Offline tool for <code>docs/annotation-guide.md</code>. Nothing is uploaded: files stay in this browser; work is autosaved locally.
-    Label only what <b>this post</b> shows (image or caption) — never the profile. Blind: you never see another annotator's labels.</p>
+  <p class="muted">Offline tool for <code>docs/annotation-guide.md</code>, schema <code>post-labels-v2</code> (<code>docs/annotation-schema.md</code>). Nothing is uploaded: files stay in this browser; work is autosaved locally.
+    Label only what <b>this post</b> shows (image or caption) — never the profile. Blind: you never see another annotator's labels or any model output.</p>
   <div class="card">
     <div class="row">
       <label class="file">1 · Annotation sheet (CSV)<input type="file" id="fSheet" accept=".csv"></label>
-      <label class="file">2 · Mapping table (data/label_mapping.csv)<input type="file" id="fMap" accept=".csv"></label>
-      <label class="file">3 · Image folder<input type="file" id="fImgs" webkitdirectory multiple></label>
+      <label class="file">2 · Image folder<input type="file" id="fImgs" webkitdirectory multiple></label>
+      <label>3 · Annotator id <input id="who" size="10" placeholder="A or B" style="font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text)"></label>
       <button class="btn primary" id="export">⬇ Export CSV</button>
-      <button class="btn" id="theme">◐</button>
+      <button class="btn" id="theme" aria-label="Switch theme">◐</button>
     </div>
-    <div id="status" class="muted" style="margin-top:8px">Load the sheet, the mapping table and the image folder.</div>
+    <div id="status" class="muted" style="margin-top:8px">Load the sheet and the image folder, and type your annotator id.</div>
     <div class="bar"><div id="bar"></div></div>
-    <div class="muted" style="font-size:13px">Keys: <kbd>1</kbd>…<kbd>9</kbd>, <kbd>0</kbd> toggle category · <kbd>i</kbd>/<kbd>c</kbd>/<kbd>b</kbd> evidence of the last toggled · <kbd>u</kbd> unsure · <kbd>d</kbd> disagreement · <kbd>Enter</kbd> confirm &amp; next · <kbd>←</kbd>/<kbd>→</kbd> move · <kbd>n</kbd> next unconfirmed</div>
+    <div class="muted" style="font-size:13px">Keys: <kbd>1</kbd>…<kbd>5</kbd> category yes/no · <kbd>x</kbd> last category not assessable · <kbd>i</kbd>/<kbd>c</kbd>/<kbd>b</kbd> evidence of the last category · <kbd>a</kbd> all other categories no · <kbd>l</kbd>/<kbd>m</kbd>/<kbd>h</kbd> severity · <kbd>u</kbd> uncertain · <kbd>d</kbd> image–caption disagreement · <kbd>Enter</kbd> confirm &amp; next · <kbd>←</kbd>/<kbd>→</kbd> move · <kbd>n</kbd> next unconfirmed</div>
   </div>
   <div class="layout" id="work" hidden>
     <div class="card">
@@ -62,24 +62,31 @@ textarea{width:100%;min-height:52px;background:var(--surface);color:var(--text);
       <div class="muted" style="font-size:12px" id="iid"></div>
     </div>
     <div class="card">
-      <b>Categories this post discloses</b>
+      <b>Does this post disclose …</b>
       <div id="cats"></div>
+      <div class="row" style="margin:8px 0"><button class="btn" id="rest">All other categories: no (a)</button></div>
+      <div class="row"><b>Severity</b><span id="sev"></span></div>
+      <div class="muted" style="font-size:13px;margin-top:6px">Evidence source (from the categories): <b id="evsrc">—</b>
+        <label style="margin-left:10px"><input type="checkbox" id="fEvU"> evidence uncertain</label></div>
       <div class="flags" style="margin-top:10px">
         <label><input type="checkbox" id="fDis"> image and caption disagree</label>
-        <label><input type="checkbox" id="fUns"> unsure</label>
+        <label><input type="checkbox" id="fUns"> uncertain</label>
       </div>
-      <textarea id="notes" placeholder="notes (optional)"></textarea>
+      <textarea id="notes" placeholder="notes (required when uncertain or not assessable)"></textarea>
       <div id="val"></div>
       <div class="row" style="margin-top:10px"><button class="btn" id="prev">← Prev</button><button class="btn primary" id="next">Confirm &amp; next ↵</button><button class="btn" id="jump">Next unconfirmed</button></div>
     </div>
   </div>
 </main>
 <script>
-const COLS=['item_id','image','caption','labels','evidence','disagreement','unsure','notes'];
-let rows=[],cats=[],tiers={},imgs={},i=0,last=null,sheetName='',done=new Set();
+const CATS=[['C1','C1_identity_personal_information','Identity and Personal Information','high'],['C2','C2_location','Location','low'],['C3','C3_health','Health','high'],['C4','C4_financial_information','Financial Information','low'],['C5','C5_minors','Minors','high']];
+const COLS=['schema_version','dataset_id','post_id','profile_id','image_id','caption_id','image','caption','annotator_id',...CATS.map(c=>c[1]),'severity','evidence_source','category_evidence','image_caption_disagreement','uncertainty_flag','annotation_notes','annotation_timestamp'];
+const SEV=['low','medium','high','not_applicable'],SEVLBL={low:'low',medium:'medium',high:'high',not_applicable:'n/a'};
+let rows=[],imgs={},i=0,last=null,sheetName='',done=new Set();
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 (function(){const t=store.get('theme',null);if(t)document.documentElement.dataset.theme=t;$('theme').onclick=()=>{const c=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');const n=c==='dark'?'light':'dark';document.documentElement.dataset.theme=n;store.set('theme',n)}})();
+$('who').value=store.get('annotator','');$('who').oninput=e=>{store.set('annotator',e.target.value.trim());start()};$('who').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 
 function parseCSV(text){const out=[];let row=[],f='',q=false;
  for(let k=0;k<text.length;k++){const ch=text[k];
@@ -89,53 +96,74 @@ function parseCSV(text){const out=[];let row=[],f='',q=false;
  const head=out.shift()||[];return out.filter(r=>r.length>1||r[0]).map(r=>Object.fromEntries(head.map((h,j)=>[h,r[j]??''])))}
 const esc=v=>/[",\n\r]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':String(v);
 const toCSV=rs=>COLS.join(',')+'\n'+rs.map(r=>COLS.map(c=>esc(r[c]??'')).join(',')).join('\n')+'\n';
-const split=v=>(v||'').split(';').map(s=>s.trim()).filter(Boolean);
-const evMap=r=>Object.fromEntries(split(r.evidence).map(e=>e.split('=').map(s=>s.trim())));
+const catEv=r=>Object.fromEntries((r.category_evidence||'').split(';').map(s=>s.trim()).filter(Boolean).map(e=>e.split('=').map(s=>s.trim())));
+const pos=r=>CATS.filter(c=>r[c[1]]==='1').map(c=>c[0]);
+function combined(r){const E=catEv(r),s=new Set(pos(r).map(c=>E[c]).filter(Boolean));if(!pos(r).length)return'none';if(s.has('both')||(s.has('image')&&s.has('caption')))return'both';return s.size?[...s][0]:''}
+function derive(r){const P=pos(r);r.evidence_source=r.evidence_source==='uncertain'?'uncertain':combined(r);
+ if(!P.length&&r.severity&&r.severity!=='not_applicable')r.severity='';if(!P.length&&CATS.every(c=>r[c[1]]!==''))r.severity='not_applicable';if(P.length&&r.severity==='not_applicable')r.severity='';
+ const E=catEv(r);r.category_evidence=P.filter(c=>E[c]).map(c=>c+'='+E[c]).join(';');
+ if(CATS.some(c=>r[c[1]]==='null'))r.uncertainty_flag='1'}
 
 $('fSheet').onchange=async e=>{const f=e.target.files[0];if(!f)return;sheetName=f.name;rows=parseCSV(await f.text());
- const miss=COLS.filter(c=>!(rows[0]&&c in rows[0]));if(miss.length){alert('Sheet is missing columns: '+miss.join(', '));rows=[];return}
- const saved=store.get('ann:'+sheetName,null);if(saved&&saved.rows&&saved.rows.length===rows.length&&confirm('Restore autosaved work for '+sheetName+'?')){rows=saved.rows;done=new Set(saved.done||[]);i=saved.i||0}
+ const miss=COLS.filter(c=>!(rows[0]&&c in rows[0]));if(miss.length){alert('Not a post-labels-v2 sheet; missing columns: '+miss.join(', '));rows=[];return}
+ const saved=store.get('ann2:'+sheetName,null);if(saved&&saved.rows&&saved.rows.length===rows.length&&confirm('Restore autosaved work for '+sheetName+'?')){rows=saved.rows;done=new Set(saved.done||[]);i=saved.i||0}
  start()};
-$('fMap').onchange=async e=>{const f=e.target.files[0];if(!f)return;const m=parseCSV(await f.text()).filter(r=>r.decision==='map'&&r.target_category);
- tiers={};m.forEach(r=>tiers[r.target_category]=r.risk_tier);cats=Object.keys(tiers).sort();
- if(!cats.length)alert('No mapped categories in this table yet (decision=map). Fill D-006 first.');start()};
 $('fImgs').onchange=e=>{imgs={};for(const f of e.target.files){const p=f.webkitRelativePath||f.name;imgs[p]=f;imgs[f.name]=imgs[f.name]||f}start()};
 
 function findImg(path){const clean=path.replace(/^\.\//,'');const hit=Object.keys(imgs).find(k=>k.endsWith('/'+clean)||k===clean);return imgs[hit]||imgs[clean.split('/').pop()]}
-function start(){$('status').textContent=`${rows.length} posts · ${cats.length} categories · ${Object.keys(imgs).length?Object.keys(imgs).length+' image files':'no image folder'}`;
- if(rows.length&&cats.length){$('work').hidden=false;show()}}
-function save(){store.set('ann:'+sheetName,{rows,done:[...done],i})}
-function validate(r){const L=split(r.labels),E=evMap(r),p=[];L.forEach(c=>{if(!E[c])p.push('choose the evidence for '+c)});
+function who(){return $('who').value.trim()}
+function start(){$('status').textContent=`${rows.length} posts · ${Object.keys(imgs).length?Object.keys(imgs).length+' image files':'no image folder'} · annotator ${who()||'not set'}`;
+ if(rows.length&&who()){$('work').hidden=false;show()}}
+function save(){store.set('ann2:'+sheetName,{rows,done:[...done],i})}
+function validate(r){const p=[],P=pos(r),E=catEv(r);
+ CATS.forEach(c=>{if(!['1','0','null'].includes(r[c[1]]))p.push(c[0]+' '+c[2]+': choose yes, no or not assessable')});
+ P.forEach(c=>{if(!E[c])p.push('choose the evidence (image / caption / both) for '+c)});
+ if(P.length&&!['low','medium','high'].includes(r.severity))p.push('choose the severity (low / medium / high)');
+ if((r.uncertainty_flag==='1'||r.evidence_source==='uncertain')&&!(r.annotation_notes||'').trim())p.push('write one line in notes: why uncertain / not assessable');
  return p}
 let url=null;
-function show(){const r=rows[i];$('pos').textContent=`Post ${i+1} / ${rows.length}`;$('iid').textContent=r.item_id;$('cap').textContent=r.caption;
+function show(){const r=rows[i];$('pos').textContent=`Post ${i+1} / ${rows.length}`;$('iid').textContent=r.post_id;$('cap').textContent=r.caption;
  const f=findImg(r.image||'');if(url)URL.revokeObjectURL(url);if(f){url=URL.createObjectURL(f);$('img').src=url;$('img').hidden=false;$('noimg').hidden=true}else{$('img').hidden=true;$('noimg').hidden=false}
- const L=new Set(split(r.labels)),E=evMap(r);$('cats').innerHTML='';
- cats.forEach((c,k)=>{const d=document.createElement('div');d.className='cat'+(L.has(c)?' on':'');const key=k<9?String(k+1):k===9?'0':'';
-  d.innerHTML=`<span class="k">${key}</span><span>${c}</span><span class="tier ${tiers[c]}">${tiers[c]||''}</span><span class="ev">${['image','caption','both'].map(s=>`<button data-s="${s}" aria-pressed="${E[c]===s}">${s}</button>`).join('')}</span>`;
-  d.onclick=ev=>{if(ev.target.dataset.s){setEv(c,ev.target.dataset.s)}else toggle(c)};$('cats').appendChild(d)});
- $('fDis').checked=r.disagreement==='1';$('fUns').checked=r.unsure==='1';$('notes').value=r.notes||'';
- const isDone=done.has(r.item_id);$('state').innerHTML=isDone?'<span class="status-done">✓ confirmed</span>':'<span class="status-open">● open</span>';
+ const E=catEv(r);$('cats').innerHTML='';
+ CATS.forEach(([id,col,name,tier],k)=>{const v=r[col],d=document.createElement('div');d.className='cat'+(v==='1'?' on':'');
+  const b=(val,lbl)=>`<button data-v="${val}" aria-pressed="${v===val}">${lbl}</button>`;
+  d.innerHTML=`<span class="k">${k+1}</span><span>${id} · ${name} <span class="tier ${tier}">${tier}</span></span><span class="ev" style="display:flex">${b('1','yes')}${b('0','no')}${b('null','not assessable')}</span>`+
+   (v==='1'?`<span class="ev" style="display:flex">evidence: ${['image','caption','both'].map(s=>`<button data-s="${s}" aria-pressed="${E[id]===s}">${s}</button>`).join('')}</span>`:'');
+  d.onclick=ev=>{if(ev.target.dataset.s)setEv(id,ev.target.dataset.s);else if(ev.target.dataset.v!==undefined)setVal(id,ev.target.dataset.v)};$('cats').appendChild(d)});
+ $('sev').innerHTML=SEV.map(s=>`<button class="btn" data-sev="${s}" aria-pressed="${r.severity===s}" style="${r.severity===s?'background:var(--accent);color:#fff;border-color:var(--accent)':''}">${SEVLBL[s]}</button>`).join(' ');
+ $('sev').querySelectorAll('button').forEach(b=>b.onclick=()=>setSev(b.dataset.sev));
+ $('evsrc').textContent=r.evidence_source||'—';$('fEvU').checked=r.evidence_source==='uncertain';
+ $('fDis').checked=r.image_caption_disagreement==='1';$('fUns').checked=r.uncertainty_flag==='1';$('notes').value=r.annotation_notes||'';
+ const isDone=done.has(r.post_id);$('state').innerHTML=isDone?'<span class="status-done">✓ confirmed</span>':'<span class="status-open">● open</span>';
  const p=validate(r);$('val').innerHTML=p.length?`<div class="warn">${p.join('<br>')}</div>`:'';
- $('bar').style.width=(done.size/rows.length*100)+'%';$('status').textContent=`${done.size} of ${rows.length} confirmed · ${cats.length} categories`}
-function toggle(c){const r=rows[i];const L=split(r.labels),E=evMap(r);
- if(L.includes(c)){r.labels=L.filter(x=>x!==c).join(';');delete E[c]}else{L.push(c);r.labels=L.join(';');last=c}
- r.evidence=Object.entries(E).filter(([k])=>split(r.labels).includes(k)).map(([k,v])=>k+'='+v).join(';');done.delete(r.item_id);save();show()}
-function setEv(c,s){const r=rows[i];const E=evMap(r);E[c]=s;r.evidence=Object.entries(E).map(([k,v])=>k+'='+v).join(';');last=c;save();show()}
-function confirmNext(){const r=rows[i];r.notes=$('notes').value;const p=validate(r);if(p.length){$('val').innerHTML=`<div class="warn">${p.join('<br>')}</div>`;return}
- done.add(r.item_id);if(i<rows.length-1)i++;save();show()}
-$('fDis').onchange=e=>{rows[i].disagreement=e.target.checked?'1':'';save()};$('fUns').onchange=e=>{rows[i].unsure=e.target.checked?'1':'';save()};
-$('notes').oninput=e=>{rows[i].notes=e.target.value;save()};
-$('next').onclick=confirmNext;$('prev').onclick=()=>{if(i>0){i--;save();show()}};
-$('jump').onclick=()=>{const k=rows.findIndex((r,j)=>j>i&&!done.has(r.item_id));const k2=k>=0?k:rows.findIndex(r=>!done.has(r.item_id));if(k2>=0){i=k2;save();show()}};
-document.addEventListener('keydown',e=>{if(!rows.length||!cats.length||e.target.tagName==='TEXTAREA')return;
- if(/^[0-9]$/.test(e.key)){const k=e.key==='0'?9:+e.key-1;if(cats[k])toggle(cats[k])}
- else if(['i','c','b'].includes(e.key)&&last){setEv(last,{i:'image',c:'caption',b:'both'}[e.key])}
- else if(e.key==='u'){$('fUns').click()}else if(e.key==='d'){$('fDis').click()}
+ $('bar').style.width=(done.size/rows.length*100)+'%';$('status').textContent=`${done.size} of ${rows.length} confirmed · annotator ${who()}`}
+function touch(r){done.delete(r.post_id);derive(r);save();show()}
+function setVal(id,v){const r=rows[i];const c=CATS.find(c=>c[0]===id);r[c[1]]=v;last=id;touch(r)}
+function cycle(id){const r=rows[i];const c=CATS.find(c=>c[0]===id);setVal(id,r[c[1]]==='1'?'0':'1')}
+function setEv(id,s){const r=rows[i];const E=catEv(r);E[id]=s;r.category_evidence=Object.entries(E).map(([k,v])=>k+'='+v).join(';');last=id;if(r.evidence_source==='uncertain')r.evidence_source='';touch(r)}
+function setSev(s){const r=rows[i];r.severity=s;touch(r)}
+function rest(){const r=rows[i];CATS.forEach(c=>{if(r[c[1]]==='')r[c[1]]='0'});touch(r)}
+function confirmNext(){const r=rows[i];r.annotation_notes=$('notes').value;derive(r);const p=validate(r);if(p.length){$('val').innerHTML=`<div class="warn">${p.join('<br>')}</div>`;return}
+ r.annotator_id=who();r.schema_version='post-labels-v2';r.annotation_timestamp=new Date().toISOString();
+ if(r.image_caption_disagreement!=='1')r.image_caption_disagreement='0';if(r.uncertainty_flag!=='1')r.uncertainty_flag='0';
+ done.add(r.post_id);if(i<rows.length-1)i++;save();show()}
+$('fDis').onchange=e=>{rows[i].image_caption_disagreement=e.target.checked?'1':'0';done.delete(rows[i].post_id);save();show()};
+$('fUns').onchange=e=>{rows[i].uncertainty_flag=e.target.checked?'1':'0';touch(rows[i])};
+$('fEvU').onchange=e=>{const r=rows[i];r.evidence_source=e.target.checked?'uncertain':'';touch(r)};
+$('notes').oninput=e=>{rows[i].annotation_notes=e.target.value;save()};
+$('rest').onclick=rest;$('next').onclick=confirmNext;$('prev').onclick=()=>{if(i>0){i--;save();show()}};
+$('jump').onclick=()=>{const k=rows.findIndex((r,j)=>j>i&&!done.has(r.post_id));const k2=k>=0?k:rows.findIndex(r=>!done.has(r.post_id));if(k2>=0){i=k2;save();show()}};
+document.addEventListener('keydown',e=>{if(!rows.length||!who()||['TEXTAREA','INPUT'].includes(e.target.tagName))return;
+ if(/^[1-5]$/.test(e.key))cycle(CATS[+e.key-1][0]);
+ else if(e.key==='x'&&last)setVal(last,'null');
+ else if(['i','c','b'].includes(e.key)&&last)setEv(last,{i:'image',c:'caption',b:'both'}[e.key]);
+ else if(e.key==='a')rest();else if(['l','m','h'].includes(e.key))setSev({l:'low',m:'medium',h:'high'}[e.key]);
+ else if(e.key==='u')$('fUns').click();else if(e.key==='d')$('fDis').click();
  else if(e.key==='Enter'){e.preventDefault();confirmNext()}else if(e.key==='ArrowRight'){if(i<rows.length-1){i++;save();show()}}
- else if(e.key==='ArrowLeft'){if(i>0){i--;save();show()}}else if(e.key==='n'){$('jump').click()}});
-$('export').onclick=()=>{if(!rows.length)return;const open=rows.length-done.size;if(open&&!confirm(open+' posts are not confirmed yet. Export anyway?'))return;
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([toCSV(rows)],{type:'text/csv'}));a.download=sheetName.replace(/\.csv$/,'')+'-annotated.csv';a.click()};
+ else if(e.key==='ArrowLeft'){if(i>0){i--;save();show()}}else if(e.key==='n')$('jump').click()});
+$('export').onclick=()=>{if(!rows.length)return;const open=rows.length-done.size;if(open&&!confirm(open+' posts are not confirmed yet. Export anyway? (Unconfirmed posts stay blank and are reported as not annotated.)'))return;
+ const out=rows.map(r=>done.has(r.post_id)?r:Object.assign({},r,Object.fromEntries(COLS.slice(COLS.indexOf('annotator_id')).map(c=>[c,'']))));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([toCSV(out)],{type:'text/csv'}));a.download=sheetName.replace(/_blank\.csv$|\.csv$/,'')+'-'+who()+'.csv';a.click()};
 </script>
 </body>
 </html>

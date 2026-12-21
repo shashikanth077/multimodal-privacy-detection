@@ -199,8 +199,11 @@ input[type=range]{width:100%;accent-color:var(--accent)}
   <h2 id="decisions">Decisions in this phase</h2>
   <div class="card scrollx"><table>
     <tr><th>ID</th><th>Decision</th><th>Status</th></tr>
-    <tr><td>D-006</td><td>Target categories and tiers (<code>data/label_mapping.csv</code>, step 1.10)</td><td>decided · supervisor · 2026-12-15</td></tr>
-    <tr><td>D-008</td><td>Second annotator</td><td><b>open</b> · by W6</td></tr>
+    <tr><td>D-006</td><td>Target categories and tiers (<code>data/label_mapping.csv</code>, step 1.10)</td><td>decided · supervisor · 2026-12-15 · <b>revised by D-096</b></td></tr>
+    <tr><td>D-096</td><td>Five categories C1–C5 (Identity, Location, Health, Financial, Minors) replace the 11; mapping of every FineViP label and PRISM attribute with a reason; ambiguous rows marked</td><td>decided · supervisor-approved (reported 2026-12-21) · per-label mapping = proposal</td></tr>
+    <tr><td>D-097</td><td>Schema <code>post-labels-v2</code>: C1–C5 as 1 / 0 / null, severity, evidence, ids, timestamps; validation report; null never a negative</td><td>decided (user) · null handling + severity scale = proposal</td></tr>
+    <tr><td>D-098</td><td>Pilot size: 40 posts × 2 annotators (repo) vs 50 × 3 (Introduction draft)</td><td><b>open</b> · supervisor</td></tr>
+    <tr><td>D-008</td><td>Second annotator</td><td>B available (user, 2026-12-21); name to record</td></tr>
     <tr><td>D-015</td><td>Seeded 70/15/15 group split for PRISM and scenarios</td><td>decided</td></tr>
     <tr><td>D-016</td><td>≥ 200-post blind sample for B; κ per category; &lt; 0.60 → refine, report both rounds</td><td>decided</td></tr>
     <tr><td>D-017</td><td>Dead FineViP links dropped and counted; &lt; 70% open → VISPR / PrivacyAlert</td><td>decided</td></tr>
@@ -512,12 +515,12 @@ const STAGES=[
   before:['Read <code>results/p1/label_inventory_finevip.csv</code> (definitions) and a sample of PRISM posts'],
   do:['Use the matrix above as a starting proposal: strong links become shared categories; weak links need a written rule or exclusion.','Decide D-023: map <code>X-H</code> and <code>X-L</code> to category X with one law-based tier; keep the FineViP level as instance severity.','Write the decision with reasons into docs/decisions.md (D-006, D-023) and show it to your supervisor.'],
   checks:['Each category has one tier and a source (Tsaprazlis et al., 2026)','Every PRISM attribute is mapped or excluded with a reason','Supervisor agreed (note the date)'],
-  pitfalls:['FineViP "Sensitive Occupations" ≠ any occupation; "Sensitive Interests" ≠ any hobby. Narrow definitions or the categories mean different things on each side.'],decisions:['D-006','D-023']},
+  pitfalls:['FineViP "Sensitive Occupations" ≠ any occupation; "Sensitive Interests" ≠ any hobby. Narrow definitions or the categories mean different things on each side.','<b>Revised 2026-12-21 (D-096):</b> five categories C1–C5. FineViP Personal Information-L, Financial Information-L, Minors-L, Sensitive Location-L and Personal Space are not mapped (meaning differs from the guide); the five categories outside the taxonomy are excluded. Ambiguous mapped rows say AMBIGUOUS in their reason.'],decisions:['D-006','D-023','D-096']},
  {n:'1.11',title:'Fill the mapping table and pass the W5 gate check',week:'W5',hours:5,who:['you'],tags:['gate'],
   goal:'A valid mapping table: every row decided, mapped rows with target, tier, tier source and reason.',
   why:'finalize refuses unmapped labels; this check is the gate before annotation starts.',
   do:['Edit <code>data/label_mapping.csv</code> (decision = map / exclude).',C('python scripts/run_pipeline.py --stages labels.check','laptop')],
-  expect:{pre:'{"valid": true, "rows": 35, "mapped": …, "excluded": …,\n "categories": {"health": "high", …}, "problems": []}',src:'results/p1/mapping_check.json'},
+  expect:{pre:'{"valid": true, "rows": 35, "mapped": 9, "excluded": 26,\n "categories": {"Financial Information": "low", "Health": "high",\n  "Identity and Personal Information": "high", "Location": "low", "Minors": "high"}, "problems": []}',src:'results/p1/mapping_check.json (D-096)'},
   checks:['valid: true and problems empty','No profile row mapped without requires_post_evidence (the code refuses it)'],
   pitfalls:['If the check fails, the runner deletes the half-written JSON so the stage is not marked done.']},
  {n:'1.12',title:'Write category definitions in the annotation guide',week:'W5',hours:6,who:['you'],
@@ -529,17 +532,17 @@ const STAGES=[
   goal:'A blind, shuffled sheet with all post-level items.',
   why:'Shuffling stops you seeing one person\'s posts together; blindness to profiles prevents priming (D-026).',
   do:[C('python scripts/run_pipeline.py --stages annotate.sheet','laptop')],
-  expect:{pre:'wrote data/annotations/sheet_a_blank.csv: 1534 posts',src:'columns: item_id, image, caption, labels, evidence, disagreement, unsure, notes'},
+  expect:{pre:'wrote data/annotations/sheet_a_blank.csv: 1534 eligible posts (1534 in the manifests)',src:'schema post-labels-v2 (docs/annotation-schema.md): ids, C1–C5 as 1/0/null, severity, evidence, flags, notes, annotator, timestamp; eligibility in results/p1/prism_eligibility.json'},
   checks:['No profile attribute appears anywhere in the sheet','Same seed → same order (rerun gives an identical file)']},
  {n:'1.13a',title:'Pilot: 40 posts by A, B and A again, then refine the guide',week:'W5–W6',hours:6,who:['you','annotator B','laptop'],tags:['before 1.14'],diagram:'kappa',
   goal:'Find unclear categories on a small batch before 1,534 posts are labelled with them.',
   why:'Every change to the guide after the full annotation means relabelling. A pilot shows, cheaply, which definitions two people (or you on two days) read differently. Its κ is a guide check, not the reported agreement: that stays the ≥ 200-post blind sample of D-016.',
   before:['Guide read once in full (categories + boundary rules)','If possible: annotator B named (D-008) and given only the guide'],
   do:['Generate the three blank pilot copies — the same 40 random posts, each copy in its own order (already in the repo):',C('python scripts/run_pipeline.py --stages annotate.pilot','laptop'),
-   '<b>Day 1 — you:</b> open <code>tools/annotator.html</code>, load <code>data/annotations/pilot/pilot_a_blank.csv</code>, the mapping table and the image folder; label all 40; write in <i>notes</i> every case where you hesitated and why. Export as <code>data/annotations/pilot/pilot_a.csv</code>.',
+   '<b>Day 1 — you:</b> open <code>tools/annotator.html</code>, load <code>data/annotations/pilot/pilot_a_blank.csv</code> and the image folder, type your id <code>A</code>; label all 40; write in <i>notes</i> every case where you hesitated and why. Export as <code>data/annotations/pilot/pilot_a.csv</code>.',
    '<b>Independently — annotator B:</b> gets only the guide, the tool and <code>pilot_b_blank.csv</code>; no talking about posts before both are done. Export as <code>pilot_b.csv</code>.',
    '<b>No B available — retest yourself:</b> after ≥ 3 days, without looking at your first pass, label <code>pilot_a_retest_blank.csv</code> (reshuffled) and export as <code>pilot_a_retest.csv</code>. Same-person agreement is weaker evidence than two people; say so.',
-   'Validate each export, then compute agreement:',C('uv run python -m ppc.labels.annotate validate data/annotations/pilot/pilot_a.csv','laptop'),C('uv run python -m ppc.labels.agreement data/annotations/pilot/pilot_a.csv data/annotations/pilot/pilot_b.csv results/p1/pilot_agreement.json','laptop'),
+   'Validate each export, then compute agreement and the conflict list (before any discussion):',C('uv run python -m ppc.labels.annotate validate data/annotations/pilot/pilot_a.csv','laptop'),C('python scripts/run_pipeline.py --stages pilot.agreement','laptop'),
    '<b>Review meeting (30–60 min):</b> for every post where the labels differ, decide which guide sentence caused it. Fix the guide (definition, example or a boundary rule) — never just the label. Log each change in the guide\'s change list and as a decision.',
    'If many categories changed: run a second pilot round on 20 new posts (<code>--n</code> with a new output folder) before step 1.14.'],
   expect:{pre:'"n_items": 40, "categories": { "<category>": {"kappa": …, "positives_a": …, "positives_b": …, "percent_agreement": …} }, "mean_kappa": …',src:'results/p1/pilot_agreement.json (written once you have both exports)'},
@@ -551,15 +554,15 @@ const STAGES=[
  {n:'1.14',title:'Annotate all posts with the offline tool',week:'W6',hours:18,who:['annotator A (you)'],diagram:'swimlane',
   goal:'Every post labelled with categories, evidence source, disagreement and unsure flags.',
   why:'These labels are the ground truth for PRISM in RQ1–RQ3.',
-  do:['Open <code>tools/annotator.html</code> in a browser. Load: the sheet, <code>data/label_mapping.csv</code>, the PRISM image folder.','Keys: <kbd>1</kbd>–<kbd>0</kbd> category · <kbd>i</kbd>/<kbd>c</kbd>/<kbd>b</kbd> evidence · <kbd>d</kbd> disagreement · <kbd>u</kbd> unsure · <kbd>Enter</kbd> confirm. Work autosaves.','Export, save as <code>data/annotations/a.csv</code>, then validate:',C('uv run python -m ppc.labels.annotate validate data/annotations/a.csv','laptop')],
-  expect:{pre:'"items": 1534, "items_with_labels": …, "unsure": …, "problems": []',src:'validator output'},
+  do:['Open <code>tools/annotator.html</code> in a browser. Load the sheet and the PRISM image folder; type your annotator id.','Keys: <kbd>1</kbd>–<kbd>5</kbd> category yes/no · <kbd>x</kbd> not assessable · <kbd>i</kbd>/<kbd>c</kbd>/<kbd>b</kbd> evidence · <kbd>a</kbd> rest no · <kbd>l</kbd>/<kbd>m</kbd>/<kbd>h</kbd> severity · <kbd>d</kbd> disagreement · <kbd>u</kbd> uncertain · <kbd>Enter</kbd> confirm. Work autosaves.','Export, save as <code>data/annotations/a.csv</code>, then validate:',C('uv run python -m ppc.labels.annotate validate data/annotations/a.csv','laptop')],
+  expect:{pre:'"posts": 1534, "annotated": 1534, "categories": {"C1": {"present": …, "absent": …, "not_assessable": …}, …},\n"severity": {…}, "uncertain": …, "problems": []',src:'validator output (schema post-labels-v2)'},
   checks:['All 1,534 posts confirmed in the tool','validate lists no problems','Unsure posts noted for discussion'],
   pitfalls:['Label only what the post shows. A cat photo never "discloses" an occupation, whatever the profile says.']},
  {n:'1.15',title:'Draw the blind sample for annotator B',week:'W6',hours:2,who:['laptop','annotator B'],
   goal:'≥ 200 posts, rare categories over-represented, blank labels.',
   why:'Stratification gives usable κ for rare categories without B labelling everything (D-016).',
   before:['D-008 closed: B is named and briefed with the guide only'],
-  do:[C('python scripts/run_pipeline.py --stages annotate.sample','laptop'),'Send B the sheet, the guide, the mapping table and the images; B uses the same tool and returns <code>b.csv</code>.'],
+  do:[C('python scripts/run_pipeline.py --stages annotate.sample','laptop'),'Send B the sheet, the guide and the images; B uses the same tool with id <code>B</code> and returns <code>b.csv</code>.'],
   checks:['B\'s sheet has no labels and no notes from A','B returned data/annotations/b.csv and it validates']},
  {n:'1.16',title:'Compute κ per category and refine weak categories',week:'W7',hours:7,who:['laptop','you'],diagram:'kappa',
   goal:'Cohen\'s κ per category (the gate, D-016) with Krippendorff\'s α next to it (D-094a); every category κ ≥ 0.60 or handled.',

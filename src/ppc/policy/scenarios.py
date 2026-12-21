@@ -47,9 +47,19 @@ COLUMNS = (
 )  # fmt: skip
 
 
-def plan(categories: Sequence[str], seed: int = 20261130) -> list[dict]:
-    cells = [(c, e, v) for c in categories for e in EVIDENCE for v in VARIANTS]
-    cells += [("", "harmless", VARIANTS[i % 2]) for i in range(N_HARMLESS)]
+def plan(
+    categories: Sequence[str],
+    seed: int = 20261130,
+    per_cell: int = 1,
+    n_harmless: int = N_HARMLESS,
+) -> list[dict]:
+    """Coverage plan: every category x evidence type x variant, `per_cell` times, plus
+    harmless posts. 11 categories (D-006): 1 x 88 + 12 = 100; 5 categories (D-096):
+    2 x 40 + 20 = 100."""
+    cells = [
+        (c, e, v) for c in categories for e in EVIDENCE for v in VARIANTS for _ in range(per_cell)
+    ]
+    cells += [("", "harmless", VARIANTS[i % 2]) for i in range(n_harmless)]
     rng = np.random.default_rng(seed)
     is_val = np.zeros(len(cells), dtype=bool)
     is_val[rng.permutation(len(cells))[: round(VAL_SHARE * len(cells))]] = True
@@ -223,6 +233,8 @@ def main(argv: Sequence[str] | None = None) -> None:
     p = sub.add_parser("plan")
     p.add_argument("out")
     p.add_argument("--seed", type=int, default=20261130)
+    p.add_argument("--per-cell", type=int, default=1)
+    p.add_argument("--harmless", type=int, default=N_HARMLESS)
     c = sub.add_parser("check")
     c.add_argument("csv")
     c.add_argument("--out")
@@ -241,7 +253,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     if a.cmd == "plan":
         if Path(a.out).exists():
             raise SystemExit(f"{a.out} exists; refusing to overwrite authored scenarios")
-        rows = plan(cats, a.seed)
+        rows = plan(cats, a.seed, a.per_cell, a.harmless)
         write(rows, a.out)
         print(f"{len(rows)} scenario slots → {a.out}")
     elif a.cmd == "review-sheet":

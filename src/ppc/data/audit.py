@@ -6,7 +6,9 @@ exact duplicates), images (URL / local hash present, exact duplicate images, dup
 that cross splits), near-duplicate images by perceptual hash when the images are in the
 local cache (`--image-cache`, D-094d), licence and permitted use from
 configs/data/licences.yaml (entries still `to_check` are listed), and source-label
-frequencies by unit. For split manifests, label
+frequencies by unit. With `--mapping`, image-level datasets (FineViP) also get positive and
+negative counts per target category after the mapping (D-096), with the source level (-H/-L)
+kept apart. For split manifests, label
 counts are given for train and val only; test gets item counts only, so test labels stay
 unseen until policy-v1.0.
 
@@ -27,6 +29,7 @@ import yaml
 
 from ppc import runtime
 from ppc.data import manifest, neardup
+from ppc.labels.mapping import MappingTable
 
 OPEN_SPLITS = ("train", "val")
 LICENCES = Path("configs/data/licences.yaml")
@@ -46,6 +49,40 @@ def _stats(s: pd.Series) -> dict:
 
 def _label_counts(df: pd.DataFrame) -> dict:
     return dict(sorted(Counter(lbl for labels in df["source_labels"] for lbl in labels).items()))
+
+
+def target_counts(df: pd.DataFrame, table: MappingTable) -> dict:
+    """Positives / negatives per target category after the mapping (image-level labels only;
+    PRISM post labels come from annotation, never from the mapping of profile attributes)."""
+    ds = str(df["dataset"].iloc[0])
+    cats = table.categories
+    out: dict = {}
+    for s, part in df.groupby(df["split"].fillna("all").astype(str)):
+        if s not in (*OPEN_SPLITS, "all"):
+            continue
+        mapped = [table.apply(ds, v) for v in part["source_labels"]]
+        levels: Counter = Counter()
+        for v in part["source_labels"]:
+            for lbl in v:
+                t = table.apply(ds, [lbl])
+                if t and lbl[-2:] in ("-H", "-L"):
+                    levels[f"{t[0]} {lbl[-1]}"] += 1
+        public = sum(1 for v in part["source_labels"] if list(v) == ["Public"])
+        only_excluded = sum(
+            1
+            for v, m in zip(part["source_labels"], mapped, strict=True)
+            if v and not m and list(v) != ["Public"]
+        )
+        out[s] = {
+            "items": len(part),
+            "positives": {c: sum(c in m for m in mapped) for c in cats},
+            "negatives": {c: sum(c not in m for m in mapped) for c in cats},
+            "source_level_of_positives": dict(sorted(levels.items())),
+            "items_without_any_target": sum(not m for m in mapped),
+            "of_which_public": public,
+            "of_which_only_labels_outside_the_taxonomy": only_excluded,
+        }
+    return out
 
 
 def audit_one(df: pd.DataFrame) -> dict:
@@ -122,12 +159,21 @@ def audit(
     image_cache: Path | None = None,
     image_root: Path = Path("."),
     max_distance: int = neardup.MAX_DISTANCE,
+    mapping: str | Path | None = None,
 ) -> dict:
     result: dict = {"provenance": runtime.provenance(), "datasets": {}}
+    table = MappingTable.load(mapping) if mapping else None
+    if mapping:
+        result["mapping"] = {"path": str(mapping), "sha256": manifest.file_sha256(mapping)}
     for p in paths:
         df = manifest.read(p)
         name = str(df["dataset"].iloc[0]) if len(df) else Path(p).stem
         entry = {"manifest": str(p), **audit_one(df)}
+        if table is not None and len(df) and (df["unit"] == "image").all():
+            entry["target_category_counts"] = target_counts(df, table)
+            entry["target_category_counts_note"] = (
+                "after data/label_mapping.csv; test split not counted (labels unseen)"
+            )
         if image_cache is not None:
             nd = near_duplicates(df, image_cache, image_root, max_distance)
             entry["images"]["near_duplicates"] = nd or "no cached images found"
@@ -143,9 +189,10 @@ def main(argv: Sequence[str] | None = None) -> None:
     ap.add_argument("--image-cache", help="local image cache: enables near-duplicate search")
     ap.add_argument("--image-root", default=".")
     ap.add_argument("--max-distance", type=int, default=neardup.MAX_DISTANCE)
+    ap.add_argument("--mapping", default=None, help="data/label_mapping.csv: target counts")
     a = ap.parse_args(argv)
     cache = Path(a.image_cache) if a.image_cache else None
-    res = audit(a.manifests, cache, Path(a.image_root), a.max_distance)
+    res = audit(a.manifests, cache, Path(a.image_root), a.max_distance, a.mapping)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(res, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(res, indent=2, ensure_ascii=False)[:3000])

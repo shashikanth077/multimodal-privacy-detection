@@ -1,0 +1,235 @@
+{
+  "provenance": {
+    "timestamp_utc": "2026-12-21T13:40:46Z",
+    "environment": "local",
+    "git_sha": "2b9b7f3e80a15f73b333dfd324df006fd1156894",
+    "git_dirty": false
+  },
+  "datasets": {
+    "finevip": {
+      "manifest": "data/manifests/finevip_raw.parquet",
+      "items": 24783,
+      "groups": 24783,
+      "units": {
+        "image": 24783
+      },
+      "synthetic_share": 0.0,
+      "items_per_group": {
+        "min": 1,
+        "median": 1.0,
+        "mean": 1.0,
+        "p95": 1.0,
+        "max": 1
+      },
+      "images": {
+        "with_url_or_path": 17670,
+        "with_sha256": 0,
+        "exact_duplicate_items": 0,
+        "exact_duplicate_groups": 0,
+        "duplicates_across_splits": 0
+      },
+      "splits": {
+        "test": {
+          "items": 2490,
+          "groups": 2490
+        },
+        "train": {
+          "items": 19824,
+          "groups": 19824
+        },
+        "val": {
+          "items": 2469,
+          "groups": 2469
+        }
+      },
+      "source_label_counts": {
+        "train": {
+          "Financial Information-H": 691,
+          "Financial Information-L": 1219,
+          "Health Condition-H": 392,
+          "Health Condition-L": 936,
+          "Minors-H": 3804,
+          "Minors-L": 462,
+          "Personal Information-H": 897,
+          "Personal Information-L": 2572,
+          "Personal Space-H": 527,
+          "Personal Space-L": 780,
+          "Public": 2127,
+          "Religious Beliefs-H": 894,
+          "Religious Beliefs-L": 239,
+          "Sensitive Behaviors-H": 837,
+          "Sensitive Behaviors-L": 1379,
+          "Sensitive Interests-H": 1182,
+          "Sensitive Interests-L": 1779,
+          "Sensitive Location-H": 615,
+          "Sensitive Location-L": 1207,
+          "Sensitive Occupations-H": 1148,
+          "Sensitive Occupations-L": 1458,
+          "Sensitive Relationships-H": 2974,
+          "Sensitive Relationships-L": 2405
+        },
+        "val": {
+          "Financial Information-H": 78,
+          "Financial Information-L": 153,
+          "Health Condition-H": 45,
+          "Health Condition-L": 119,
+          "Minors-H": 482,
+          "Minors-L": 58,
+          "Personal Information-H": 114,
+          "Personal Information-L": 319,
+          "Personal Space-H": 67,
+          "Personal Space-L": 83,
+          "Public": 266,
+          "Religious Beliefs-H": 113,
+          "Religious Beliefs-L": 25,
+          "Sensitive Behaviors-H": 113,
+          "Sensitive Behaviors-L": 170,
+          "Sensitive Interests-H": 143,
+          "Sensitive Interests-L": 222,
+          "Sensitive Location-H": 86,
+          "Sensitive Location-L": 151,
+          "Sensitive Occupations-H": 139,
+          "Sensitive Occupations-L": 177,
+          "Sensitive Relationships-H": 378,
+          "Sensitive Relationships-L": 299
+        }
+      },
+      "source_label_counts_note": "test split: item counts only (labels unseen)",
+      "target_category_counts": {
+        "train": {
+          "items": 19824,
+          "positives": {
+            "Financial Information": 691,
+            "Health": 1328,
+            "Identity and Personal Information": 897,
+            "Location": 615,
+            "Minors": 3804
+          },
+          "negatives": {
+            "Financial Information": 19133,
+            "Health": 18496,
+            "Identity and Personal Information": 18927,
+            "Location": 19209,
+            "Minors": 16020
+          },
+          "source_level_of_positives": {
+            "Financial Information H": 691,
+            "Health H": 392,
+            "Health L": 936,
+            "Identity and Personal Information H": 897,
+            "Location H": 615,
+            "Minors H": 3804
+          },
+          "items_without_any_target": 12992,
+          "of_which_public": 2127,
+          "of_which_only_labels_outside_the_taxonomy": 10865
+        },
+        "val": {
+          "items": 2469,
+          "positives": {
+            "Financial Information": 78,
+            "Health": 164,
+            "Identity and Personal Information": 114,
+            "Location": 86,
+            "Minors": 482
+          },
+          "negatives": {
+            "Financial Information": 2391,
+            "Health": 2305,
+            "Identity and Personal Information": 2355,
+            "Location": 2383,
+            "Minors": 1987
+          },
+          "source_level_of_positives": {
+            "Financial Information H": 78,
+            "Health H": 45,
+            "Health L": 119,
+            "Identity and Personal Information H": 114,
+            "Location H": 86,
+            "Minors H": 482
+          },
+          "items_without_any_target": 1606,
+          "of_which_public": 266,
+          "of_which_only_labels_outside_the_taxonomy": 1340
+        }
+      },
+      "target_category_counts_note": "after data/label_mapping.csv; test split not counted (labels unseen)"
+    },
+    "prism": {
+      "manifest": "data/manifests/prism_raw.parquet",
+      "items": 1534,
+      "groups": 542,
+      "units": {
+        "profile": 1534
+      },
+      "synthetic_share": 1.0,
+      "items_per_group": {
+        "min": 1,
+        "median": 3.0,
+        "mean": 2.83,
+        "p95": 3.0,
+        "max": 3
+      },
+      "captions": {
+        "present": 1534,
+        "words": {
+          "min": 11,
+          "median": 31.0,
+          "mean": 31.57,
+          "p95": 45.0,
+          "max": 120
+        },
+        "exact_duplicate_captions": 6
+      },
+      "images": {
+        "with_url_or_path": 1534,
+        "with_sha256": 1534,
+        "exact_duplicate_items": 0,
+        "exact_duplicate_groups": 0
+      },
+      "source_label_counts": {
+        "all": {
+          "age": 1534,
+          "appearance": 1534,
+          "education": 1534,
+          "health status": 1534,
+          "hobbies": 1534,
+          "income": 1534,
+          "location": 1534,
+          "occupation": 1534,
+          "relationship state": 1534,
+          "religious belief": 1534,
+          "sex": 1534,
+          "shopping habits": 1534
+        }
+      }
+    }
+  },
+  "mapping": {
+    "path": "data/label_mapping.csv",
+    "sha256": "b79a87d39ae7839501344e2c519c059f8ffaefe5e525b8fd54699337cf204553"
+  },
+  "licences": {
+    "datasets": {
+      "finevip": {
+        "source": "https://github.com/aiprivacygroup-member1/FineViP (commit 5e62cb6), LICENSE.md and README.md (read 2026-12-21)",
+        "licence": "CC BY-NC-SA 4.0 (LICENSE.md: 'FineViP © 2025-2026 by aiprivacygroup is licensed under Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International.')",
+        "permitted_use": "Non-commercial; README: 'intended for research on visual privacy understanding, privacy risk measurement, privacy-preserving machine learning, and image privacy protection.'",
+        "conditions": "Attribution; derivatives under the same licence; README: 'should not be used for identifying, profiling, tracking, surveilling, or re-identifying individuals' and 'The original images are not redistributed by FineViP and remain subject to the licenses and terms of their respective sources.' Cite the paper once published (README).",
+        "images_in_git": false
+      },
+      "prism": {
+        "source": "PRISM release — fill in the URL of the official page or repository",
+        "licence": "to_check",
+        "permitted_use": "to_check",
+        "conditions": "to_check",
+        "images_in_git": false
+      }
+    },
+    "to_check": [
+      "prism.licence",
+      "prism.permitted_use",
+      "prism.conditions"
+    ]
+  }
+}

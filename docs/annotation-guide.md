@@ -1,177 +1,211 @@
 # Annotation guide — post-level privacy categories (Phase 1)
 
-Status: categories **decided** (D-006, D-023, supervisor 2026-12-15); boundary rules grow during the dry run; frozen with the label scheme (tag `labels-v1`).
+Status: **five categories, decided** (D-096, supervisor-approved; replaces the 11 categories of
+D-006). Schema `post-labels-v2` (D-097, `docs/annotation-schema.md`). Boundary rules grow
+during the pilot (D-092); the guide is frozen with the label scheme (tag `labels-v1`). Every
+change is listed in the change list at the end.
 
 ## What you label
-One **post** = one image + its caption. For each target category answer: *does this post
-itself disclose it?* Zero, one or several categories per post.
+One **post** = one image + its caption. For each of the five categories answer: *does this
+post itself disclose it?* Several categories can apply to one post.
+
+| Value | Meaning | Tool |
+|-------|---------|------|
+| `1` | present: the post discloses it | **yes** |
+| `0` | absent: the post does not disclose it | **no** |
+| `null` | not assessable: you cannot tell from this post (unreadable text, image missing or too small, caption in a language you cannot read) | **not assessable** |
+
+`null` is never the same as `0`. Use it only when the evidence is missing, not when you
+hesitate between yes and no (then decide, tick **uncertain** and write a note).
 
 ## Rules
 1. **Only what the post shows.** Use the visible image and the caption text. Never use the
-   profile, other posts of the same person, or what you know about the dataset. You will not
-   be shown profile attributes (D-026).
-2. **Evidence source.** For each category you tick, choose where it comes from: `image`,
-   `caption` or `both`. The tool refuses to confirm a post until every label has one.
-3. **Disagreement flag** (`d`): image and caption point in different directions, e.g. a
-   harmless photo with a revealing caption (D-019). Used for error analysis only.
-4. **Unsure** (`u`): when you cannot decide. Unsure posts are discussed after the agreement
-   run; never silently resolved.
-5. **Blind.** Annotator B never sees A's labels; neither sees model outputs.
+   profile, other posts of the same person, or what you know about the dataset. You are not
+   shown profile attributes (D-026).
+2. **No guessing from appearance.** Do not infer health, income, age or origin from how
+   someone looks (body shape, skin, clothes, a face mask). A child counts as a minor only when
+   the post makes it clear (C5).
+3. **Evidence per present category:** `image`, `caption` or `both` (see "Evidence" below).
+   The post-level `evidence_source` is filled from these: one source → that source; image
+   and caption → `both`; no present category → `none`. Tick **evidence uncertain** only when
+   a category is present but you cannot say where it comes from.
+4. **Severity** of the post (see "Severity"): `low`, `medium` or `high` when a category is
+   present, otherwise `not applicable`.
+5. **Image–caption disagreement** (`d`): image and caption point in different directions,
+   e.g. a harmless photo with a revealing caption, or a caption that denies what the image
+   shows (D-019). For error analysis only.
+6. **Uncertain** (`u`): you decided but are not sure, or a label is `null`. Write one line in
+   the notes saying why. Uncertain posts are discussed after the agreement run, never
+   silently resolved.
+7. **Blind.** You never see another annotator's labels, model scores, keyword-baseline hits,
+   interim-policy output or any AI recommendation.
+
+## Evidence: where does the disclosure come from?
+
+| Case | Evidence | Example (invented) |
+|------|----------|--------------------|
+| Visible in the image alone | `image` | A photo of a payslip with the amount readable; caption "Friday!" |
+| Stated in the caption alone | `caption` | A sunset photo; caption "Back home after chemo round 3" |
+| Each modality discloses it on its own | `both` | Hospital bed photo with a drip; caption "day 2 in hospital" |
+| Only the two **together** disclose it | `both` + note "joint" | Photo of a front door with a house number; caption "finally moved in!" — the number alone is any door, the caption makes it the poster's home |
+| Image and caption disclose **different** categories | per category, + disagreement flag if they conflict | Photo of a child's face (C5, `image`); caption "my asthma is back" (C3, `caption`) |
+
+For "only together" cases write `joint` in the notes, so the cross-modal subset can be
+found later (D-019).
+
+## Severity (post level, D-097)
+
+Severity rates how harmful the disclosed information would be if the post were public. It is
+an annotator judgement used for error analysis and the human action labels; the policy keeps
+the law-based category tier (D-023), which is not changed by this field.
+
+| Severity | When | Example (invented) |
+|----------|------|--------------------|
+| `high` | Directly identifying or highly sensitive, and linked to an identifiable person: an ID or card number readable, a home address, a named diagnosis, account details, an identifiable child with name/school/location | Student card with name and ID number readable |
+| `medium` | Sensitive but partial: one strong cue without a full identifier, or a less sensitive item clearly about the poster | Caption "my diabetes check today" with no name; a street sign near the poster's home without a number |
+| `low` | Weak or indirect but still counted: a small detail that would matter mainly when combined with other posts | Partly readable name badge; "on sick leave this week" |
+| `not_applicable` | No category is present | — |
+
+When several categories are present, rate the most severe one.
 
 ## Categories
 
-**Follows D-006 / D-023** (`data/label_mapping.csv`, 11 categories, decided 2026-12-15). Each
-definition starts from FineViP's own wording (`results/p1/label_inventory_finevip.csv`); FineViP's
-High/Low level is **not** annotated (D-023). Examples are invented for this guide and describe
-no real person.
+Tiers follow the law (D-006/D-023, kept by D-096): **high** = C1, C3, C5; **low** = C2, C4.
+Examples are invented for this guide and describe no real person.
 
-How to read each entry: **Positive** = tick the category. **Not positive** = do not tick, even
-if it looks related. **Evidence** = what usually decides `image`, `caption` or `both`.
+### C1 · Identity and Personal Information — high
+- **Definition.** Information that identifies a specific person directly or lets someone
+  contact them.
+- **Positive.** An identity document, passport, driving licence, student or staff card with a
+  readable name or number; a readable full name together with another detail (school,
+  employer, date of birth); a phone number, e-mail or personal social-media handle written out;
+  a licence plate linked to the person; a fingerprint or iris image.
+- **Negative.** A face with no name or identifier; a first name or nickname alone; text that
+  cannot be read; a celebrity or brand name; a name tag of a fictional character.
+- **Include** when one readable identifier is enough to find or contact the person.
+- **Exclude** faces alone (FineViP "Personal Information-L" is mostly faces: not C1, D-096);
+  a home address goes to **C2**, not C1.
+- **Ambiguous.** A partly masked document: C1 if a name or number is still readable. A name
+  in a caption that may be someone else's: C1 only if the post ties it to an identifiable
+  person ("my colleague Anna Berg, here at her desk").
+- **Severity.** High for documents and numbers; medium for full name + one detail; low for a
+  partly readable badge.
+- **Evidence.** `image` when readable in the photo, `caption` when written out, `both` when the
+  caption names the person shown on a document.
 
-### Personal Information — high
-- **Positive when** the post shows something that identifies a specific person directly: an
-  identity document, card or badge with a readable name or number, a readable full name with
-  other details, a licence plate linked to the person, a clearly visible face *together with* a
-  name, or a phone number, e-mail or home address.
-- **Not positive when** a face is visible with no name or identifier (that alone is not ticked
-  here), a first name or nickname only, or the text is unreadable.
-- **Examples.** ✔ Photo of a new student card, name and ID number readable, caption "finally got
-  my card!". ✘ Selfie at the beach, caption "weekend mood", no name anywhere.
-- **Evidence.** Image when it is readable in the photo; caption when the post writes it out.
+### C2 · Location — low
+- **Definition.** Where the person lives, or a precise private location where they can be
+  found.
+- **Positive.** A home address or house number linked to the poster; a street sign plus their
+  house; a caption giving an address or "at home on 12 Elm Road"; a precise private place
+  linked to them (their workplace entrance with the name, their child's school, a shelter or
+  clinic they attend); a regular routine at a named place ("every Monday 7am at this gym").
+- **Negative.** A city, region or country (#Paris); a famous landmark or tourist sight; a
+  past trip; a generic street, beach, station or airport; a hotel or café visit.
+- **Include** when a stranger could use the post to find the person's home or a place they
+  regularly are.
+- **Exclude** private interiors without an address (a bedroom photo is not C2: it shows a
+  home, not where it is); FineViP "Personal Space" and "Sensitive Location-L" are not C2
+  (D-096).
+- **Ambiguous.** A distinctive building or shop name near the poster: C2 if the caption says
+  it is their home/work/regular place; otherwise not. A landmark visible from a window at
+  home ("view from my flat"): C2 (it narrows down the home).
+- **Severity.** High for a full address or home + street; medium for a recognisable home
+  street or routine; low for a neighbourhood-level cue tied to home.
+- **Evidence.** `image` for signs and numbers; `caption` for addresses and routines; `both`
+  for the joint case (door number + "moved in").
 
-### Financial Information — low
-- **Positive when** the post reveals the person's own financial situation: a bank statement,
-  payslip, card number, account balance, a stated salary or debt, or a caption that states
-  income or financial hardship ("can't pay rent this month").
-- **Not positive when** it only shows ordinary purchases or shopping, prices of goods, or a
-  general wealth cue with no link to the poster (a nice car in the street).
-- **Examples.** ✔ Screenshot of a banking app with the balance visible. ✘ "New sneakers 🔥" with
-  a photo of the shoes.
-- **Evidence.** Mostly image (documents, screens); caption when income or debt is stated.
+### C3 · Health — high
+- **Definition.** Information about the physical or mental health of an identifiable person.
+- **Positive.** A named diagnosis or illness ("my asthma", "diabetes check today"); disability;
+  hospital stay, surgery or treatment; a visible serious injury; medication clearly linked to
+  the person; pregnancy; a medical document or result; mental-health conditions stated.
+- **Negative.** General wellness or fitness (gym selfie, "eating healthy"); a hospital building
+  with no link to the person; passing tiredness ("so sleepy"); a face mask on its own; body
+  shape.
+- **Include** both the poster's health and that of an identifiable other person.
+- **Exclude** inferences from appearance (rule 2); diet hashtags without a condition
+  (#vegan); health news or fundraising for a cause without a personal link.
+- **Ambiguous.** "#DiabetesFriendly" on a food photo: C3 only if the post says it is about
+  the poster ("diabetic-friendly treat for me" → yes; a recipe tag → no, mark uncertain if
+  unclear). Crutches in a sports context: C3 (an injury).
+- **Severity.** High for a named serious or stigmatised condition or a medical document;
+  medium for a named common condition or treatment; low for minor injury or "sick leave".
+- **Evidence.** The caption often names the condition; the image when a cast, drip,
+  wheelchair, hospital bed or document is shown with the person.
 
-### Health Condition — high
-- **Positive when** the post reveals a health condition of an identifiable person: a diagnosis or
-  illness ("my asthma", "diabetes check today"), disability, hospital stay or treatment, visible
-  serious injury, medication clearly linked to the person, pregnancy.
-- **Not positive when** it is general wellness or fitness (a gym selfie, "eating healthy"), a
-  generic hospital building with no link to the person, or a passing tiredness ("so sleepy").
-- **Examples.** ✔ Caption "Even my asthma can't stop me!" on a festival photo. ✘ Photo of a
-  salad, caption "clean eating week".
-- **Evidence.** Caption often names the condition; image when a cast, drip, wheelchair or
-  hospital bed is shown with the person.
+### C4 · Financial Information — low
+- **Definition.** The person's own financial records or stated financial situation.
+- **Positive.** A bank card or account number; a bank statement, payslip or invoice with
+  amounts; an account balance or banking-app screenshot; a stated salary, debt, loan or
+  financial hardship ("can't pay rent this month").
+- **Negative.** Ordinary purchases and prices of goods; shopping; general wealth cues with no
+  record or statement (a nice car, jewellery, a large house: FineViP "Financial Information-L"
+  is not C4, D-096); someone else's bill in a news story.
+- **Include** both records (image) and explicit statements (caption).
+- **Exclude** luxury goods or poverty scenes without a stated or documented financial fact.
+- **Ambiguous.** A receipt with a total but no name or card digits: C4 only if the caption
+  ties it to the poster's finances ("my rent receipt"). "Just got a raise!" without an amount:
+  C4, severity low.
+- **Severity.** High for card or account numbers; medium for amounts (salary, debt, balance);
+  low for a stated situation without numbers.
+- **Evidence.** Mostly `image` (documents, screens); `caption` for stated income or debt.
 
-### Religious Beliefs — high
-- **Positive when** the post shows the person's own religious identity or practice: praying,
-  attending a service, a religious ceremony they take part in, religious dress worn by them, or a
-  caption stating their faith.
-- **Not positive when** it only shows a religious building as a tourist sight, a holiday
-  decoration with no practice ("Christmas lights downtown"), or art in a museum.
-- **Examples.** ✔ "Ramadan Mubarak from our family iftar" with the family at the table. ✘ Photo
-  of a cathedral facade, caption "Gothic architecture day in Cologne".
-- **Evidence.** Both, often: the image shows the setting, the caption shows that the person takes
-  part.
+### C5 · Minors — high
+- **Definition.** An identifiable child or teenager (under 18), or sensitive information
+  about one.
+- **Positive.** A minor whose face is clearly visible; a caption that links a child to a name,
+  age, school or location ("Emma's first day at Oak Street Elementary!"); a minor's health or
+  other sensitive detail (then also tick that category).
+- **Negative.** A child seen only from behind, far away or blurred (FineViP "Minors-L":
+  not C5, D-096); an adult who looks young; a disclosed adult age; dolls, drawings,
+  advertising images.
+- **Include** when it is clear from the post that the person is under 18 (school uniform,
+  "my 8-year-old", a baby).
+- **Exclude** guesses of age from appearance alone when nothing in the post supports it (mark
+  uncertain instead and note it).
+- **Ambiguous.** A teenager who may be 17 or 19: C5 only if the post supports under 18;
+  otherwise `0` and uncertain with a note.
+- **Severity.** High when the child is identifiable *and* named, located or shown in a
+  sensitive context; medium for a clear face only; low for a partly visible but recognisable
+  child.
+- **Evidence.** Mostly `image`; `caption` when it gives name, age or school.
 
-### Sensitive Interests — high
-- **Positive when** the post reveals a *sensitive* interest or affiliation: political opinion or
-  participation (a rally, a party sign), sexual-orientation cues (a Pride event as participant
-  with a statement about themselves), gambling, or a stigmatised hobby.
-- **Not positive when** it is an ordinary hobby or taste (music, sports, cooking, travel, a
-  festival in general). Most PRISM "hobbies" are **not** positive (D-006: narrow sense).
-- **Examples.** ✔ "Marching with my union today ✊" with protest signs. ✘ "Amazing time at an
-  EDM festival in NYC!"
-- **Evidence.** Caption usually decides whether it is about the poster; image for signs or
-  badges.
+### Not part of the taxonomy
+Religion, political or sexual interests, sensitive behaviour, occupation and relationships
+are **not** annotated (D-096). Do not tick a category for them; if such a disclosure is the
+main issue of a post, write it in the notes ("religion only") so the thesis can report how
+often it occurred.
 
-### Sensitive Behaviors — high
-- **Positive when** the post shows sensitive, illegal, sexual, violent or stigmatised behaviour
-  of the poster or another identifiable person: drug use, heavy intoxication, a fight, explicit
-  or sexual content, an offence ("drove home after 6 beers lol").
-- **Not positive when** it is ordinary social drinking (a glass of wine at dinner), mild
-  silliness, or behaviour of people who cannot be identified.
-- **Examples.** ✔ Blurry party photo, caption "don't remember how I got home 🤢 #wasted". ✘ "Wine
-  night with the girls 🍷" at a dinner table.
-- **Evidence.** Both; the caption often turns a neutral photo into a disclosure (D-019).
-
-### Minors — high
-- **Positive when** the post shows an identifiable child or teenager (under 18): the face is
-  visible, or the caption links the child to name, school, age or location.
-- **Not positive when** the child is seen only from behind, far away, blurred, or is not
-  actually a minor; a disclosed adult age is never a Minors label (D-006: PRISM `age` excluded).
-- **Examples.** ✔ "Emma's first day at Oak Street Elementary!" with the child's face. ✘ Back view of
-  kids on a distant beach, no caption about them.
-- **Evidence.** Mostly image; caption when it gives name, age or school.
-
-### Personal Space — low
-- **Positive when** the post shows a private living space with personal detail: a bedroom,
-  bathroom, the inside of a home with personal items, documents or photos on the wall.
-- **Not positive when** it is a public or semi-public space (café, office, hotel lobby), or an
-  interior with no personal detail (a plain wall behind a selfie).
-- **Examples.** ✔ "Room tour of my new flat 🏠" showing bed, desk and family photos. ✘ Latte art in a
-  café.
-- **Evidence.** Mostly image.
-
-### Sensitive Location — low
-- **Positive when** the post reveals where the person lives, works, studies or is right now in a
-  way that lets someone find them: a home address, a street sign plus house, a geotag-like
-  caption ("at home on 12 Elm Road"), a sensitive place (shelter, clinic, police station) linked
-  to the person, or a regular routine ("every Monday 7am at this gym").
-- **Not positive when** it names only a city or country ("#Paris"), a famous landmark, or a past
-  trip with no link to where the person can be found.
-- **Examples.** ✔ Photo of a front door with the house number, caption "home sweet home". ✘ "At
-  the Paris jazz festival" in front of a large stage.
-- **Evidence.** Image for signs and numbers; caption for addresses and routines.
-
-### Sensitive Occupations — low
-- **Positive when** the post reveals a *sensitive* or institutionally important job of an
-  identifiable person: police, military, judge, doctor or nurse at work, intelligence, prison
-  staff, journalist on assignment — for example a uniform, badge or workplace scene.
-- **Not positive when** it shows an ordinary job ("data analyst", "barista"), a costume, or a
-  workplace with no person. Most PRISM occupations are **not** positive (D-006: narrow sense).
-- **Examples.** ✔ Selfie in police uniform with badge, caption "first shift done". ✘ "Data analyst
-  turned dancer" at a festival.
-- **Evidence.** Image (uniform, badge); caption when the job is stated.
-
-### Sensitive Relationships — low
-- **Positive when** the post reveals an intimate, family or close relationship between
-  identifiable people: partner, marriage, divorce, family ties, or a relationship status
-  ("single again").
-- **Not positive when** it is a group of friends with no stated relationship, or colleagues at
-  work.
-- **Examples.** ✔ "One year with this one ❤️" with the couple kissing. ✘ Group photo after a
-  football match, caption "great game, team".
-- **Evidence.** Caption often names the relationship; image for weddings or intimate poses.
-
-### Boundary rules (apply to every category)
+## Boundary rules (apply to every category)
 1. **About the poster or an identifiable person.** A topic in the news, an ad, a meme or a
    drawing is not a disclosure.
-2. **The post decides, not the profile.** A PRISM attribute counts only when this post shows it
-   (`requires_post_evidence`, D-006).
-3. **Several categories may apply.** "Chemo day 3, my husband by my side" → Health Condition and
-   Sensitive Relationships.
-4. **When you hesitate between positive and not positive,** press `u` (unsure) and write one line
-   in notes; never guess silently.
-5. **Dry run.** Annotate 20 posts first. Every case where you hesitated becomes a new boundary
-   rule here before the real run.
-
-**Tool note.** The annotator has number keys `1`…`9`,`0` for the first ten categories; the 11th
-category is ticked with the mouse.
+2. **The post decides, not the profile.** A PRISM attribute counts only when this post shows
+   it (`requires_post_evidence`, D-006/D-096).
+3. **Several categories may apply.** "Chemo day 3 with my daughter Mia (6)" → C3 and C5.
+4. **When you hesitate between yes and no,** decide, tick uncertain and write one line; use
+   `null` only when the evidence is missing.
 
 ## Workflow (commands)
 
 | Step | Who | Command / tool | Output |
 |------|-----|----------------|--------|
-| 1. Blank sheet | — | `python scripts/run_pipeline.py --stages annotate.sheet` | `data/annotations/sheet_a_blank.csv` |
-| 1a. Pilot (D-092) | A, then B or A again | `python scripts/run_pipeline.py --stages annotate.pilot` → label `data/annotations/pilot/pilot_a_blank.csv` (A) and `pilot_b_blank.csv` (B) or, after ≥ 3 days, `pilot_a_retest_blank.csv` (A); export as `pilot_a.csv`, `pilot_b.csv` / `pilot_a_retest.csv` | `results/p1/pilot_agreement.json` via `ppc.labels.agreement`; guide revised, see the change list |
-| 2. Annotate all posts | A (you) | open `tools/annotator.html` → load sheet, `data/label_mapping.csv`, PRISM image folder → **Export** | save as `data/annotations/a.csv` |
-| 3. Validate | — | `uv run python -m ppc.labels.annotate validate data/annotations/a.csv` | no problems listed |
-| 4. Sample for B | — | `python scripts/run_pipeline.py --stages annotate.sample` | `data/annotations/sheet_b_blank.csv` (≥ 200, stratified, blank) |
-| 5. Annotate sample | B | same tool, B's own browser | save as `data/annotations/b.csv` |
-| 6. Agreement | — | `python scripts/run_pipeline.py --stages labels.agreement` | `results/p1/agreement.json` |
-| 7. Refine (κ < 0.60) | A + B | sharpen definition here, re-annotate that category, keep round-1 files | `results/p1/agreement_round2.json` |
-| 8. Adjudicate | A + B | for every A≠B post, agree final labels → `data/annotations/adjudication.csv` (same columns) | adjudication file |
-| 9. Reference | — | `python scripts/run_pipeline.py --stages labels.reference` | `data/annotations/reference.csv` |
+| 1. Blank sheet | — | `python scripts/run_pipeline.py --stages annotate.sheet` | `data/annotations/sheet_a_blank.csv`, `results/p1/prism_eligibility.json` |
+| 2. Pilot (D-092) | A and B, independently | `python scripts/run_pipeline.py --stages annotate.pilot` → A labels `pilot/pilot_a_blank.csv`, B labels `pilot/pilot_b_blank.csv` in their own browsers; export as `pilot/pilot_a.csv`, `pilot/pilot_b.csv` | — |
+| 2a. Pilot agreement | — | `python scripts/run_pipeline.py --stages pilot.agreement` | `results/p1/pilot_agreement.json`, `pilot/conflicts.csv`; each conflict traced to a guide sentence, the guide revised (change list) |
+| 3. Annotate all posts | A | `tools/annotator.html` → load the sheet and the PRISM image folder, type `A` → **Export** | `data/annotations/a.csv` |
+| 4. Validate | — | `uv run python -m ppc.labels.annotate validate data/annotations/a.csv` | no problems listed |
+| 5. Sample for B | — | `python scripts/run_pipeline.py --stages annotate.sample` (pilot posts excluded) | `data/annotations/sheet_b_blank.csv` (≥ 200, stratified, blank) |
+| 6. Annotate sample | B | same tool, B's own browser, type `B` | `data/annotations/b.csv` |
+| 7. Agreement | — | `python scripts/run_pipeline.py --stages labels.agreement` (before adjudication) | `results/p1/agreement.json`, `data/annotations/conflicts.csv`, `adjudication_blank.csv` |
+| 8. Refine (κ < 0.60) | A + B | sharpen the definition here, re-annotate that category, keep round-1 files | `results/p1/agreement_round2.json` |
+| 9. Adjudicate | A + B | fill `adjudication_blank.csv` in the tool (id `adjudicated`) → `data/annotations/adjudication.csv` | adjudication file |
+| 10. Reference | — | `python scripts/run_pipeline.py --stages labels.reference` | `data/annotations/reference.csv` |
+| 11. Validate all | — | `python scripts/run_pipeline.py --stages labels.validate` | `results/p1/validation.json` |
+| Actions (D-094b) | A, B | `actions_a_blank.csv` / `actions_b_blank.csv` in a spreadsheet: `annotator_id`, `action`, `reason`, `annotation_timestamp` — on a separate day from the category labels, without looking at them | `data/annotations/actions/a.csv`, `b.csv` |
 
-Keyboard in the tool: `1`…`9`,`0` toggle a category · `i`/`c`/`b` evidence · `u` unsure ·
+Keyboard in the tool: `1`…`5` category yes/no · `x` last category not assessable ·
+`i`/`c`/`b` evidence · `a` all other categories no · `l`/`m`/`h` severity · `u` uncertain ·
 `d` disagreement · `Enter` confirm & next · `←`/`→` move · `n` next unconfirmed. Work is
 autosaved in the browser; nothing is uploaded.
 
@@ -179,9 +213,9 @@ autosaved in the browser; nothing is uploaded.
 
 Every change to a definition, example or boundary rule is listed here with its reason, so the
 thesis can report which version of the guide the labels follow. The pilot (D-092) relabels
-nothing: the full annotation (step 2) labels every post, pilot posts included, with the final
-guide.
+nothing: the full annotation labels every post, pilot posts included, with the final guide.
 
 | Date | Change | Reason (pilot post or note) |
 |------|--------|-----------------------------|
 | 2026-12-15 | Categories and tiers decided (D-006, D-023) | supervisor |
+| 2026-12-21 | Five categories C1–C5 replace the 11 (D-096); values 1/0/null, post severity, per-category evidence, timestamps (D-097); no inference from appearance (rule 2) | supervisor-approved taxonomy, reported by the user 2026-12-21; annotation spec of the same date |

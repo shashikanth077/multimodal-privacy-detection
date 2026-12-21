@@ -1,0 +1,199 @@
+{
+  "provenance": {
+    "timestamp_utc": "2026-12-21T13:40:56Z",
+    "environment": "local",
+    "git_sha": "2990ac2f5b8e9e29ffca423a9dd27fde68c58cbd",
+    "git_dirty": false
+  },
+  "manifests": {
+    "prism_raw": {
+      "items": 1534,
+      "duplicate_post_ids": 0,
+      "missing_caption": 0,
+      "missing_image_reference": 0,
+      "missing_image_files": null,
+      "images_shared_by_items": 0,
+      "errors": [],
+      "warnings": []
+    },
+    "finevip_raw": {
+      "items": 24783,
+      "duplicate_post_ids": 0,
+      "missing_caption": 24783,
+      "missing_image_reference": 7113,
+      "missing_image_files": null,
+      "images_shared_by_items": 0,
+      "errors": [],
+      "warnings": [
+        "finevip_raw: 7113 items without an image reference"
+      ]
+    }
+  },
+  "sheets": {
+    "data/annotations/sheet_a_blank.csv": {
+      "summary": {
+        "schema_version": "post-labels-v2",
+        "posts": 1534,
+        "annotated": 0,
+        "annotators": [],
+        "posts_with_a_present_category": 0,
+        "categories": {
+          "C1": {
+            "name": "Identity and Personal Information",
+            "present": 0,
+            "absent": 0,
+            "not_assessable": 0
+          },
+          "C2": {
+            "name": "Location",
+            "present": 0,
+            "absent": 0,
+            "not_assessable": 0
+          },
+          "C3": {
+            "name": "Health",
+            "present": 0,
+            "absent": 0,
+            "not_assessable": 0
+          },
+          "C4": {
+            "name": "Financial Information",
+            "present": 0,
+            "absent": 0,
+            "not_assessable": 0
+          },
+          "C5": {
+            "name": "Minors",
+            "present": 0,
+            "absent": 0,
+            "not_assessable": 0
+          }
+        },
+        "severity": {},
+        "evidence_source": {},
+        "image_caption_disagreement": 0,
+        "uncertain": 0
+      },
+      "errors": [],
+      "warnings": [
+        "sheet_a_blank.csv: 3 caption_ids appear in more than one post (same image/caption twice): check pairing and near-duplicate leakage",
+        "sheet_a_blank.csv: 1534 of 1534 posts not annotated yet"
+      ]
+    },
+    "data/annotations/pilot/pilot_a_blank.csv": {
+      "summary": {
+        "schema_version": "post-labels-v2",
+        "posts": 40,
+        "annotated": 0,
+        "annotators": [],
+        "posts_with_a_present_category": 0,
+        "categories": {
+          "C1": {
+            "name": "Identity and Personal Information",
+            "present": 0,
+            "absent": 0,
+            "not_assessable": 0
+          },
+          "C2": {
+            "name": "Location",
+            "present": 0,
+            "absent": 0,
+            "not_assessable": 0
+          },
+          "C3": {
+            "name": "Health",
+            "present": 0,
+            "absent": 0,
+            "not_assessable": 0
+          },
+          "C4": {
+            "name": "Financial Information",
+            "present": 0,
+            "absent": 0,
+            "not_assessable": 0
+          },
+          "C5": {
+            "name": "Minors",
+            "present": 0,
+            "absent": 0,
+            "not_assessable": 0
+          }
+        },
+        "severity": {},
+        "evidence_source": {},
+        "image_caption_disagreement": 0,
+        "uncertain": 0
+      },
+      "errors": [],
+      "warnings": [
+        "pilot_a_blank.csv: 40 of 40 posts not annotated yet"
+      ]
+    },
+    "data/annotations/pilot/pilot_b_blank.csv": {
+      "summary": {
+        "schema_version": "post-labels-v2",
+        "posts": 40,
+        "annotated": 0,
+        "annotators": [],
+        "posts_with_a_present_category": 0,
+        "categories": {
+          "C1": {
+            "name": "Identity and Personal Information",
+            "present": 0,
+            "absent": 0,
+            "not_assessable": 0
+          },
+          "C2": {
+            "name": "Location",
+            "present": 0,
+            "absent": 0,
+            "not_assessable": 0
+          },
+          "C3": {
+            "name": "Health",
+            "present": 0,
+            "absent": 0,
+            "not_assessable": 0
+          },
+          "C4": {
+            "name": "Financial Information",
+            "present": 0,
+            "absent": 0,
+            "not_assessable": 0
+          },
+          "C5": {
+            "name": "Minors",
+            "present": 0,
+            "absent": 0,
+            "not_assessable": 0
+          }
+        },
+        "severity": {},
+        "evidence_source": {},
+        "image_caption_disagreement": 0,
+        "uncertain": 0
+      },
+      "errors": [],
+      "warnings": [
+        "pilot_b_blank.csv: 40 of 40 posts not annotated yet"
+      ]
+    }
+  },
+  "leakage": {
+    "checked": true,
+    "errors": [],
+    "warnings": [],
+    "profiles_in_two_splits": 0,
+    "images_in_two_splits": 0,
+    "captions_in_two_splits": 0
+  },
+  "errors": [],
+  "warnings": [
+    "finevip_raw: 7113 items without an image reference",
+    "sheet_a_blank.csv: 3 caption_ids appear in more than one post (same image/caption twice): check pairing and near-duplicate leakage",
+    "sheet_a_blank.csv: 1534 of 1534 posts not annotated yet",
+    "pilot_a_blank.csv: 40 of 40 posts not annotated yet",
+    "pilot_b_blank.csv: 40 of 40 posts not annotated yet"
+  ],
+  "valid": true
+}

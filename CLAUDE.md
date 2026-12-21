@@ -60,7 +60,8 @@ uv run python -m ppc.data.split <in> <out> --seed 20261130             # group s
 uv run python -m ppc.labels.agreement a.csv b.csv results/p1/agreement.json
 uv run python -m ppc.data.audit <manifests…> --out results/p1/audit.json   # dataset audit
 uv run python -m ppc.labels.mapping scaffold|check <manifests…>   # mapping rows · W5 gate check
-uv run python -m ppc.labels.annotate sheet|validate|sample|reference …  # annotation workflow
+uv run python -m ppc.labels.annotate sheet|pilot|validate|sample|conflicts|reference …  # annotation workflow, schema post-labels-v2 (D-097)
+uv run python -m ppc.labels.validate --manifest … --sheet … [--a --b --adjudication] --out results/p1/validation.json  # ids, pairing, leakage, unresolved conflicts
 uv run python -m ppc.labels.actions sheet|validate|agreement|conflicts|reference …  # human action labels, RQ3 reference (D-094)
 uv run python -m ppc.policy.scenarios plan|check|build …   # 100 reviewed policy scenarios (D-094)
 uv run python -m ppc.data.finalize        # final manifests + split report (W8)
@@ -137,7 +138,7 @@ defence/   slides/*.md, slides.yaml, demo-script.md (reference.pptx + build/ git
 
 ## Phases (42 weeks, ~18 h/week)
 
-P0 Setup + Azure skeleton (W1–2) · P1 Data & labels (W3–8, gate `labels-v1`, `splits-v1`) ·
+P0 Setup + Azure skeleton (W1–2) · P1 Data & labels (W3–8, gate `labels-v1`, `splits-v1`; five categories C1–C5, D-096) ·
 P2 Four detectors (W9–15, `models-v1`) · P3 App on mock API (W16–18) · P4 Policy layer
 (W19–22, **`policy-v1.0` freeze**) · P5 Evaluation (W23–28, `results-v1`) · P6 Real API +
 Azure prod (W29–33, `app-v1.0`) · P7 Writing (W9–38, `draft-v1`) · P8 Defence (W39–42).

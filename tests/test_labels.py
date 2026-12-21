@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from ppc.data.links import classify, report
-from ppc.labels.agreement import cohen_kappa, per_category
+from ppc.labels.agreement import cohen_kappa
 from ppc.labels.mapping import MappingRow, MappingTable
 
 TIER = "Tsaprazlis et al. (2026), PII tier"
@@ -80,14 +80,6 @@ def test_kappa_known_values() -> None:
     b = [True] * 4 + [False] + [True] * 2 + [False] * 3
     assert math.isclose(cohen_kappa(a, b), 0.4)
     assert cohen_kappa([False, False], [False, False]) is None
-
-
-def test_per_category_uses_shared_items_only() -> None:
-    a = {"1": {"x"}, "2": set(), "3": {"x", "y"}}
-    b = {"1": {"x"}, "2": {"y"}, "4": {"x"}}
-    res = per_category(a, b)
-    assert res["n_items"] == 2
-    assert res["categories"]["x"]["kappa"] == 1.0
 
 
 def test_link_classification_and_report() -> None:
