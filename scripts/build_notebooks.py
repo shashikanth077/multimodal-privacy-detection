@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -103,6 +104,7 @@ url = f"https://x-access-token:{{token}}@github.com/{{REPO}}.git" if token else 
 if not (DIR / ".git").exists():
     git("clone", "-q", url, str(DIR))
     git("-C", str(DIR), "remote", "set-url", "origin", f"https://github.com/{{REPO}}.git")
+git("-C", str(DIR), "fetch", "-q", "--tags", url)  # the test-split guard reads tags
 git("-C", str(DIR), "fetch", "-q", url, REF)
 git("-C", str(DIR), "checkout", "-q", "FETCH_HEAD")
 os.chdir(DIR)
@@ -157,7 +159,7 @@ Docs: `docs/colab.html` in the repository.
     "01_phase1_data.ipynb": [
         md(
             f"""
-# 01 · Phase 1 — data: FineViP, PRISM, link audit, image cache
+# 01 · Phase 1 — data and labels: FineViP, PRISM, audit, annotation, splits
 {badge("01_phase1_data.ipynb")}
 
 CPU is enough (choose a GPU runtime only if you continue with Phase 2 afterwards). Every
@@ -194,7 +196,68 @@ print(json.dumps(json.load(open("results/p1/prism_inspect.json")), indent=1)[:60
 """
         ),
         code("!python scripts/run_pipeline.py --stages prism.build"),
-        md("## 4 · Summary of generated results"),
+        md(
+            """
+## 4 · Five-category taxonomy, mapping check and dataset audit (D-096)
+`labels.check` proves every source label has a mapping row (map or exclude, with a reason).
+`data.audit` counts the five target categories per open split (the test split is never
+counted) and finds near-duplicate images with the image cache — rerun with `--force` after
+`finevip.images` so the duplicates check sees the images.
+"""
+        ),
+        code("!python scripts/run_pipeline.py --stages labels.check data.audit --force"),
+        code(
+            """
+import json
+a = json.load(open("results/p1/audit.json"))["datasets"]["finevip"]
+for split, b in a["target_category_counts"].items():
+    print(split, b["items"], "images | positives:", b["positives"])
+    print("   no target:", b["items_without_any_target"])
+"""
+        ),
+        md(
+            """
+## 5 · Annotation sheets: full sheet, 40-post pilot, action sheet, scenario plan
+Writes blank sheets (schema `post-labels-v2`, D-097) into `data/annotations/`. They are
+already committed; `--force` only after the PRISM manifest changed.
+"""
+        ),
+        code(
+            "!python scripts/run_pipeline.py --stages annotate.sheet annotate.pilot"
+            " actions.sheet scenarios.plan"
+        ),
+        md(
+            """
+## 6 · Human step — annotate offline, then come back
+Labelling is done by people, never in this notebook (no model labels the posts):
+1. Download `tools/annotator.html` and the sheet (`data/annotations/pilot/pilot_a_blank.csv`
+   for annotator A, `pilot_b_blank.csv` for B) and open the tool in a browser, offline.
+2. Follow `docs/annotation-guide.md`; export the CSV.
+3. Commit it as `data/annotations/pilot/pilot_a.csv` / `pilot_b.csv` (later `a.csv`, `b.csv`,
+   `adjudication.csv`) on a branch, set `REF` in step 1 to that branch and rerun the notebook.
+Stages that wait for a file people write are shown as *waiting (human step)* below.
+"""
+        ),
+        md(
+            """
+## 7 · Agreement, reference labels, validation and final splits
+Runs whatever is ready, in order: pilot agreement (kappa, Krippendorff's alpha, conflicts), sample
+for annotator B, full agreement, adjudicated reference, validation (ids, pairing, leakage,
+unresolved conflicts) and `splits.finalize`. Finished stages are skipped.
+"""
+        ),
+        code("!python scripts/run_pipeline.py --phase 1"),
+        code(
+            """
+import json, pathlib
+for name in ("pilot_agreement", "agreement", "validation", "splits_report"):
+    p = pathlib.Path(f"results/p1/{name}.json")
+    print("==", p, "" if p.exists() else "(not there yet)")
+    if p.exists():
+        print(p.read_text()[:1500])
+"""
+        ),
+        md("## 8 · Summary of generated results"),
         code(
             """
 import json, pathlib
@@ -425,6 +488,9 @@ points `configs/serving.yaml` at the model; the PR below switches what the API s
 Runs `configs/pipeline.yaml` from the data download to the thesis tables. Finished stages
 are skipped; stages of later phases show as *planned* until built. The final test-set
 evaluation refuses to run unless tag `policy-v1.0` exists (CLAUDE.md rule 1).
+Stages that need people (annotation, adjudication, scenario review) show as *waiting (human
+step)*: do them offline (notebook 01, step 6), commit the CSVs, set `REF` and rerun.
+After the freeze, `features.test` → `models.predict.test` → `evaluation.test` run once.
 Use a GPU runtime.
 """
         ),
@@ -435,6 +501,13 @@ Use a GPU runtime.
         *push_cells("end-to-end run (Colab)"),
     ],
 }
+
+
+KAGGLE_NOTE = (
+    "**Kaggle:** File → Import notebook → GitHub → `kaggle/` in this repository. Turn on "
+    "*Internet* (Settings). `/kaggle/working` is kept only as the run's output: for long work "
+    "use *Save Version → Save & Run All* and push results before the session ends."
+)
 
 
 def kaggle_version(cells: list[dict]) -> list[dict]:
@@ -461,12 +534,17 @@ def kaggle_version(cells: list[dict]) -> list[dict]:
         )
         src = src.replace("Google Drive (persistent storage)", "Kaggle working storage")
         src = src.replace("Colab VMs are wiped", "Kaggle sessions end")
+        src = re.sub(r"\[!\[Open in Colab\]\([^)]*\)\]\([^)]*\)", KAGGLE_NOTE, src)
+        src = src.replace(
+            "Runtime → Change runtime type → T4 GPU", "Settings → Accelerator → GPU T4"
+        )
+        src = src.replace("🔑 **Secrets** panel", "Add-ons → **Secrets** panel")
         out.append({**cell, "source": src.splitlines(True)})
     return out
 
 
 KAGGLE_NOTEBOOKS: dict[str, list[dict]] = {
-    "03_interim_model.ipynb": kaggle_version(NOTEBOOKS["03_interim_model.ipynb"]),
+    name: kaggle_version(cells) for name, cells in NOTEBOOKS.items()
 }
 
 
