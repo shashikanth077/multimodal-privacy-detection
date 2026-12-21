@@ -1,20 +1,14 @@
 {
   "valid": true,
   "rows": 35,
-  "mapped": 29,
-  "excluded": 6,
+  "mapped": 9,
+  "excluded": 26,
   "categories": {
     "Financial Information": "low",
-    "Health Condition": "high",
-    "Minors": "high",
-    "Personal Information": "high",
-    "Personal Space": "low",
-    "Religious Beliefs": "high",
-    "Sensitive Behaviors": "high",
-    "Sensitive Interests": "high",
-    "Sensitive Location": "low",
-    "Sensitive Occupations": "low",
-    "Sensitive Relationships": "low"
+    "Health": "high",
+    "Identity and Personal Information": "high",
+    "Location": "low",
+    "Minors": "high"
   },
   "problems": []
 }
