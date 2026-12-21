@@ -42,10 +42,14 @@ Argument: the phase number `N` (0–8). Phase names, weeks, hours and gates are 
 - Create the modules, configs, tests and empty result folders the phase needs, with
   docstrings that point to the phase page. Keep CI green.
 
-## 6b. Pipeline and Colab
+## 6b. Pipeline, Colab, Kaggle and web
 - Add the phase's runnable steps as stages in `configs/pipeline.yaml` (and the STAGES list in
-  `docs/colab.html`). If the phase needs a GPU, make sure its notebook in
-  `scripts/build_notebooks.py` covers it, regenerate (`uv run python scripts/build_notebooks.py`).
+  `docs/colab.html`, same order). Make sure the phase's notebook in
+  `scripts/build_notebooks.py` covers them and regenerate both `colab/` and `kaggle/`
+  (`uv run python scripts/build_notebooks.py`); `99_end_to_end` must still run end to end.
+- If the phase produces something the app shows (results, dataset or label state), expose it
+  through the API from committed files and update `web/` in the same branch (user rule,
+  2026-12-21). Add new libraries or modules to `docs/technical.html`.
 
 ## 7. Verify and commit
 - `uv run ruff check . && uv run pytest` (includes the phase-docs consistency check);

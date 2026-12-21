@@ -49,6 +49,11 @@ Follow every step; if one cannot be done, stop and tell the user which and why.
 - `docs/reproduce.md`: one row per table/figure/artefact produced, with command and tag.
 - `docs/weekly/`: write the closing weekly note (`/weekly-note`).
 - `CLAUDE.md`: update commands/layout/rules if the phase changed them.
+- `docs/technical.html`: add libraries, modules or stages the phase introduced.
+- `.claude/skills/` and `.claude/agents/`: update any step, path or rule the phase changed.
+- Notebooks and app: `uv run python scripts/build_notebooks.py --check` passes for `colab/`
+  and `kaggle/`; `python scripts/run_pipeline.py --all --dry-run` shows no stage whose inputs
+  no stage produces; the web app shows the phase's state from API files.
 
 ## 7. Verify consistency and commit
 - `uv run python scripts/check_phase_docs.py` must print `phase docs OK`.

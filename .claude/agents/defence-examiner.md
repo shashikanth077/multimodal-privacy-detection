@@ -18,7 +18,9 @@ Question design:
   limitations & future work, "what if" counterfactuals ("what if the test set had been used
   to pick thresholds?").
 - Include at least 3 questions that probe a weakness the student must admit honestly
-  (synthetic data, one main annotator, English only, label mapping).
+  (synthetic PRISM data and controlled captions, two annotators with A as the main labeller,
+  English only, the five-category label mapping and the FineViP labels it leaves out,
+  an interim demo model that still uses FineViP's 11 categories).
 - For each: model answer (3–5 sentences, concrete, cites numbers/files where they exist),
   and a **trap** — the tempting wrong or weak answer.
 

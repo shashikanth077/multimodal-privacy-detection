@@ -1,6 +1,6 @@
 # MOCK policy for Phase 3 only — lets the web app show actions, rule ids and reasons before
 # the real policy exists. Categories, tiers and thresholds here are placeholders: the real
-# policy/rules.yaml (Phase 4) uses the target categories of D-006 and thresholds chosen on
+# policy/rules.yaml (Phase 4) uses the five target categories of D-096 and thresholds chosen on
 # validation, frozen as policy-v1.0. Never cite these numbers in the thesis.
 version: mock-0
 status: mock

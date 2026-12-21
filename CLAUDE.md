@@ -91,7 +91,7 @@ uv run python -m ppc.ops.privacy_check <api> --web-origin <web>   # no-store, CO
 uv run python -m ppc.ops.load_test <api> --n 100 --concurrency 10  # latency percentiles, cold start
 # .github/workflows/ops-check.yml = privacy check + log scan (marker never in logs) + load test, manual/weekly
 uv run python -m ppc.runtime info|link    # run metadata · link persistent storage (Drive on Colab)
-uv run python scripts/build_notebooks.py  # regenerate colab/*.ipynb (CI checks with --check)
+uv run python scripts/build_notebooks.py  # regenerate colab/*.ipynb and kaggle/*.ipynb (CI checks with --check)
 uv run python -m ppc.thesis check|stats|build|refs   # P7: thesis/chapters/*.md → numbers from results/ placeholders → .docx (pandoc, D-075/D-078)
 uv run python -m ppc.thesis build --config defence/slides.yaml   # P8: slides → .pptx, same numbers rule (D-080)
 uv run python -m ppc.defence.bank --out defence/build/question-bank.md [--shuffle N --no-answers]  # P8 drill (D-081)
@@ -134,7 +134,10 @@ defence/   slides/*.md, slides.yaml, demo-script.md (reference.pptx + build/ git
   logic in a notebook; edit `scripts/build_notebooks.py`, not the .ipynb.
 - The thesis must run end to end on Colab or Kaggle (`99_end_to_end`). With every change, keep
   three things current in the same branch: the web app (it shows the research state from API
-  files), the Colab notebooks and the Kaggle notebooks (user, 2026-12-21).
+  files), the Colab notebooks and the Kaggle notebooks (user, 2026-12-21). Also keep
+  `docs/technical.html` current when a dependency, module or stage is added.
+- The API image installs base dependencies only (no pandas, no torch): code imported by
+  `ppc.api` must not import `data`/`research`/`gpu` extras at module level (a test checks pandas).
 - Every new stage goes into `configs/pipeline.yaml` (name, phase, gpu, module, run, outputs)
   **and** the STAGES list of `docs/colab.html` (a test checks they match).
 - Large artefacts (raw data, image cache, features, checkpoints, mlruns) live in the storage
@@ -143,7 +146,8 @@ defence/   slides/*.md, slides.yaml, demo-script.md (reference.pptx + build/ git
 
 ## Phases (42 weeks, ~18 h/week)
 
-P0 Setup + Azure skeleton (W1–2) · P1 Data & labels (W3–8, gate `labels-v1`, `splits-v1`; five categories C1–C5, D-096) ·
+P0 Setup + Azure skeleton (W1–2) · P1 Data & labels (W3–8, gate `labels-v1`, `splits-v1`; five categories C1–C5, D-096,
+listed in the pandas-free `ppc.labels.taxonomy`; agreement gate κ ≥ 0.60 with α reported, D-016/D-094) ·
 P2 Four detectors (W9–15, `models-v1`) · P3 App on mock API (W16–18) · P4 Policy layer
 (W19–22, **`policy-v1.0` freeze**) · P5 Evaluation (W23–28, `results-v1`) · P6 Real API +
 Azure prod (W29–33, `app-v1.0`) · P7 Writing (W9–38, `draft-v1`) · P8 Defence (W39–42).
