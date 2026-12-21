@@ -261,6 +261,42 @@ test("datasets page shows the five-category label state from the API, never the 
         leakage: { profiles_in_two_splits: 0 },
         provenance: null,
       },
+      power: {
+        basis: "pilot sheets before adjudication",
+        min_val_positives: 20,
+        assumed_recall_for_ci: 0.8,
+        n_posts: 1534,
+        val_posts: 230,
+        pilot_posts: { pilot_a: 40, pilot_b: 40 },
+        categories: [
+          {
+            id: "C3",
+            name: "Health",
+            tier: "high",
+            prevalence: 0.15,
+            prevalence_low: 0.07,
+            val_expected: 34.5,
+            val_pessimistic: 16.1,
+            recall_ci_halfwidth_val: 0.13,
+            below_min: false,
+          },
+          { id: "C4", name: "Financial Information", tier: "low", below_min: null },
+          {
+            id: "C5",
+            name: "Minors",
+            tier: "high",
+            prevalence: 0.05,
+            prevalence_low: 0.01,
+            val_expected: 11.5,
+            val_pessimistic: 2.3,
+            recall_ci_halfwidth_val: 0.25,
+            below_min: true,
+          },
+        ],
+        flagged: ["C5"],
+        flagged_high_risk: ["C5"],
+        provenance: null,
+      },
       gate: "labels-v1",
       gate_frozen: false,
       reports: ["results/p1/audit.json"],
@@ -275,6 +311,12 @@ test("datasets page shows the five-category label state from the API, never the 
   expect(within(table).getByText("not available yet")).toBeInTheDocument();
   expect(screen.queryByText(/FineViP test/)).toBeNull();
   expect(screen.getByText("pilot_a_blank.csv")).toBeInTheDocument();
+  // pilot power check (D-102): flagged with an icon and a word, never colour alone
+  const pw = screen.getByRole("table", { name: "Projected validation positives" });
+  expect(within(pw).getByText("under 20: revisit")).toBeInTheDocument();
+  expect(within(pw).getByText("enough")).toBeInTheDocument();
+  expect(within(pw).getByText(/no assessable pilot post/)).toBeInTheDocument();
+  expect(screen.getByText(/not a thesis result/)).toBeInTheDocument();
 });
 
 test("My Checks explains when it is switched off", async () => {

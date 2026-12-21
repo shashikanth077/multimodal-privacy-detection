@@ -152,6 +152,37 @@ def test_datasets_labels_section_reads_p1_reports_and_never_the_test_split(tmp_p
     empty = reports.labels(root=tmp_path)
     assert empty["finevip_targets"] == {} and empty["mapping"] is None
     assert reports.labels(root=tmp_path / "none")["available"] is False
+    assert empty["power"] is None
+
+
+def test_datasets_labels_power_block_from_pilot_report(tmp_path) -> None:
+    from ppc.labels import power
+    from ppc.labels.taxonomy import CATEGORIES
+
+    # a power.json as the pilot stage writes it (D-102); the test split's projection is dropped
+    sheets = {"pilot_a": {"n_done": 40, "categories": {}}}
+    est = {c.id: {"prevalence": 0.05, "ci95": [0.01, 0.16]} for c in CATEGORIES}
+    sizes = {"train": 1074, "val": 230, "test": 230}
+    proj = power.project({"pilot_a": {"categories": est}}, sizes, {"Health": "high"})
+    doc = {
+        "basis": "pilot",
+        "min_val_positives": 20,
+        "split_sizes": sizes,
+        "sheets": sheets,
+        "projection": proj,
+        "flagged": ["C3"],
+        "flagged_high_risk": ["C3"],
+        "provenance": {"git_sha": "abc", "timestamp_utc": "t", "environment": "local"},
+    }
+    p1 = tmp_path / "results" / "p1"
+    p1.mkdir(parents=True)
+    (p1 / "power.json").write_text(json.dumps(doc))
+    lab = reports.labels(root=tmp_path)
+    pw = lab["power"]
+    assert lab["available"] and pw["val_posts"] == 230 and pw["pilot_posts"] == {"pilot_a": 40}
+    c3 = next(c for c in pw["categories"] if c["id"] == "C3")
+    assert c3["tier"] == "high" and c3["val_expected"] == 11.5 and c3["below_min"] is True
+    assert "test" not in json.dumps(pw["categories"]) and pw["flagged_high_risk"] == ["C3"]
 
 
 # ---------------------------------------------------------------- history

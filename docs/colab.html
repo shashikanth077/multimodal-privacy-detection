@@ -265,6 +265,7 @@ const STAGES=[
  ['annotate.sheet',1,false,true,'Blank, blind, shuffled annotation sheet for annotator A (schema post-labels-v2) + eligibility report','data/annotations/sheet_a_blank.csv, results/p1/prism_eligibility.json'],
  ['annotate.pilot',1,false,true,'Pilot: the same 40 blind posts for A, B and A\'s retest (D-092) + pilot_ids.csv','data/annotations/pilot/pilot_a_blank.csv, data/annotations/pilot/pilot_ids.csv'],
  ['pilot.agreement',1,false,true,'Pilot A vs B agreement before adjudication + conflicts to discuss (guide check, not the gate)','results/p1/pilot_agreement.json, data/annotations/pilot/conflicts.csv'],
+ ['labels.power',1,false,true,'Pilot prevalence per category → projected positives per split; flags fewer than 20 validation positives before splits-v1 (D-020, D-102)','results/p1/power.json'],
  ['annotate.sample',1,false,true,'Stratified blind sample for annotator B (waits for a.csv)','data/annotations/sheet_b_blank.csv'],
  ['actions.sheet',1,false,true,'Blank publication-action sheet for annotator A: every post, no scores, no split (D-094b)','data/annotations/actions/actions_a_blank.csv'],
  ['actions.sheet_b',1,false,true,'Action sheet for annotator B on the same blind sample as the categories','data/annotations/actions/actions_b_blank.csv'],

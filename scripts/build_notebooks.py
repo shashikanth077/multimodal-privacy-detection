@@ -241,16 +241,17 @@ Stages that wait for a file people write are shown as *waiting (human step)* bel
         md(
             """
 ## 7 · Agreement, reference labels, validation and final splits
-Runs whatever is ready, in order: pilot agreement (kappa, Krippendorff's alpha, conflicts), sample
-for annotator B, full agreement, adjudicated reference, validation (ids, pairing, leakage,
-unresolved conflicts) and `splits.finalize`. Finished stages are skipped.
+Runs whatever is ready, in order: pilot agreement (kappa, Krippendorff's alpha, conflicts), the
+prevalence and power check (projected positives per split, fewer than 20 val positives flagged,
+D-020), sample for annotator B, full agreement, adjudicated reference, validation (ids, pairing,
+leakage, unresolved conflicts) and `splits.finalize`. Finished stages are skipped.
 """
         ),
         code("!python scripts/run_pipeline.py --phase 1"),
         code(
             """
 import json, pathlib
-for name in ("pilot_agreement", "agreement", "validation", "splits_report"):
+for name in ("pilot_agreement", "power", "agreement", "validation", "splits_report"):
     p = pathlib.Path(f"results/p1/{name}.json")
     print("==", p, "" if p.exists() else "(not there yet)")
     if p.exists():

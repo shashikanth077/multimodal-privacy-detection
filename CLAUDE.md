@@ -58,6 +58,7 @@ uv run python -m ppc.data.prism inspect <dir>     # then fill configs/data/prism
 uv run python -m ppc.data.links <manifest> results/p1/<ds>_links.json   # link audit (own machine)
 uv run python -m ppc.data.split <in> <out> --seed 20261130             # group split + hash
 uv run python -m ppc.labels.agreement a.csv b.csv results/p1/agreement.json
+uv run python -m ppc.labels.power pilot_a.csv pilot_b.csv --manifest data/manifests/prism_raw.parquet  # pilot prevalence → val positives, D-020/D-102
 uv run python -m ppc.data.audit <manifests…> --out results/p1/audit.json   # dataset audit
 uv run python -m ppc.labels.mapping scaffold|check <manifests…>   # mapping rows · W5 gate check
 uv run python -m ppc.labels.annotate sheet|pilot|validate|sample|conflicts|reference …  # annotation workflow, schema post-labels-v2 (D-097)
