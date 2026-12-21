@@ -5,8 +5,9 @@ description: Run one configured, seeded experiment (training, calibration, evalu
 
 # Run an experiment
 
-Argument: a Hydra config name under `configs/` plus overrides (e.g.
-`model=m4_early seed=1 encoder.finetune=true`).
+Argument: the module and Hydra-style `key=value` overrides on `configs/train/base.yaml`
+(e.g. `python -m ppc.models.train --models M4 seeds=[0] search.hidden=[0]`). The composition is
+done by `ppc.models.config` (Hydra itself is not in CI); every override is saved with the result.
 
 ## Before running
 - The config exists and fully describes the run (data manifest version, model, encoder,
@@ -16,16 +17,24 @@ Argument: a Hydra config name under `configs/` plus overrides (e.g.
 - `split=test` is refused unless tag `policy-v1.0` exists and the run is a final evaluation;
   each final model is evaluated on test **once** — check `results/` for an existing test run.
 - Choose compute: CPU for frozen-feature baselines and policy work; GPU (D-005) for
-  fine-tuning. GPU runs go through a stage in `configs/pipeline.yaml` and the Colab notebook
-  `colab/02_phase2_detectors.ipynb` (D-024, docs/colab.html); give the user the notebook +
-  REF to run, do not run it blind. Results come back via a `colab/results-…` PR.
+  fine-tuning and feature extraction. GPU runs go through a stage in `configs/pipeline.yaml`
+  and the generated notebooks (`colab/02_phase2_detectors.ipynb` or the same file in `kaggle/`,
+  D-024, docs/colab.html); give the user the notebook + REF to run, do not run it blind.
+  Results come back via a `colab/results-…` PR.
+- Test-split scores exist only through the Phase 5 stages `features.test` →
+  `models.predict.test` (own cache entry and summary, D-100), after tag `policy-v1.0`.
 
 ## Run
-- `uv run python -m ppc.<module> <config> <overrides>` — the entry point must log to MLflow
-  (`mlruns/`, local) and write `results/<phase>/<run-name>/metrics.json` containing: config,
-  seed, commit SHA, dirty-tree flag, data manifest hashes, split, metrics, timestamps.
-- Multi-seed: run ≥3 seeds (`-m seed=0,1,2`) and aggregate with the evaluation module
-  (mean + bootstrap 95% CI over posts, ≥1000 resamples).
+- Prefer the pipeline stage (`python scripts/run_pipeline.py --stages models.train …`) or
+  `uv run python -m ppc.models.<train|calibrate|predict> [key=value …]`. The entry point logs
+  to MLflow when installed (`mlruns/`, local) and writes JSON under `results/p2/…` with the
+  resolved config, overrides, seed, commit SHA, dirty-tree flag, manifest hashes, split and
+  metrics (`ppc.runtime.provenance`).
+- Multi-seed: seeds 0–2 come from `seeds: [0, 1, 2]` in the config (grid at seed 0, D-093);
+  aggregate with `ppc.evaluation.run` (mean over seeds; cluster bootstrap over persons,
+  2,000 resamples, 95% CI, D-053; exact McNemar as secondary test, D-094e).
+- The caption keyword baseline KW (D-095) is scored by `ppc.models.keyword` as its own row:
+  never call it a trained model or M2.
 
 ## After
 - Sanity-check the metrics (no NaN, class counts match the manifest, macro-F1 within a

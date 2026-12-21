@@ -18,14 +18,20 @@ Check, citing `file:line` for every finding:
    manifests hashed and the hash checked at load time; dedup of near-identical images.
 3. **Fair comparison.** M1–M4 use identical posts, splits, features, label set, training
    budget and number of seeds; differences come only from modality/fusion.
-4. **Statistics.** ≥3 seeds; bootstrap over posts with ≥1000 resamples and 95% intervals;
-   paired bootstrap for RQ2; per-category and macro/micro F1; high-risk recall reported;
-   calibration (ECE, reliability) before and after.
-5. **Labels.** Every source label mapped with its unit (image/post/profile) in the mapping
-   table; exclusions recorded; second-annotator agreement reported (Cohen's κ); profile
-   targets not copied onto posts as if disclosed.
+4. **Statistics.** ≥3 seeds; cluster bootstrap over the split group (person for PRISM,
+   image for FineViP, scenario for scenarios) with 2,000 resamples and 95% intervals (D-053);
+   paired bootstrap for RQ2 plus exact McNemar, Holm-adjusted (D-094e); per-category and
+   macro/micro F1; high-risk recall reported; calibration (ECE, reliability) before and after.
+5. **Labels.** Five target categories C1–C5 (D-096, `ppc.labels.taxonomy`); every source label
+   mapped or excluded with a reason and its unit in `data/label_mapping.csv`; "null" (not
+   assessable) never counted as negative; agreement on the blind B sample: Cohen's κ per
+   category with the κ ≥ 0.60 gate (D-016) and Krippendorff's α reported (D-094a), computed
+   before adjudication; profile targets not copied onto posts as if disclosed.
 6. **Policy.** Thresholds read from `policy/rules.yaml` only; cost function documented;
-   deterministic engine; golden scenarios not used to tune thresholds.
+   deterministic engine; golden scenarios and the D-094c scenario set never used to tune
+   thresholds; RQ3 judged against independent human action labels, not policy-derived ones;
+   the keyword baseline KW is a separate row, never M2 and never a policy rule in policy-v1.0.
+   Test features and scores only via `features.test` / `models.predict.test` (D-100).
 7. **Reporting.** Every number in thesis tables comes from `results/` via a script listed in
    `docs/reproduce.md`; synthetic and real data reported apart; threats to validity stated.
 8. **Reproducibility.** Every run has a Hydra config, seed and commit SHA; results JSON

@@ -17,7 +17,10 @@ version (default `v1`; policy uses `v1.0`).
 
 ## Steps
 1. Compute SHA-256 of every file that defines the artefact:
-   - labels → `data/label_mapping.*`; splits → `data/manifests/*.parquet`;
+   - labels → `data/label_mapping.csv`, the adjudicated `data/annotations/reference.csv`,
+     `data/annotations/actions/reference.csv`, `src/ppc/labels/taxonomy.py` and
+     `docs/annotation-guide.md` (schema `post-labels-v2`, D-096/D-097);
+     splits → `data/manifests/*_final.parquet` + `results/p1/splits_report.json`;
    - models → the exported weights (hash locally; weights live in Azure Blob, not Git) +
      their configs; policy → `policy/rules.yaml` + schema + the caption word list `policy/baselines/caption_keywords.yaml` (thesis baseline KW, D-095); results → `results/**/*.json`.
 2. Write `data/FROZEN.md` (append a section): artefact, version, date, commit, files with
@@ -30,6 +33,8 @@ version (default `v1`; policy uses `v1.0`).
    annotated tag `<artefact>-<version>` (e.g. `splits-v1`, `policy-v1.0`) with the hash list
    in the message, and push the tag.
 6. Report: tag name, commit, file count, and that the freeze is recorded in docs.
+   The test-split guard reads Git tags; the generated notebooks fetch tags (D-100), so a
+   pushed `policy-v1.0` unlocks the test stages on Colab and Kaggle too.
 
 Never move or delete a freeze tag. A change after freezing is a **new version** (`v2`)
 with a decision row explaining why — and if the test set was already used, that must be
