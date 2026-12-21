@@ -31,3 +31,13 @@ pandoc thesis.docx -t markdown --extract-media=thesis/media -o thesis/chapters/0
 
 then split the introduction into `01-introduction.md`. Figures that contain no personal data may
 go in `thesis/media/`.
+
+## Figures
+
+Diagrams are drawn by code in `figures/` (no numbers in them; result figures come from
+`ppc.evaluation.tables`). A test checks each committed SVG is current.
+
+```bash
+uv run python thesis/figures/fig1_inference_flow.py   # Fig. 1, inference flow (Introduction 1.8.3)
+cd web && node ../thesis/figures/render_svg.cjs ../thesis/figures/fig1-inference-flow.svg ../thesis/figures/fig1-inference-flow.png
+```
