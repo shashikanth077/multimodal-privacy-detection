@@ -112,10 +112,14 @@ def scores_for_split(cfg: dict, split: str) -> dict[str, dict[int, pd.DataFrame]
     guard.assert_split_allowed(split)  # before anything is read (rule 1)
     cats = MappingTable.load(cfg["mapping"]).categories
     extra = reference_columns(cfg)
-    sets = [(cfg["manifest"], cfg["features_summary"], True)]
+    # test features live in their own cache entry and summary (features.test, after the freeze)
+    sk = "features_summary_test" if split == "test" else "features_summary"
+    if not cfg.get(sk):
+        raise KeyError(f"config has no {sk}")
+    sets = [(cfg["manifest"], cfg[sk], True)]
     for s in cfg.get("score_also") or []:
-        if Path(s["manifest"]).exists() and Path(s["features_summary"]).exists():
-            sets.append((s["manifest"], s["features_summary"], False))
+        if s.get(sk) and Path(s["manifest"]).exists() and Path(s[sk]).exists():
+            sets.append((s["manifest"], s[sk], False))
         else:
             print(f"score_also: skipped {s['manifest']} (manifest or features not there yet)")
     parts: list[dict[str, dict[int, pd.DataFrame]]] = []

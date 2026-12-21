@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Technical documentation · Privacy Post-Check</title>
+<meta name="description" content="Python topics, libraries, frameworks and tools used in the Privacy Post-Check thesis prototype, with where each is used and why.">
+<style>
+:root{
+  --bg:#f7f7f5;--surface:#ffffff;--surface-2:#f0efeb;--text:#1d1d1b;--muted:#64625c;--line:#dcdad3;
+  --accent:#2f6fde;--accent-soft:#e3ecfb;--ok:#1f8a5b;--ok-soft:#e0f3ea;--warn:#b26a00;--warn-soft:#fbf0dc;
+  --bad:#c23b3b;--bad-soft:#f9e3e3;--azure:#0a74c9;--azure-soft:#dcedfa;--violet:#7448c9;--violet-soft:#eee7fb;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#151514;--surface:#1e1e1c;--surface-2:#262624;--text:#ecebe7;--muted:#a19f98;--line:#3a3935;
+  --accent:#6ea0ff;--accent-soft:#1e2b44;--ok:#4fc28d;--ok-soft:#173327;--warn:#e0a54a;--warn-soft:#3a2c14;
+  --bad:#ef7676;--bad-soft:#3d1d1d;--azure:#55a8ec;--azure-soft:#15293a;--violet:#b195f0;--violet-soft:#2a2140;}}
+:root[data-theme="dark"]{
+  --bg:#151514;--surface:#1e1e1c;--surface-2:#262624;--text:#ecebe7;--muted:#a19f98;--line:#3a3935;
+  --accent:#6ea0ff;--accent-soft:#1e2b44;--ok:#4fc28d;--ok-soft:#173327;--warn:#e0a54a;--warn-soft:#3a2c14;
+  --bad:#ef7676;--bad-soft:#3d1d1d;--azure:#55a8ec;--azure-soft:#15293a;--violet:#b195f0;--violet-soft:#2a2140;}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+a{color:var(--accent)}
+code,.mono{font-family:var(--mono);font-size:13px}
+code{background:var(--surface-2);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+h1{font-size:28px;line-height:1.2;margin:0 0 8px}
+h2{font-size:21px;margin:40px 0 12px;scroll-margin-top:70px}
+h3{font-size:16px;margin:0 0 6px}
+.muted{color:var(--muted)}
+.lede{font-size:16px;color:var(--muted);max-width:780px}
+.top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top .in{max-width:1200px;margin:0 auto;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.top b{font-size:14px}
+.top .sp{flex:1}
+button,.btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);border-radius:8px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 16px 80px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px}
+nav.toc{position:sticky;top:64px;align-self:start;font-size:14px}
+nav.toc a{display:block;padding:4px 8px;border-radius:6px;color:var(--muted);text-decoration:none}
+nav.toc a.on,nav.toc a:hover{background:var(--accent-soft);color:var(--accent)}
+main{min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.pill{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;align-items:start}
+.stat{padding:12px 14px}
+.stat .v{font-size:22px;font-weight:650}
+.stat .l{font-size:13px;color:var(--muted)}
+.scrollx{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;background:var(--surface-2)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 12px}
+.chip{font-size:13px;border-radius:99px;padding:4px 11px}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.search{width:100%;max-width:420px;font:inherit;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text)}
+.tech{display:flex;flex-direction:column;gap:6px;cursor:pointer;transition:border-color .15s}
+.tech:hover{border-color:var(--accent)}
+.tech .h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.tech .ver{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.tech p{margin:0;font-size:14px}
+.tech .more{display:none;font-size:13.5px;border-top:1px dashed var(--line);padding-top:8px;margin-top:2px}
+.tech.open .more{display:block}
+.tech .more dt{font-weight:600;margin-top:4px}
+.tech .more dd{margin:0 0 2px}
+.layer{font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;padding:2px 7px;border-radius:5px}
+.L-core{background:var(--accent-soft);color:var(--accent)}
+.L-data{background:var(--ok-soft);color:var(--ok)}
+.L-ml{background:var(--violet-soft);color:var(--violet)}
+.L-api{background:var(--warn-soft);color:var(--warn)}
+.L-web{background:var(--bad-soft);color:var(--bad)}
+.L-quality{background:var(--surface-2);color:var(--text)}
+.L-infra{background:var(--azure-soft);color:var(--azure)}
+.L-docs{background:var(--surface-2);color:var(--muted)}
+.count{font-size:13px;color:var(--muted)}
+details{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin:8px 0}
+summary{cursor:pointer;padding:11px 14px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--muted);font-weight:400}
+details[open] summary::after{content:"−"}
+details .b{padding:0 14px 12px}
+pre{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;font:12.5px/1.5 var(--mono);margin:8px 0;max-width:100%}
+.cmd{position:relative}
+.cmd button{position:absolute;top:6px;right:6px;font-size:12px;padding:2px 8px}
+.diagram{width:100%;height:auto;display:block}
+.node rect{fill:var(--surface);stroke:var(--line);stroke-width:1.5;rx:10}
+.node text{fill:var(--text);font:600 13px system-ui,sans-serif}
+.node .sub{fill:var(--muted);font:12px system-ui,sans-serif}
+.node{cursor:pointer}
+.node:hover rect,.node.on rect{stroke:var(--accent);stroke-width:2.5}
+.node:focus{outline:none}
+.node:focus-visible rect{stroke:var(--accent);stroke-width:3}
+.edge{stroke:var(--muted);stroke-width:1.5;fill:none;marker-end:url(#arr)}
+.edge.lit{stroke:var(--accent);stroke-width:2.5}
+#arr path{fill:var(--muted)}
+.panel{margin-top:10px;border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:8px;padding:10px 14px;min-height:56px}
+.panel h3{margin-bottom:4px}
+.steps{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar{display:grid;grid-template-columns:120px 1fr 36px;gap:8px;align-items:center;font-size:13px}
+.bar .t{height:14px;background:var(--surface-2);border-radius:4px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--accent)}
+.note{border:1px solid var(--line);border-left:4px solid var(--warn);background:var(--warn-soft);border-radius:8px;padding:10px 14px;font-size:14px}
+.callout{border-left:4px solid var(--ok);background:var(--ok-soft);border-radius:8px;padding:10px 14px;font-size:14px}
+footer{margin-top:50px;font-size:13px;color:var(--muted)}
+@media (max-width:860px){
+  .wrap{grid-template-columns:minmax(0,1fr)}
+  nav.toc{position:static;display:flex;flex-wrap:wrap;gap:4px}
+  nav.toc a{padding:3px 8px;border:1px solid var(--line);font-size:13px}
+  .bar{grid-template-columns:90px 1fr 30px}
+  h1{font-size:23px}
+}
+@media print{.top,nav.toc,.filters,.search,button{display:none!important}.wrap{display:block}.tech .more{display:block}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <b>Privacy Post-Check</b><span class="muted" style="font-size:13px">technical documentation</span>
+  <span class="sp"></span>
+  <a class="btn" href="phases/index.html">Roadmap</a>
+  <a class="btn" href="colab.html">Colab &amp; Kaggle</a>
+  <button id="theme" type="button" aria-label="Switch colour theme">◐ Theme</button>
+</div></header>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <a href="#overview">Overview</a>
+  <a href="#architecture">Architecture</a>
+  <a href="#stack">Technology catalogue</a>
+  <a href="#python">Python topics</a>
+  <a href="#modules">Package map</a>
+  <a href="#ml">ML methods</a>
+  <a href="#pipeline">Pipeline</a>
+  <a href="#web">Web app</a>
+  <a href="#infra">Infra &amp; CI/CD</a>
+  <a href="#quality">Quality gates</a>
+  <a href="#rules">Rules in code</a>
+  <a href="#commands">Commands</a>
+  <a href="#glossary">Glossary</a>
+</nav>
+
+<main>
+<section id="overview">
+  <h1>Technical documentation</h1>
+  <p class="lede">What the thesis prototype is built with: the Python language features it relies on, every library
+  and framework with the place it is used and the reason for it, and the tools around the code (packaging, tests,
+  notebooks, containers, Azure, CI/CD). Thesis: <i>Multimodal Privacy Risk Detection in Social Media Posts with
+  Policy-Constrained Decision Rules</i>.</p>
+  <div class="pills">
+    <span class="pill">Python 3.11</span><span class="pill">FastAPI + pydantic v2</span><span class="pill">NumPy heads on frozen encoders</span>
+    <span class="pill">React 19 + TypeScript</span><span class="pill">Azure Container Apps</span><span class="pill">Colab / Kaggle GPU</span>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <h3>One sentence</h3>
+    <p style="margin:0">One image + one caption → encoders (CLIP / DeBERTa family, frozen) → small NumPy heads
+    (M1 image, M2 caption, M4 early fusion) and a calibrated late fusion (M3) → calibrated per-category scores → a
+    deterministic YAML policy → one of three actions: <code>no_warning</code>, <code>specific_warning</code>,
+    <code>request_review</code>.</p>
+  </div>
+  <div class="grid" style="margin-top:12px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))" id="stats"></div>
+  <p class="muted" style="font-size:13px">The counts above are computed in your browser from the lists on this page; they describe this page, not thesis results.</p>
+</section>
+
+<section id="architecture">
+  <h2>Architecture</h2>
+  <p>Click a box (or focus it and press Enter) to see what it does and which technologies it uses. <b>Step through</b> follows the path from the datasets to the web app.</p>
+  <div class="card">
+    <svg class="diagram" viewBox="0 0 980 430" role="group" aria-label="System architecture diagram" id="arch">
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+      <g id="edges"></g><g id="nodes"></g>
+    </svg>
+    <div class="steps">
+      <button type="button" id="prev">◀ Back</button>
+      <button type="button" id="play">▶ Step through</button>
+      <button type="button" id="next">Next ▶</button>
+      <span class="muted" id="stepinfo" style="font-size:13px"></span>
+    </div>
+    <div class="panel" id="archpanel" aria-live="polite"><h3>Select a component</h3><span class="muted">Details appear here.</span></div>
+  </div>
+</section>
+
+<section id="stack">
+  <h2>Technology catalogue</h2>
+  <p>Every library, framework and tool, grouped by layer. Click a card for where it is used, why it was chosen and what was avoided. Version constraints are those in <code>pyproject.toml</code> / <code>web/package.json</code>; the exact versions are locked in <code>uv.lock</code> / <code>web/package-lock.json</code>.</p>
+  <input class="search" id="q" type="search" placeholder="Search: e.g. parquet, calibration, OIDC" aria-label="Search the technology catalogue">
+  <div class="filters" id="filters" role="group" aria-label="Filter by layer"></div>
+  <p class="count" id="count" aria-live="polite"></p>
+  <div class="grid" id="cards"></div>
+</section>
+
+<section id="python">
+  <h2>Python topics used</h2>
+  <p>The language and standard-library topics you need to read and defend the code, each with where it appears and a short example in the project's style.</p>
+  <div id="pytopics"></div>
+</section>
+
+<section id="modules">
+  <h2>Package map: <code>src/ppc</code></h2>
+  <p>The Python package, sub-package by sub-package. Click a row to open it.</p>
+  <div id="pkgs"></div>
+</section>
+
+<section id="ml">
+  <h2>Machine-learning methods</h2>
+  <div class="scrollx card" style="padding:0"><table>
+    <tr><th>Topic</th><th>What the code does</th><th>Where</th></tr>
+    <tr><td>Frozen encoders</td><td>Image: CLIP ViT-B/32 (candidates SigLIP ViT-B/16, ResNet-50 baseline). Text: DeBERTa-v3-base (candidates SBERT-mpnet, RoBERTa-base baseline). Choice provisional until the encoder pilot (D-030). Rows are L2-normalised float32.</td><td><code>features/encoders.py</code>, <code>configs/model/encoders.yaml</code></td></tr>
+    <tr><td>Feature cache</td><td>Features stored per encoder × manifest hash × preprocessing version; a changed manifest gets a new key, so stale features are never reused. Test features have their own entry (D-100).</td><td><code>features/cache.py</code></td></tr>
+    <tr><td>Multi-label heads</td><td>One sigmoid per category; linear or one ReLU hidden layer; Adam, L2 weight decay, mini-batches in a seeded order; inputs standardised with train mean/std.</td><td><code>models/heads.py</code></td></tr>
+    <tr><td>Class imbalance</td><td>Weighted binary cross-entropy, <code>pos_weight = min(neg/pos, cap)</code> from train counts (D-032).</td><td><code>models/heads.py</code></td></tr>
+    <tr><td>Model selection</td><td>Same grid for M1, M2, M4 at seed 0 on validation, then seeds 0–2 (D-093). Early stopping on unweighted validation loss.</td><td><code>models/train.py</code></td></tr>
+    <tr><td>Calibration</td><td>Temperature scaling vs isotonic regression per model × seed × category; chosen by person-grouped K-fold inside validation (lower out-of-fold ECE).</td><td><code>models/calibrate.py</code></td></tr>
+    <tr><td>Late fusion (M3)</td><td><code>p = w·p_M1 + (1−w)·p_M2</code> on calibrated scores; plain average vs fitted weight decided by grouped CV.</td><td><code>models/calibrate.py</code></td></tr>
+    <tr><td>Thresholds</td><td>Per-category thresholds chosen on validation only (RQ4) and written into a policy file by a script.</td><td><code>policy/thresholds.py</code>, <code>policy/generate.py</code></td></tr>
+    <tr><td>Metrics</td><td>Macro/micro AP and F1 in plain NumPy; ECE and Brier; reliability bins.</td><td><code>evaluation/metrics.py</code>, <code>evaluation/calibration.py</code></td></tr>
+    <tr><td>Statistics</td><td>Bootstrap confidence intervals, paired comparisons, McNemar test (D-053, D-054, D-094).</td><td><code>evaluation/bootstrap.py</code></td></tr>
+    <tr><td>Agreement</td><td>Cohen's κ per category on posts both annotators could assess; Krippendorff's α with "not assessable" as missing.</td><td><code>labels/agreement.py</code></td></tr>
+    <tr><td>Group splits</td><td>Order-independent hash split by person (PRISM) so one person's posts never cross splits; FineViP keeps its official image split.</td><td><code>data/split.py</code></td></tr>
+    <tr><td>Near-duplicates</td><td>Difference hash (dHash) of images to find the same picture in two places.</td><td><code>data/neardup.py</code></td></tr>
+    <tr><td>Rule baseline KW</td><td>A fixed caption word list per category: a rule-based baseline, never a trained model and never M2 (D-095).</td><td><code>models/keyword.py</code></td></tr>
+  </table></div>
+</section>
+
+<section id="pipeline">
+  <h2>Pipeline</h2>
+  <p>Every step is a <b>stage</b> in <code>configs/pipeline.yaml</code> (name, phase, gpu, module, needs, run, outputs). <code>scripts/run_pipeline.py</code> runs stages in order, skips finished ones, and marks stages that wait for a file people write as <i>waiting (human step)</i>. The same stages run on a laptop, in CI, on Colab and on Kaggle.</p>
+  <div class="card">
+    <h3>Stages per phase</h3>
+    <div class="bars" id="phasebars"></div>
+    <p class="muted" style="font-size:13px;margin-bottom:0">Counted from <code>configs/pipeline.yaml</code> on 2026-12-21; run <code>python scripts/run_pipeline.py --list</code> for the current list.</p>
+  </div>
+  <details><summary>How a stage is declared</summary><div class="b"><pre>- name: models.predict.test  # once: frozen heads + calibrators score the test posts (guard)
+  phase: 5
+  module: ppc.models.predict
+  needs: [results/p5/features_test_prism.json, results/p2/calibration/DONE]
+  run: python -m ppc.models.predict --splits test
+  outputs: [results/p2/scores/test/M1_seed0.parquet, results/p2/scores/test/M4_seed2.parquet]</pre></div></details>
+  <details><summary>Notebooks: thin wrappers, generated</summary><div class="b">
+    <p><code>scripts/build_notebooks.py</code> writes <code>colab/*.ipynb</code> and, through <code>kaggle_version()</code>, the same cells for Kaggle in <code>kaggle/</code> (Kaggle Secrets instead of Colab secrets, no Drive mount, storage <code>/kaggle/working/ppc</code>). Notebooks hold no logic: each cell calls a pipeline stage. CI fails if a notebook is out of date (<code>--check</code>).</p>
+    <p><code>ppc.runtime</code> detects local / Colab / Kaggle, links the persistent storage root into the repo, and records run metadata (git SHA, GPU, package versions) in every result file.</p>
+  </div></details>
+</section>
+
+<section id="web">
+  <h2>Web app</h2>
+  <p>A thin demo of the thesis result. The user area is <code>/</code> (check a post), <code>/report</code>, <code>/checks</code>, <code>/how</code>; the research area is <code>/research/*</code> (D-073).</p>
+  <div class="scrollx card" style="padding:0"><table>
+    <tr><th>Concern</th><th>Choice</th><th>Rule it serves</th></tr>
+    <tr><td>Structure</td><td>Feature folders in <code>web/src/features/</code>; API calls only in <code>web/src/services/</code>; shared UI in <code>components/</code></td><td>One place per concern; easy to test</td></tr>
+    <tr><td>Server state</td><td>TanStack Query hooks (<code>hooks/queries</code>) over Axios</td><td>Loading / error / retry states everywhere</td></tr>
+    <tr><td>Forms</td><td>React Hook Form + Zod schema for the upload form</td><td>Validate before sending</td></tr>
+    <tr><td>Contract</td><td>TypeScript types mirror <code>ppc.api.schemas</code>; <code>scripts/export_contract.py</code> writes <code>openapi.json</code> and a test compares field lists</td><td>API and UI cannot drift silently</td></tr>
+    <tr><td>Numbers</td><td>Only numbers the API returned from committed files; otherwise "not available yet"</td><td>No number typed by hand</td></tr>
+    <tr><td>Accessibility</td><td>Icon + word, never colour alone; reason before score; tables with labels</td><td>CLAUDE.md UI rules</td></tr>
+    <tr><td>Actions shown</td><td>Only <code>no_warning</code>, <code>specific_warning</code>, <code>request_review</code> (D-071)</td><td>Thesis scope</td></tr>
+  </table></div>
+</section>
+
+<section id="infra">
+  <h2>Infrastructure and CI/CD</h2>
+  <div class="grid">
+    <div class="card"><h3>Azure (<code>infra/main.bicep</code>)</h3><p style="margin:0;font-size:14px">Log Analytics workspace · Container Registry · user-assigned managed identity · Storage account (static website <code>$web</code> for the web build, Blob container <code>models</code>) · role assignments (AcrPull, Blob read, deployer web write) · Container Apps environment + API app · cost budget. Region <code>swedencentral</code>.</p></div>
+    <div class="card"><h3>Identity without secrets</h3><p style="margin:0;font-size:14px">GitHub → Azure by OIDC federation (<code>infra/bootstrap-azure.sh</code>, one time). API → ACR and Blob by managed identity. No keys in the repository or in workflow secrets.</p></div>
+    <div class="card"><h3>Containers (<code>docker/</code>)</h3><p style="margin:0;font-size:14px"><code>api.Dockerfile</code>: python:3.11-slim + uv, locked deps, non-root user, health check, no access log. <code>web.Dockerfile</code>: Vite build served by nginx. <code>compose.yaml</code>: the offline demo.</p></div>
+    <div class="card"><h3>Workflows (<code>.github/workflows/</code>)</h3><p style="margin:0;font-size:14px"><b>CI</b>: python, web, infra, docker jobs. <b>Deploy to Azure</b>: master → staging; tag <code>v*</code> → prod with approval. <b>Publish model</b>: verified bundle → Blob. <b>Ops check</b>: privacy check, log scan, load test.</p></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <h3>Model path: notebook to live API</h3>
+    <p style="margin:0;font-size:14px">Colab/Kaggle trains → <code>ppc.serving.bundle</code> (weights + config + SHA-256) → GitHub pre-release <code>model-&lt;name&gt;</code> → <b>Publish model</b> workflow → Azure Blob <code>models/&lt;name&gt;/</code> → API loads and verifies it at start (<code>configs/serving.yaml</code>) → ONNX Runtime + NumPy head answer <code>/analyze</code> (D-049, D-050).</p>
+  </div>
+</section>
+
+<section id="quality">
+  <h2>Quality gates</h2>
+  <p>All of these run in CI on every push and pull request; each one blocks a merge when it fails.</p>
+  <div class="scrollx card" style="padding:0"><table>
+    <tr><th>Gate</th><th>Command</th><th>Catches</th></tr>
+    <tr><td>Lint + format (Python)</td><td><code>uv run ruff check . &amp;&amp; uv run ruff format --check .</code></td><td>Errors, import order, outdated syntax, ambiguous characters, line length 100</td></tr>
+    <tr><td>Tests (Python)</td><td><code>uv run pytest</code></td><td>Every module; the guard; policy rules + golden scenarios; docs ↔ roadmap consistency; notebooks current</td></tr>
+    <tr><td>Docs consistency</td><td><code>python scripts/check_phase_docs.py</code>, <code>scripts/build_docs.py</code></td><td>README ↔ roadmap ↔ phase pages disagree; stale built pages</td></tr>
+    <tr><td>Notebooks</td><td><code>python scripts/build_notebooks.py --check</code></td><td>A hand-edited or stale notebook</td></tr>
+    <tr><td>API contract</td><td><code>python scripts/export_contract.py --check</code></td><td>API changed without the web types</td></tr>
+    <tr><td>Web</td><td><code>npm run lint · npm test · npm run typecheck · npm run build</code></td><td>ESLint, Vitest + Testing Library, strict TypeScript, production build</td></tr>
+    <tr><td>End to end</td><td><code>npm run e2e -- --trace off</code></td><td>Playwright: production build against the real API with the mock detector</td></tr>
+    <tr><td>Infra</td><td><code>az bicep build</code> (CI job <i>infra</i>)</td><td>Invalid Bicep</td></tr>
+    <tr><td>Thesis numbers</td><td><code>python -m ppc.thesis check</code></td><td>A number in a chapter that no results file provides</td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Research and privacy rules enforced in code</h2>
+  <div id="rulelist"></div>
+</section>
+
+<section id="commands">
+  <h2>Commands</h2>
+  <p>Copy buttons copy one command each. Run from the repository root.</p>
+  <div id="cmds"></div>
+</section>
+
+<section id="glossary">
+  <h2>Glossary</h2>
+  <div class="scrollx card" style="padding:0"><table id="gloss"></table></div>
+</section>
+
+<footer>
+  Hand-written page (not generated), self-contained, works offline. Sources: <code>pyproject.toml</code>, <code>web/package.json</code>,
+  <code>configs/pipeline.yaml</code>, <code>infra/main.bicep</code>, <code>.github/workflows/</code>, module docstrings in <code>src/ppc</code>,
+  <code>docs/decisions.md</code>. Update it in the same branch when a dependency or a stage is added.
+</footer>
+</main>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(s,r){return (r||document).querySelector(s)};
+function el(tag,attrs,html){var e=document.createElement(tag);for(var k in (attrs||{}))e.setAttribute(k,attrs[k]);if(html!==undefined)e.innerHTML=html;return e;}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]});}
+
+/* ---------- theme ---------- */
+var KEY="ppc-tech-theme";
+try{var t=localStorage.getItem(KEY);if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}
+$("#theme").addEventListener("click",function(){
+  var cur=document.documentElement.getAttribute("data-theme");
+  var dark=cur?cur==="dark":window.matchMedia("(prefers-color-scheme: dark)").matches;
+  var next=dark?"light":"dark";document.documentElement.setAttribute("data-theme",next);
+  try{localStorage.setItem(KEY,next);}catch(e){}
+});
+
+/* ---------- technology catalogue ---------- */
+var LAYERS={core:"Python core & packaging",data:"Data",ml:"ML & GPU",api:"API & serving",web:"Web app",quality:"Quality & tests",infra:"Infra & CI/CD",docs:"Docs & thesis"};
+var TECH=[
+ ["Python 3.11","core","language","The language of everything outside web/: data loaders, labels, models, policy, evaluation, API, thesis build.","src/ppc/**, scripts/, tests/","Typing, dataclasses, pathlib and good library support for ML and FastAPI; Colab and Kaggle ship 3.11-compatible runtimes. requires-python >=3.11,<3.13.","Python 3.13 (some ML wheels lag)."],
+ ["uv","core","0.5.11","Package and environment manager: creates .venv from uv.lock, runs every command (uv run …).","uv.lock, colab/setup.sh, docker/api.Dockerfile, CI","One lock file gives the same versions on laptop, CI, Docker, Colab and Kaggle (rule 6). Much faster than pip.","pip + requirements.txt (no lock of transitive versions), conda."],
+ ["hatchling","core","build backend","Builds the ppc package from src/ppc (src layout).","pyproject.toml [build-system]","Small, standard PEP 517 backend; the src layout stops tests from importing the working copy by accident.","setuptools (more configuration)."],
+ ["Optional extras","core","data · research · gpu","Dependency groups: base = API; data = Phase 1 tools; research = training/evaluation; gpu = torch & encoders (Colab/Kaggle only).","pyproject.toml","Keeps the API image small and CI free of GPU packages; colab/setup.sh keeps the runtime's own CUDA torch build.","One big dependency list."],
+ ["pandas","data",">=2.2","Tables everywhere: manifests, annotation sheets, scores, evaluation inputs.","data/*, labels/*, models/predict.py, evaluation/*","Standard for tabular research data; reads/writes Parquet and CSV.","Polars (less familiar to examiners)."],
+ ["PyArrow / Parquet","data",">=16","Columnar files for manifests (id, url, labels, split, sha256) and score files.","data/manifest.py, results/p2/scores/*.parquet","Typed, compact, deterministic when written in a fixed order; the manifest SHA-256 is part of the freeze.","CSV for manifests (types lost, larger)."],
+ ["NumPy","ml",">=1.26","Arrays for features, the M1/M2/M4 heads (forward, backward, Adam), metrics and the served head.","models/heads.py, evaluation/metrics.py, serving/detector.py","Heads are small; NumPy makes them exactly reproducible on CPU and testable in CI without torch.","PyTorch heads (GPU-only reproducibility issues, heavy CI)."],
+ ["scikit-learn","ml",">=1.5","Linear probes in the encoder pilot; isotonic regression for calibration.","models/pilot.py, models/calibrate.py","Well-tested reference implementations.","Writing isotonic regression by hand."],
+ ["SciPy","ml",">=1.13","minimize_scalar fits the temperature in temperature scaling; binomtest gives the exact McNemar test for paired model comparisons.","models/calibrate.py, evaluation/bootstrap.py","Well-tested optimiser and exact test instead of hand-written ones.",""],
+ ["matplotlib","docs",">=3.9","Reliability diagrams and thesis figures, generated from results/ (rule 5).","evaluation/tables.py","Static, print-quality figures for the thesis docx.","Interactive plotting libraries."],
+ ["PyTorch","ml",">=2.3 (gpu)","Runs the frozen encoders on GPU to extract features; exports the CLIP image tower to ONNX.","features/encoders.py, scripts/export_clip_onnx.py","Required by open_clip and transformers.","—"],
+ ["open_clip","ml",">=2.26 (gpu)","CLIP ViT-B/32 and SigLIP image (and CLIP text) encoders with pinned pretrained tags.","features/encoders.py","Open, reproducible CLIP checkpoints.",""],
+ ["Hugging Face transformers","ml",">=4.44 (gpu)","Text encoders: DeBERTa-v3-base, RoBERTa-base; ResNet-50 baseline.","features/encoders.py","Standard hub for pretrained text models.",""],
+ ["sentence-transformers","ml",">=3.0 (gpu)","SBERT-mpnet sentence embeddings (text candidate).","features/encoders.py","Ready-made pooled sentence vectors.",""],
+ ["huggingface_hub","data","via transformers","Downloads the PRISM dataset snapshot (stage prism.download).","configs/pipeline.yaml","Official access path for the dataset.",""],
+ ["ONNX + ONNX Runtime","api","onnx>=1.16 · onnxruntime>=1.18","The API runs the CLIP image encoder as ONNX on CPU; the export is self-checked against PyTorch.","serving/detector.py, scripts/export_clip_onnx.py","No PyTorch in the API image: small, fast cold start, same numbers as training (parity check).","Serving PyTorch (large image)."],
+ ["Pillow","api",">=10.4","Decodes uploads and does CLIP preprocessing (resize, crop, normalise) for training and serving alike.","serving/preprocess.py, api/upload.py","One preprocessing path for both sides, no torch needed.","torchvision transforms (would differ between train and serve)."],
+ ["dHash (perceptual hash)","data","own code","Difference hash of each image for near-duplicate detection in the audit.","data/neardup.py","Finds the same picture under two ids before splitting; a few lines with Pillow, no extra dependency.","The imagehash package."],
+ ["Hydra-style config","ml","own code (+ hydra-core in research)","YAML configs composed in a few lines with key=value overrides; the resolved config and overrides are saved with each result.","models/config.py, configs/train, configs/model","Same override syntax as Hydra but works in CI where Hydra is not installed (rule 6).","Full Hydra in CI."],
+ ["MLflow","ml",">=2.14 (research)","Optional local logging of params and metrics per training run.","models/train.py (_mlflow_log)","Browsable run history; skipped when not installed.","A hosted tracker (data leaves the machine)."],
+ ["FastAPI","api",">=0.115","The HTTP API: /analyze, /policy, /policy/simulate, /results, /datasets, /version, /history.","api/main.py","Typed request/response models, automatic OpenAPI used for the web contract.","Flask (no typed schema)."],
+ ["Uvicorn","api",">=0.30","ASGI server running the API; started with --no-access-log.","docker/api.Dockerfile","Standard FastAPI server; access log off because only method, path, status and latency may be logged.",""],
+ ["pydantic v2","api",">=2.7","Schemas for the API contract and the policy file; validation of every policy rule.","api/schemas.py, policy/schema.py","Invalid policies fail at load time; the JSON schema is exported (policy/schema.json).","Hand-written validation."],
+ ["python-multipart","api",">=0.0.9","Parses the multipart upload (image + caption).","api/upload.py","Needed by FastAPI for form uploads; parsing stays in memory (no temp files).",""],
+ ["PyYAML","core",">=6.0","Reads policy files, pipeline.yaml, configs.","policy/*, scripts/run_pipeline.py","Policies are human-readable YAML (rule 4).",""],
+ ["httpx","api",">=0.27","HTTP client: link audit, image fetching, ops checks; FastAPI TestClient.","data/links.py, data/images.py, ops/*","Async support for concurrent link checks.","requests (no async)."],
+ ["SQLite (sqlite3)","api","stdlib","Opt-in, metadata-only history: time, model, policy version, detector, action, per-category scores; 30-day retention.","api/history.py","No server to run; one file at PPC_HISTORY_DB; never the image, caption or a hash.","A hosted database."],
+ ["React 19","web","^19.3","UI library for the demo.","web/src","Large ecosystem; examiner-familiar.",""],
+ ["TypeScript (strict)","web","^5.6","Typed front-end; types mirror the API contract.","web/src/types/api.ts","Catches contract drift at compile time.",""],
+ ["Vite","web","^5.4","Dev server and production build.","web/vite.config.ts","Fast builds; static output for the storage static website.",""],
+ ["MUI (Material UI)","web","^7.3","Component library: layout, tables, chips, alerts.","web/src/components, features","Accessible components out of the box.",""],
+ ["Emotion + SCSS","web","emotion ^11 · sass ^1.109","Styling: MUI's emotion engine plus SCSS for global styles and tokens.","web/src/styles, theme","Light and dark theme from one token set.",""],
+ ["React Router","web","^7.18","Routes for the user area and /research/*.","web/src/app/router.tsx","",""],
+ ["TanStack Query","web","^5.62","Server-state hooks with loading, error and retry states.","web/src/hooks/queries","",""],
+ ["Axios","web","^1.22","HTTP client wrapped in apiClient.","web/src/services","Interceptors map API errors to one ApiError type.",""],
+ ["React Hook Form + Zod","web","rhf ^7.93 · zod ^3.25","Upload form state and schema validation.","web/src/features/check","",""],
+ ["Recharts","web","^2.15","Bar charts on the research pages.","web/src/components/charts","",""],
+ ["lucide-react","web","^0.511","Icons, so colour is never the only signal.","web/src","",""],
+ ["pytest (+ pytest-cov)","quality",">=8.2","Python tests for every module, including the guard, policy golden scenarios and docs consistency.","tests/","Fixtures and monkeypatch make the test-split guard and storage testable.",""],
+ ["Ruff","quality",">=0.6","Linter + formatter (rules E, F, I, B, UP, SIM, RUF; line 100).","pyproject.toml [tool.ruff]","One fast tool replaces flake8, isort and black.",""],
+ ["ESLint + Prettier","quality","eslint ^9 · prettier ^3","Front-end lint and formatting.","web/eslint.config.js","",""],
+ ["Vitest + Testing Library","quality","vitest ^2.1","Front-end unit/integration tests with jsdom.","web/src/**/*.test.tsx","Same config as Vite.",""],
+ ["Playwright","quality","^1.63","One end-to-end test: production build + real API with the mock detector; demo video recording.","web/e2e, web/playwright*.config.ts","Real browser, waits for elements before counting.",""],
+ ["Docker + Compose","infra","—","API and web images; offline demo with compose.","docker/","Same image locally and on Azure.",""],
+ ["nginx","infra","—","Serves the built web app in the offline demo image.","docker/nginx.conf","",""],
+ ["Azure Container Apps","infra","Bicep","Runs the API container, scale to zero.","infra/main.bicep","Pay per use; managed identity to ACR and Blob.","AKS (too heavy)."],
+ ["Azure Storage","infra","static website + Blob","$web serves the web build; Blob models/ holds released model bundles.","infra/main.bicep","Static Web Apps is not offered in the allowed regions (D-011).",""],
+ ["Azure Container Registry","infra","—","Holds API images; pulled by managed identity.","infra/main.bicep","",""],
+ ["Bicep","infra","—","Infrastructure as code for every Azure resource.","infra/main.bicep","Native Azure IaC; checked in CI.","Terraform (extra state)."],
+ ["GitHub Actions + OIDC","infra","—","CI, deploy (master → staging, tag → prod with approval), publish model, ops check.",".github/workflows","No stored secrets: federated identity.",""],
+ ["Google Colab / Kaggle","infra","T4 GPU","GPU runtime for feature extraction and the interim model; notebooks are generated wrappers around pipeline stages.","colab/, kaggle/, scripts/build_notebooks.py","No local GPU; Kaggle gives about 30 GPU hours a week (D-005).",""],
+ ["Git tags + SHA-256 freeze","quality","scripts/freeze.py","Freezes labels, splits, models and policy (hash file in data/frozen + tag + decision entry).","scripts/freeze.py, ppc/guard.py","The test split is locked until tag policy-v1.0 exists (rule 1).",""],
+ ["pandoc","docs","external","Builds the thesis .docx and defence .pptx from Markdown chapters with numbers filled from results/.","thesis/core.py","Text stays in Git; numbers come from files (rule 5).",""],
+ ["Self-contained HTML docs","docs","build_docs.py","Interactive phase pages (diagrams, checklists, defence question banks) built from _src.","docs/phases, scripts/build_docs.py","Open offline in the defence room.",""]
+];
+var active="all";
+function techCard(t){
+  var c=el("div",{"class":"card tech",tabindex:"0",role:"button","aria-expanded":"false","data-layer":t[1]});
+  c.innerHTML='<div class="h"><h3>'+esc(t[0])+'</h3><span class="layer L-'+t[1]+'">'+esc(LAYERS[t[1]].split(" ")[0])+'</span></div>'+
+   '<span class="ver">'+esc(t[2])+'</span><p>'+esc(t[3])+'</p>'+
+   '<dl class="more"><dt>Where</dt><dd><code>'+esc(t[4])+'</code></dd>'+(t[5]?'<dt>Why</dt><dd>'+esc(t[5])+'</dd>':'')+(t[6]&&t[6]!=='—'?'<dt>Not chosen</dt><dd>'+esc(t[6])+'</dd>':'')+'</dl>';
+  function toggle(){var o=c.classList.toggle("open");c.setAttribute("aria-expanded",o?"true":"false");}
+  c.addEventListener("click",toggle);
+  c.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle();}});
+  return c;
+}
+var cards=$("#cards");TECH.forEach(function(t){cards.appendChild(techCard(t));});
+var filters=$("#filters");
+[["all","All"]].concat(Object.keys(LAYERS).map(function(k){return [k,LAYERS[k]]})).forEach(function(f){
+  var b=el("button",{type:"button","class":"chip","aria-pressed":f[0]==="all"?"true":"false"},esc(f[1]));
+  b.addEventListener("click",function(){active=f[0];filters.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed","false")});b.setAttribute("aria-pressed","true");apply();});
+  filters.appendChild(b);
+});
+function apply(){
+  var q=$("#q").value.trim().toLowerCase(),n=0;
+  cards.querySelectorAll(".tech").forEach(function(c,i){
+    var t=TECH[i],hit=(active==="all"||t[1]===active)&&(!q||t.join(" ").toLowerCase().indexOf(q)>=0);
+    c.style.display=hit?"":"none";if(hit)n++;
+  });
+  $("#count").textContent=n+" of "+TECH.length+" shown";
+}
+$("#q").addEventListener("input",apply);apply();
+
+/* ---------- python topics ---------- */
+var PY=[
+ ["Type hints and `from __future__ import annotations`","Every module. Hints document shapes (dict[str, Any], Sequence[str], Path | None) and ruff's UP rules keep them modern.","def scores_for_split(cfg: dict, split: str) -> dict[str, dict[int, pd.DataFrame]]:"],
+ ["dataclasses (frozen)","Immutable value objects: Category in labels/schema.py, HeadConfig in models/heads.py, Dataset in models/data.py, thesis Config.","@dataclass(frozen=True)\nclass Category:\n    id: str\n    column: str\n    name: str"],
+ ["pydantic v2 models","The API contract and the policy file. Validation errors stop a bad policy at load time; model_json_schema() exports policy/schema.json.","class Finding(BaseModel):\n    category: str\n    score: float = Field(ge=0, le=1)"],
+ ["pathlib","All file paths (no os.path string joins); REPO = Path(__file__).resolve().parents[2] locates the repository.","out = root / \"results\" / \"p1\" / \"audit.json\"\nout.write_text(json.dumps(res, indent=2) + \"\\n\")"],
+ ["argparse CLIs + `python -m`","Every module is a command (python -m ppc.labels.validate …) with sub-commands where needed; the pipeline only calls these.","ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])\nap.add_argument(\"--splits\", nargs=\"+\", default=[\"val\"])"],
+ ["Module docstrings as documentation","The first docstring line is the CLI description and the summary on this page; decisions (D-xxx) are cited there.","\"\"\"Deterministic policy engine: calibrated category scores → one action …\"\"\""],
+ ["hashlib (SHA-256)","Manifest and file hashes for freezing; image and caption ids (img-/cap- + 16 hex); feature-cache keys; model bundle verification.","hashlib.sha256(path.read_bytes()).hexdigest()"],
+ ["json / csv / io","Results are JSON with indent=2 and a trailing newline (diff-friendly); annotation sheets are CSV with LF line endings.","csv.writer(f, lineterminator=\"\\n\")"],
+ ["subprocess","run_pipeline.py runs stage commands; guard.py asks git whether tag policy-v1.0 exists; runtime records the git SHA.","subprocess.run([\"git\", \"-C\", str(repo), \"tag\", \"--list\", tag], capture_output=True, text=True)"],
+ ["Exceptions as guards","TestSplitLocked (a PermissionError) refuses the test split before anything is read; loaders raise ValueError on changed manifests.","if not tag_exists(REQUIRED_TAG):\n    raise TestSplitLocked(\"the test split is locked …\")"],
+ ["collections (Counter, defaultdict) and itertools","Audits, label counts, agreement tables.","Counter(lab for labs in df[\"labels\"] for lab in labs)"],
+ ["Lazy imports","Heavy GPU libraries (torch, open_clip, transformers, mlflow) are imported inside functions, so CPU-only installs and CI work.","def _mlflow_log(...):\n    try:\n        import mlflow\n    except ImportError:\n        return"],
+ ["asyncio","Concurrent image fetching into the SHA-256 cache with httpx.AsyncClient and a semaphore (data/images.py).","async with httpx.AsyncClient() as c:\n    await asyncio.gather(*(check(c, u) for u in urls))"],
+ ["sqlite3","Metadata-only history with explicit columns and a retention delete.","con.execute(\"DELETE FROM analyses WHERE created < ?\", (cutoff,))"],
+ ["Environment configuration (12-factor)","api/settings.py reads only environment variables (PPC_HISTORY_DB, model settings); runtime.py reads PPC_STORAGE, COLAB_RELEASE_TAG, KAGGLE_KERNEL_RUN_TYPE.","os.environ.get(\"PPC_STORAGE\")"],
+ ["Determinism and seeds","numpy.random.default_rng(seed) everywhere; splits are hash-based and order-independent; Parquet written in a fixed order.","rng = np.random.default_rng(cfg[\"seed\"])"],
+ ["NumPy vectorisation","Heads, metrics and calibration operate on whole arrays; no Python loops over samples.","logits = x @ w + b\np = 1 / (1 + np.exp(-logits))"],
+ ["pandas data wrangling","Filtering splits, joins of manifests and features, groupby counts, Parquet I/O.","df = df[df[\"split\"].isin(list(splits))].set_index(\"item_id\")"],
+ ["pytest fixtures, tmp_path, monkeypatch, parametrize","Tests build tiny manifests and features in tmp_path and monkeypatch the git tag check to test the guard both ways.","monkeypatch.setattr(guard, \"tag_exists\", lambda tag, repo=guard.REPO: True)"],
+ ["ast","Parsing every generated notebook cell to prove it is valid Python, without running it (tests/test_notebooks.py).","ast.parse(py, filename=name)"],
+ ["Packaging (src layout, extras, entry via -m)","One installable package ppc; optional extras keep the API image small.","uv sync --extra data"]
+];
+var pyBox=$("#pytopics");
+PY.forEach(function(p){var d=el("details");d.innerHTML='<summary>'+esc(p[0]).replace(/`([^`]+)`/g,'<code>$1</code>')+'</summary><div class="b"><p style="margin-top:0">'+esc(p[1])+'</p><pre>'+esc(p[2])+'</pre></div>';pyBox.appendChild(d);});
+
+/* ---------- package map ---------- */
+var PKG=[
+ ["ppc.data","Loaders and data tools","finevip, prism, privacyalert, benign (loaders → manifests) · manifest (schema, deterministic Parquet, SHA-256) · split (group split) · links, images (URL audit, SHA-256 image cache) · neardup · audit · finalize (final manifests = splits-v1)"],
+ ["ppc.labels","Labels and annotation","mapping (source label → target category or excluded, with reason) · schema (post-labels-v2: five categories, 1/0/null) · annotate (sheets, pilot, sample, conflicts, reference) · agreement (κ, α) · actions (human action labels, RQ3) · validate (ids, pairing, leakage)"],
+ ["ppc.features","Encoders and cache","encoders (registry with pinned weights; dummy encoders for CI) · cache (keyed by encoder, manifest hash, preprocessing; test entry separate) · extract (GPU feature extraction)"],
+ ["ppc.models","Detectors M1–M4","config (Hydra-style overrides) · data (same posts and features for all models) · heads (NumPy MLP) · train · calibrate (+ M3 late fusion) · predict · pilot (encoder pilot) · keyword (KW baseline) · interim (demo M1 on FineViP) · encoder_release"],
+ ["ppc.policy","Policy layer","schema (pydantic policy file) · engine (deterministic scores → action + rule id + fixed reason) · thresholds (RQ4, validation only) · generate (thresholds → policy file) · scenarios (100 reviewed synthetic scenarios)"],
+ ["ppc.evaluation","Phase 5 evaluation","run (one run over M1–M4 × seeds) · metrics · calibration (ECE, Brier, reliability) · bootstrap (CIs, paired tests) · policy_metrics (RQ3) · tables (MD + LaTeX + figures)"],
+ ["ppc.api","HTTP API","main (FastAPI app) · schemas (contract) · service (mock or model bundle) · mock · upload (safe in-memory parsing) · categories · reports (/results, /datasets from committed files) · history (metadata-only SQLite) · settings"],
+ ["ppc.serving","Model serving","bundle (weights + config + hashes, verified) · detector (ONNX encoder → NumPy head) · preprocess (shared CLIP preprocessing)"],
+ ["ppc.ops","Operations checks","release_check (what may deploy where) · privacy_check (no-store, CORS, no echo, https) · load_test (latency percentiles)"],
+ ["ppc.thesis / ppc.defence","Writing and defence","thesis (chapters → numbers from results → docx/pptx via pandoc; reference check) · defence.bank (question-bank drill)"],
+ ["ppc.guard · ppc.runtime","Cross-cutting","guard: test-split lock (rule 1) · runtime: local/Colab/Kaggle detection, storage links, run provenance"]
+];
+var pk=$("#pkgs");
+PKG.forEach(function(p){var d=el("details");d.innerHTML='<summary><span><code>'+esc(p[0])+'</code> <span class="muted" style="font-weight:400">· '+esc(p[1])+'</span></span></summary><div class="b"><p style="margin:0">'+esc(p[2]).replace(/ · /g,"<br>")+'</p></div>';pk.appendChild(d);});
+
+/* ---------- stats ---------- */
+var stats=[[TECH.length,"technologies catalogued"],[PY.length,"Python topics"],[PKG.length,"package groups"],[Object.keys(LAYERS).length,"layers"]];
+stats.forEach(function(s){$("#stats").appendChild(el("div",{"class":"card stat"},'<div class="v">'+s[0]+'</div><div class="l">'+esc(s[1])+'</div>'));});
+
+/* ---------- pipeline bars (counts from configs/pipeline.yaml, 2026-12-21) ---------- */
+var PH=[["P1 data & labels",26],["P2 detectors",28],["P4 policy",1],["P5 evaluation",4],["P7 writing",1],["P8 defence",2]];
+var mx=Math.max.apply(null,PH.map(function(p){return p[1]}));
+PH.forEach(function(p){$("#phasebars").appendChild(el("div",{"class":"bar"},'<span>'+esc(p[0])+'</span><span class="t"><i style="width:'+(100*p[1]/mx)+'%"></i></span><span>'+p[1]+'</span>'));});
+
+/* ---------- architecture diagram ---------- */
+var N=[
+ {id:"data",x:20,y:20,t:"Datasets",s:"FineViP · PRISM",d:"Public research data only. FineViP (real images, official image split) and PRISM (synthetic profiles and posts, split by person). Only manifests and the label-mapping table are in Git.",tech:"pandas · PyArrow · httpx · huggingface_hub · SHA-256 image cache"},
+ {id:"labels",x:20,y:150,t:"Labels",s:"5 categories · annotation",d:"Mapping table to five target categories (D-096); offline annotation tool; agreement (κ, α); adjudicated reference; validation; frozen as labels-v1 / splits-v1.",tech:"pandas · own schema · tools/annotator.html · Krippendorff α"},
+ {id:"gpu",x:260,y:20,t:"Colab / Kaggle",s:"GPU feature extraction",d:"Frozen encoders run on a T4 GPU through generated notebooks that only call pipeline stages. Features go into the cache on Drive / Kaggle storage.",tech:"PyTorch · open_clip · transformers · sentence-transformers"},
+ {id:"models",x:260,y:150,t:"Detectors",s:"M1 · M2 · M3 · M4",d:"NumPy heads on frozen features: M1 image, M2 caption, M4 early fusion (concatenated features); M3 late fusion of calibrated M1 and M2. Three seeds each; tuned on validation only.",tech:"NumPy · scikit-learn (isotonic) · MLflow (optional)"},
+ {id:"policy",x:500,y:150,t:"Policy engine",s:"YAML rules",d:"Deterministic: calibrated scores and thresholds from one file (policy/rules.yaml) → no_warning / specific_warning / request_review with a rule id and fixed reason text. No language model.",tech:"pydantic v2 · PyYAML"},
+ {id:"eval",x:500,y:20,t:"Evaluation",s:"RQ1–RQ4 tables",d:"One Phase 5 run over all models × seeds; bootstrap CIs, McNemar, calibration; tables and figures generated from results/ and pulled into the thesis.",tech:"NumPy · SciPy · matplotlib · pandoc"},
+ {id:"api",x:740,y:150,t:"API",s:"FastAPI on Azure",d:"/analyze accepts one image + caption in memory, runs the served bundle (ONNX encoder + NumPy head) and the policy. Logs only method, path, status, latency. Optional metadata-only history.",tech:"FastAPI · Uvicorn · ONNX Runtime · Pillow · SQLite"},
+ {id:"web",x:740,y:290,t:"Web app",s:"React demo",d:"Check a post, read the report (detector vs recommendation kept apart), see research results and dataset state — only numbers the API returned.",tech:"React 19 · TypeScript · Vite · MUI · TanStack Query"},
+ {id:"azure",x:500,y:290,t:"Azure",s:"Container Apps · Blob",d:"Bicep-defined resources; GitHub Actions deploy via OIDC; model bundles in Blob models/; web build in the storage static website.",tech:"Bicep · Docker · GitHub Actions · managed identity"},
+ {id:"ci",x:260,y:290,t:"CI & tests",s:"every push",d:"ruff, pytest, docs and notebook checks, API contract, web lint/test/typecheck/build, Playwright e2e, Bicep and Docker builds.",tech:"pytest · Ruff · Vitest · Playwright · ESLint"}
+];
+var E=[["data","labels"],["data","gpu"],["labels","models"],["gpu","models"],["models","eval"],["models","policy"],["policy","eval"],["policy","api"],["api","web"],["azure","api"],["ci","azure"]];
+var FLOW=["data","labels","gpu","models","policy","eval","api","web"];
+var W=200,H=86,svgN=$("#nodes"),svgE=$("#edges"),NS="http://www.w3.org/2000/svg";
+function byId(id){for(var i=0;i<N.length;i++)if(N[i].id===id)return N[i];}
+E.forEach(function(e){var a=byId(e[0]),b=byId(e[1]);var ax=a.x+W/2,ay=a.y+H/2,bx=b.x+W/2,by=b.y+H/2;
+  var x1=ax,y1=ay,x2=bx,y2=by;
+  if(Math.abs(ax-bx)>Math.abs(ay-by)){x1=ax+(bx>ax?W/2:-W/2);x2=bx+(bx>ax?-W/2:W/2);}else{y1=ay+(by>ay?H/2:-H/2);y2=by+(by>ay?-H/2:H/2);}
+  var p=document.createElementNS(NS,"path");p.setAttribute("d","M"+x1+","+y1+" L"+x2+","+y2);p.setAttribute("class","edge");p.dataset.a=e[0];p.dataset.b=e[1];svgE.appendChild(p);});
+N.forEach(function(n){
+  var g=document.createElementNS(NS,"g");g.setAttribute("class","node");g.setAttribute("tabindex","0");g.setAttribute("role","button");g.setAttribute("aria-label",n.t+": "+n.s);g.dataset.id=n.id;
+  g.innerHTML='<rect x="'+n.x+'" y="'+n.y+'" width="'+W+'" height="'+H+'" rx="10"></rect><text x="'+(n.x+14)+'" y="'+(n.y+36)+'">'+esc(n.t)+'</text><text class="sub" x="'+(n.x+14)+'" y="'+(n.y+60)+'">'+esc(n.s)+'</text>';
+  g.addEventListener("click",function(){show(n.id)});
+  g.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();show(n.id);}});
+  svgN.appendChild(g);});
+var step=-1;
+function show(id){
+  var n=byId(id);
+  svgN.querySelectorAll(".node").forEach(function(g){g.classList.toggle("on",g.dataset.id===id)});
+  svgE.querySelectorAll(".edge").forEach(function(p){p.classList.toggle("lit",p.dataset.a===id||p.dataset.b===id)});
+  $("#archpanel").innerHTML='<h3>'+esc(n.t)+' <span class="pill">'+esc(n.s)+'</span></h3><p style="margin:4px 0">'+esc(n.d)+'</p><p style="margin:0;font-size:13px"><b>Technologies:</b> '+esc(n.tech)+'</p>';
+  var i=FLOW.indexOf(id);if(i>=0){step=i;$("#stepinfo").textContent="Step "+(i+1)+" of "+FLOW.length;}else{$("#stepinfo").textContent="";}
+}
+var timer=null;
+function go(d){step=(step+d+FLOW.length)%FLOW.length;show(FLOW[step]);}
+$("#next").addEventListener("click",function(){go(1)});
+$("#prev").addEventListener("click",function(){go(-1)});
+$("#play").addEventListener("click",function(){
+  if(timer){clearInterval(timer);timer=null;this.textContent="▶ Step through";return;}
+  this.textContent="⏸ Pause";if(step<0)step=-1;go(1);var self=this;
+  timer=setInterval(function(){if(step>=FLOW.length-1){clearInterval(timer);timer=null;self.textContent="▶ Step through";return;}go(1);},2200);
+});
+
+/* ---------- rules ---------- */
+var RULES=[
+ ["Freeze before you test","ppc.guard.assert_split_allowed refuses the test split unless git tag policy-v1.0 exists; every loader and feature extractor calls it; scripts/freeze.py records hashes in data/frozen."],
+ ["Same posts and features for M1–M4","ppc.models.data.load joins one manifest with the cached features of both encoders and keeps only posts that have both; a post without a caption is dropped for all models."],
+ ["Rules outside the model","ppc.policy.engine is pure Python on scores and thresholds; no language model is imported anywhere in the decision path."],
+ ["One policy file","The API and ppc.evaluation load the same YAML through ppc.policy.schema; thresholds are written by ppc.policy.generate, never typed."],
+ ["No number typed by hand","Thesis chapters use placeholders filled from results/ (ppc.thesis check fails otherwise); the web app shows only API-returned numbers."],
+ ["Reproducible runs","Every result JSON carries config, overrides, seed, git SHA and environment (ppc.runtime.provenance); uv.lock pins versions."],
+ ["Uploads never stored","api/upload.py parses in memory; Uvicorn runs with --no-access-log; middleware logs method, path, status, latency only; ops.privacy_check verifies it on the live API."],
+ ["History is metadata only","api/history.py has no column for image, caption or any hash; 30-day retention; delete endpoint; tests scan the SQLite file for the caption and image bytes."]
+];
+var rl=$("#rulelist");
+RULES.forEach(function(r){var d=el("details");d.innerHTML='<summary>'+esc(r[0])+'</summary><div class="b"><p style="margin:0">'+esc(r[1])+'</p></div>';rl.appendChild(d);});
+
+/* ---------- commands ---------- */
+var CMDS=[
+ ["Set up","uv sync --extra data"],
+ ["Lint and format","uv run ruff check . && uv run ruff format --check ."],
+ ["Python tests","uv run pytest"],
+ ["Pipeline status","python scripts/run_pipeline.py --all --dry-run"],
+ ["Run one phase","python scripts/run_pipeline.py --phase 1"],
+ ["API locally","uv run uvicorn ppc.api.main:app --reload"],
+ ["API contract","uv run python scripts/export_contract.py --check"],
+ ["Notebooks","uv run python scripts/build_notebooks.py --check"],
+ ["Web checks","cd web && npm ci && npm run lint && npm test && npm run typecheck && npm run build"],
+ ["End-to-end test","cd web && npm run e2e -- --trace off"],
+ ["Offline demo","docker compose -f docker/compose.yaml up --build"],
+ ["Thesis numbers","uv run python -m ppc.thesis check"]
+];
+var cm=$("#cmds");
+CMDS.forEach(function(c){var w=el("div",{"class":"cmd"});w.innerHTML='<div class="muted" style="font-size:13px;margin-top:8px">'+esc(c[0])+'</div><pre>'+esc(c[1])+'</pre>';
+  var b=el("button",{type:"button","aria-label":"Copy: "+c[0]},"Copy");
+  b.addEventListener("click",function(){var done=function(){b.textContent="Copied ✓";setTimeout(function(){b.textContent="Copy"},1400)};
+    try{navigator.clipboard.writeText(c[1]).then(done,function(){b.textContent="Select and copy"});}catch(e){b.textContent="Select and copy";}});
+  w.appendChild(b);cm.appendChild(w);});
+
+/* ---------- glossary ---------- */
+var G=[["Manifest","Parquet table of items: id, url, labels, split, sha256 — the only form data takes in Git."],["Frozen encoder","A pretrained network used only to produce features; its weights are not trained."],["Head","The small trained classifier on top of frozen features."],["Calibration","Making a score of 0.8 mean about 80 % positives (temperature or isotonic)."],["ECE","Expected calibration error: average gap between confidence and accuracy over bins."],["Early / late fusion","Early (M4): concatenate image and caption features before one head. Late (M3): combine two calibrated scores."],["Guard","Code that refuses the test split before the freeze."],["Bundle","Released model: weights, config, policy version and hashes; verified before serving."],["OIDC","Federated login from GitHub Actions to Azure without stored keys."],["Stage","One named step of configs/pipeline.yaml with inputs (needs) and outputs."],["Controlled caption","A caption written by the researcher; never presented as an authentic user caption."],["KW","Caption keyword baseline: a rule list, not a trained model and not M2."]];
+var gt=$("#gloss");gt.innerHTML="<tr><th>Term</th><th>Meaning</th></tr>"+G.map(function(g){return "<tr><td><b>"+esc(g[0])+"</b></td><td>"+esc(g[1])+"</td></tr>"}).join("");
+
+/* ---------- toc highlight ---------- */
+var links=[].slice.call(document.querySelectorAll("nav.toc a"));
+if("IntersectionObserver" in window){
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(a){a.classList.toggle("on",a.getAttribute("href")==="#"+e.target.id)});}})},{rootMargin:"-30% 0px -65% 0px"});
+  document.querySelectorAll("main section").forEach(function(s){io.observe(s)});
+}
+})();
+</script>
+</body>
+</html>

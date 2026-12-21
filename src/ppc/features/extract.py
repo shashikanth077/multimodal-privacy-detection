@@ -72,7 +72,7 @@ def extract(
     }
     for name in encoder_names:
         enc = encoders.load(name)
-        k = cache.key(name, sha)
+        k = cache.key(name, sha, splits)
         if cache.exists(root, k):
             out["entries"][name] = {"key": k, "skipped": "already cached"}
             continue

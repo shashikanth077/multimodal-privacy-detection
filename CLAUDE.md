@@ -119,8 +119,9 @@ src/ppc/   data labels features models policy evaluation explain api thesis defe
 web/       React 19 + TS + Vite + MUI + SCSS + Router + TanStack Query + Axios + RHF/Zod + Recharts (D-064)
            user area: / check · /report · /checks · /how;  research area: /research/* (D-073)
 tests/     pytest   docker/  Dockerfiles + compose   infra/  Bicep + bootstrap
-scripts/   checks, pipeline runner, notebook builder docs/   phases/ colab.html decisions.md reproduce.md weekly/
+scripts/   checks, pipeline runner, notebook builder docs/   phases/ colab.html technical.html decisions.md reproduce.md weekly/
 colab/     generated Colab notebooks + setup.sh + push_results.sh (GPU runs, D-024)
+kaggle/    generated Kaggle versions of the same notebooks
 tools/     offline research tools (annotator.html)   data/annotations/  annotation sheets (synthetic posts)
 thesis/    chapters/*.md, thesis.yaml, references.bib (reference.docx + build/ git-ignored, D-075)
 defence/   slides/*.md, slides.yaml, demo-script.md (reference.pptx + build/ git-ignored, D-080)
@@ -128,8 +129,12 @@ defence/   slides/*.md, slides.yaml, demo-script.md (reference.pptx + build/ git
 
 ## GPU work (Colab / Kaggle) — see docs/colab.html
 
-- No GPU locally. GPU stages run on Colab/Kaggle via `colab/` notebooks, which only call
-  pipeline stages. Never put logic in a notebook; edit `scripts/build_notebooks.py`, not the .ipynb.
+- No GPU locally. GPU stages run on Colab/Kaggle via `colab/` and `kaggle/` notebooks (same
+  cells; Kaggle variants via `kaggle_version()`), which only call pipeline stages. Never put
+  logic in a notebook; edit `scripts/build_notebooks.py`, not the .ipynb.
+- The thesis must run end to end on Colab or Kaggle (`99_end_to_end`). With every change, keep
+  three things current in the same branch: the web app (it shows the research state from API
+  files), the Colab notebooks and the Kaggle notebooks (user, 2026-12-21).
 - Every new stage goes into `configs/pipeline.yaml` (name, phase, gpu, module, run, outputs)
   **and** the STAGES list of `docs/colab.html` (a test checks they match).
 - Large artefacts (raw data, image cache, features, checkpoints, mlruns) live in the storage

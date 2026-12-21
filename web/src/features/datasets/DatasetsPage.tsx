@@ -6,6 +6,7 @@ import { ErrorState, LoadingState, NotAvailable } from "../../components/common/
 import { useDatasets } from "../../hooks/queries";
 import type { DatasetInfo } from "../../types/api";
 import { count } from "../../utils/format";
+import { LabelsView } from "./LabelsView";
 
 export function DatasetsPage() {
   const q = useDatasets();
@@ -13,10 +14,11 @@ export function DatasetsPage() {
     <>
       <PageHeader
         title="Datasets"
-        subtitle="Facts from the committed Phase 1 load reports. No images, captions or item ids are shown or stored in the repository — only manifests and counts."
+        subtitle="Facts from the committed Phase 1 reports: five-category taxonomy, label counts, annotation status and the dataset loads. No images, captions or item ids are shown or stored in the repository — only manifests and counts."
       />
       {q.isLoading && <LoadingState rows={5} />}
       {q.isError && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
+      {q.data && <LabelsView labels={q.data.labels} />}
       {q.data?.datasets.map((d) => (
         <DatasetView key={d.id} d={d} />
       ))}

@@ -230,6 +230,53 @@ test("evaluation page says 'not available yet' instead of numbers", async () => 
   expect(await screen.findByText(/Phase 5 \(val\): not available yet/)).toBeInTheDocument();
 });
 
+test("datasets page shows the five-category label state from the API, never the test split", async () => {
+  vi.mocked(evaluation.getDatasets).mockResolvedValue({
+    datasets: [],
+    label_inventory: null,
+    labels: {
+      available: true,
+      schema_version: "post-labels-v2",
+      taxonomy: [
+        { id: "C3", name: "Health", tier: "high" },
+        { id: "C5", name: "Minors", tier: "high" },
+      ],
+      mapping: { valid: true, rows: 35, mapped: 9, excluded: 26 },
+      finevip_targets: {
+        val: {
+          items: 10,
+          positives: { Health: 4 },
+          items_without_any_target: 3,
+          of_which_public: 1,
+          of_which_only_labels_outside_the_taxonomy: 2,
+        },
+      },
+      finevip_targets_note: "test split not counted",
+      prism_eligibility: { posts: 7, eligible: 7, excluded_no_image: 0, excluded_no_caption: 0 },
+      annotation: {
+        valid: true,
+        errors: 0,
+        warnings: 1,
+        sheets: [{ sheet: "pilot_a_blank.csv", posts: 40, annotated: 0, annotators: [], errors: 0 }],
+        leakage: { profiles_in_two_splits: 0 },
+        provenance: null,
+      },
+      gate: "labels-v1",
+      gate_frozen: false,
+      reports: ["results/p1/audit.json"],
+    },
+  });
+  renderApp("/research/datasets");
+  expect(await screen.findByText("labels-v1: in progress (not frozen)")).toBeInTheDocument();
+  const table = screen.getByRole("table", { name: "Target categories and tiers" });
+  expect(within(table).getByText("Minors")).toBeInTheDocument();
+  expect(within(table).getByText("FineViP val positives")).toBeInTheDocument();
+  // a category the report has no count for says so instead of showing 0
+  expect(within(table).getByText("not available yet")).toBeInTheDocument();
+  expect(screen.queryByText(/FineViP test/)).toBeNull();
+  expect(screen.getByText("pilot_a_blank.csv")).toBeInTheDocument();
+});
+
 test("My Checks explains when it is switched off", async () => {
   vi.mocked(model.getVersion).mockResolvedValue(version({ history: false }));
   renderApp("/checks");

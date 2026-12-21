@@ -290,3 +290,22 @@ def test_scenarios_scored_but_never_tune(cfg: dict) -> None:
 def test_test_split_locked_for_prediction(cfg: dict) -> None:
     with pytest.raises(guard.TestSplitLocked):
         predict.run(cfg, ["test"])
+
+
+def test_test_features_get_their_own_cache_entry() -> None:
+    # the train/val entry exists before the freeze; a test extraction must not be skipped
+    assert cache.key("enc", "a" * 64, ["test"]) != cache.key("enc", "a" * 64, ["train", "val"])
+    assert cache.key("enc", "a" * 64, ["train", "val"]) == cache.key("enc", "a" * 64)
+
+
+def test_test_prediction_reads_the_test_feature_summary(cfg: dict, monkeypatch) -> None:
+    train.run(cfg)
+    calibrate.run(cfg)
+    monkeypatch.setattr(guard, "tag_exists", lambda tag, repo=guard.REPO: True)  # after freeze
+    with pytest.raises(KeyError, match="features_summary_test"):
+        predict.run({**cfg, "features_summary_test": None}, ["test"])
+    tmp = cfg["_tmp"]
+    (tmp / "summary_test.json").write_text((tmp / "summary.json").read_text())
+    predict.run({**cfg, "features_summary_test": str(tmp / "summary_test.json")}, ["test"])
+    df = pd.read_parquet(Path(cfg["out"]) / "scores" / "test" / "M1_seed0.parquet")
+    assert len(df) and set(df["split"]) == {"test"}

@@ -136,6 +136,24 @@ def test_datasets_come_from_committed_reports_without_local_paths() -> None:
     assert "C:/" not in json.dumps(body) and 'manifest"' not in json.dumps(body)
 
 
+def test_datasets_labels_section_reads_p1_reports_and_never_the_test_split(tmp_path) -> None:
+    body = TestClient(create_app(Settings())).get("/datasets").json()
+    lab = body["labels"]
+    assert [c["id"] for c in lab["taxonomy"]] == ["C1", "C2", "C3", "C4", "C5"]
+    m = json.loads((REPO / "results/p1/mapping_check.json").read_text())
+    assert lab["mapping"]["mapped"] == m["mapped"]
+    assert "test" not in lab["finevip_targets"]
+    assert lab["gate_frozen"] is False
+    # a test block in a report is still dropped; missing reports say so
+    p1 = tmp_path / "results" / "p1"
+    p1.mkdir(parents=True)
+    audit = {"datasets": {"finevip": {"target_category_counts": {"test": {"items": 1}}}}}
+    (p1 / "audit.json").write_text(json.dumps(audit))
+    empty = reports.labels(root=tmp_path)
+    assert empty["finevip_targets"] == {} and empty["mapping"] is None
+    assert reports.labels(root=tmp_path / "none")["available"] is False
+
+
 # ---------------------------------------------------------------- history
 def test_history_is_off_without_a_database() -> None:
     c = TestClient(create_app(Settings()))
@@ -218,3 +236,17 @@ def test_compare_is_off_by_default_and_never_saved(app_with_history) -> None:
     analyze(c, save=True, variant="M4", compare="true")
     page = c.get("/history", headers={"X-PPC-Client": KEY}).json()
     assert page["total"] == 1 and page["items"][0]["detector"] == "M4"  # one entry, main result
+
+
+def test_api_modules_import_without_pandas() -> None:
+    # the API image installs base dependencies only (no pandas); /datasets once crashed on it
+    import subprocess
+    import sys
+
+    code = (
+        "import sys; sys.modules['pandas'] = None\n"
+        "import ppc.api.main, ppc.api.reports\n"
+        "assert ppc.api.reports.labels()['taxonomy']\n"
+    )
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=REPO)
+    assert r.returncode == 0, r.stderr
