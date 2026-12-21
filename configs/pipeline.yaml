@@ -112,6 +112,16 @@ stages:
       data/annotations/pilot/discussion_blank.csv
     outputs: [results/p1/pilot_agreement.json, data/annotations/pilot/conflicts.csv]
 
+  - name: labels.power     # D-020, D-102: pilot prevalence → projected positives per split
+    phase: 1
+    module: ppc.labels.power
+    needs: [data/annotations/pilot/pilot_a.csv, data/annotations/pilot/pilot_b.csv]
+    run: >-
+      python -m ppc.labels.power data/annotations/pilot/pilot_a.csv
+      data/annotations/pilot/pilot_b.csv --manifest data/manifests/prism_raw.parquet
+      --out results/p1/power.json
+    outputs: [results/p1/power.json]
+
   - name: annotate.sample  # after A finished: stratified blind sample for annotator B
     phase: 1
     module: ppc.labels.annotate
