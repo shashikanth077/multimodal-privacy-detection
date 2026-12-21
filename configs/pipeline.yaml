@@ -72,10 +72,10 @@ stages:
     run: >-
       python -m ppc.data.audit data/manifests/finevip_raw.parquet
       data/manifests/prism_raw.parquet --out results/p1/audit.json
-      --image-cache data/images --image-root data/raw/PRISM
+      --mapping data/label_mapping.csv --image-cache data/images --image-root data/raw/PRISM
     outputs: [results/p1/audit.json]
 
-  - name: labels.check     # W5 gate: every source label has a valid mapping row (D-006)
+  - name: labels.check     # W5 gate: every source label has a valid mapping row (D-096)
     phase: 1
     module: ppc.labels.mapping
     run: >-
@@ -88,8 +88,8 @@ stages:
     module: ppc.labels.annotate
     run: >-
       python -m ppc.labels.annotate sheet data/manifests/prism_raw.parquet
-      data/annotations/sheet_a_blank.csv
-    outputs: [data/annotations/sheet_a_blank.csv]
+      data/annotations/sheet_a_blank.csv --report results/p1/prism_eligibility.json
+    outputs: [data/annotations/sheet_a_blank.csv, results/p1/prism_eligibility.json]
 
   - name: annotate.pilot   # D-092: 40 random posts for A, B and A's retest, before the full sheet
     phase: 1
@@ -98,7 +98,19 @@ stages:
     run: >-
       python -m ppc.labels.annotate pilot data/annotations/sheet_a_blank.csv
       data/annotations/pilot --n 40
-    outputs: [data/annotations/pilot/pilot_a_blank.csv]
+    outputs: [data/annotations/pilot/pilot_a_blank.csv, data/annotations/pilot/pilot_ids.csv]
+
+  - name: pilot.agreement  # D-092: pilot A vs B before adjudication (guide check, not the gate)
+    phase: 1
+    module: ppc.labels.agreement
+    needs: [data/annotations/pilot/pilot_a.csv, data/annotations/pilot/pilot_b.csv]
+    run: >-
+      python -m ppc.labels.agreement data/annotations/pilot/pilot_a.csv
+      data/annotations/pilot/pilot_b.csv results/p1/pilot_agreement.json &&
+      python -m ppc.labels.annotate conflicts data/annotations/pilot/pilot_a.csv
+      data/annotations/pilot/pilot_b.csv data/annotations/pilot/conflicts.csv
+      data/annotations/pilot/discussion_blank.csv
+    outputs: [results/p1/pilot_agreement.json, data/annotations/pilot/conflicts.csv]
 
   - name: annotate.sample  # after A finished: stratified blind sample for annotator B
     phase: 1
@@ -107,7 +119,7 @@ stages:
     run: >-
       python -m ppc.labels.annotate sample data/annotations/a.csv
       data/annotations/sheet_b_blank.csv --n 200
-      --exclude data/annotations/pilot/pilot_a_blank.csv
+      --exclude data/annotations/pilot/pilot_ids.csv
     outputs: [data/annotations/sheet_b_blank.csv]
 
   - name: actions.sheet    # D-094b: blank publication-action sheet for A (all posts, no scores)
@@ -148,10 +160,10 @@ stages:
       data/annotations/actions/reference.csv
     outputs: [data/annotations/actions/reference.csv]
 
-  - name: scenarios.plan   # D-094c: 100 blank scenario slots (11 categories x 4 evidence x 2 + 12 harmless)
+  - name: scenarios.plan   # D-094c: 100 blank slots (5 categories x 4 evidence x 2 variants x 2 + 20 harmless)
     phase: 1
     module: ppc.policy.scenarios
-    run: python -m ppc.policy.scenarios plan data/scenarios/scenarios.csv
+    run: python -m ppc.policy.scenarios plan data/scenarios/scenarios.csv --per-cell 2 --harmless 20
     outputs: [data/scenarios/scenarios.csv]
 
   - name: scenarios.review_sheet # the reviewer's own sheet: post only, no author action (blind)
@@ -187,8 +199,10 @@ stages:
     needs: [data/annotations/a.csv, data/annotations/b.csv]
     run: >-
       python -m ppc.labels.agreement data/annotations/a.csv data/annotations/b.csv
-      results/p1/agreement.json
-    outputs: [results/p1/agreement.json]
+      results/p1/agreement.json &&
+      python -m ppc.labels.annotate conflicts data/annotations/a.csv data/annotations/b.csv
+      data/annotations/conflicts.csv data/annotations/adjudication_blank.csv
+    outputs: [results/p1/agreement.json, data/annotations/conflicts.csv]
 
   - name: labels.reference # A's labels + adjudicated disagreements
     phase: 1
@@ -198,6 +212,19 @@ stages:
       python -m ppc.labels.annotate reference data/annotations/a.csv data/annotations/b.csv
       data/annotations/adjudication.csv data/annotations/reference.csv
     outputs: [data/annotations/reference.csv]
+
+  - name: labels.validate  # D-096: ids, pairing, values, leakage, unresolved conflicts (no fixes)
+    phase: 1
+    module: ppc.labels.validate
+    needs: [data/annotations/reference.csv]
+    run: >-
+      python -m ppc.labels.validate --manifest data/manifests/prism_raw.parquet
+      --manifest data/manifests/finevip_raw.parquet --image-root data/raw/PRISM
+      --sheet data/annotations/a.csv --sheet data/annotations/b.csv
+      --sheet data/annotations/reference.csv --a data/annotations/a.csv
+      --b data/annotations/b.csv --adjudication data/annotations/adjudication.csv
+      --out results/p1/validation.json
+    outputs: [results/p1/validation.json]
 
   - name: splits.finalize  # W8: final manifests + split report (D-020 check), then freeze
     phase: 1

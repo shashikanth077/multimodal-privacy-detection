@@ -1,28 +1,28 @@
-"""Annotation sheets for the post-level subset (Phase 1, weeks 6-7).
+"""Annotation sheets for the post-level subset (Phase 1), schema post-labels-v2 (D-096).
 
-Sheet format (CSV, one row per post; open it in tools/annotator.html or a spreadsheet):
-    item_id, image, caption, labels, evidence, disagreement, unsure, notes
-  labels       target categories, ';'-separated ('' = none of them)
-  evidence     one 'category=image|caption|both' entry per label, ';'-separated
-  disagreement 1 if image and caption point in different directions (D-019)
-  unsure       1 if the annotator could not decide (discussed, never silently resolved)
+The sheet format is defined in `ppc.labels.schema` and docs/annotation-schema.md: one row
+per post, five categories C1-C5 each "1" / "0" / "null", plus severity, evidence source,
+flags, notes, annotator id and timestamp. Open a sheet in tools/annotator.html.
 
-Rules enforced here (docs/annotation-guide.md, D-016, D-026):
-- sheets never contain profile attributes or another annotator's labels (blind);
+Rules enforced here (docs/annotation-guide.md, D-016, D-026, D-092):
+- only eligible posts: an image reference and a non-empty caption (every exclusion counted);
+- sheets never contain profile attributes, model scores or another annotator's labels;
 - row order is shuffled with a fixed seed, so posts of one person are not seen together;
-- annotator B gets a stratified sample of A's items: rare categories are over-represented;
-- the pilot (D-092) is a small random batch labelled before the full sheet, by A, by B and
-  by A again days later (retest), each copy shuffled differently; its posts never enter B's
-  blind sample, because B has already seen and discussed them.
+- the pilot is the same seeded random posts for A, B and A's retest, each in its own order;
+  its posts never enter B's blind sample;
+- annotator B gets a stratified sample of A's posts: rare categories are over-represented;
+- the reference is A's labels with every A/B difference adjudicated; "null" stays "null".
 
 Run:
-  uv run python -m ppc.labels.annotate sheet data/manifests/prism_raw.parquet data/annotations/a.csv
-  uv run python -m ppc.labels.annotate validate data/annotations/a.csv \
-      --mapping data/label_mapping.csv
+  uv run python -m ppc.labels.annotate sheet data/manifests/prism_raw.parquet \
+      data/annotations/sheet_a_blank.csv
   uv run python -m ppc.labels.annotate pilot data/annotations/sheet_a_blank.csv \
       data/annotations/pilot --n 40
-  uv run python -m ppc.labels.annotate sample data/annotations/a.csv data/annotations/b.csv \
-      --n 200 --exclude data/annotations/pilot/pilot_a_blank.csv
+  uv run python -m ppc.labels.annotate validate data/annotations/a.csv
+  uv run python -m ppc.labels.annotate sample data/annotations/a.csv \
+      data/annotations/sheet_b_blank.csv --n 200 \
+      --exclude data/annotations/pilot/pilot_ids.csv
+  uv run python -m ppc.labels.annotate conflicts a.csv b.csv conflicts.csv adjudication_blank.csv
   uv run python -m ppc.labels.annotate reference a.csv b.csv adjudication.csv reference.csv
 """
 
@@ -38,83 +38,63 @@ from pathlib import Path
 import pandas as pd
 
 from ppc.data import manifest
-from ppc.labels.mapping import MappingTable
+from ppc.labels import schema
+from ppc.labels.schema import CATEGORIES
 
-COLUMNS = ["item_id", "image", "caption", "labels", "evidence", "disagreement", "unsure", "notes"]
-SOURCES = {"image", "caption", "both"}
 SEED = 20261130
+PILOT_COPIES = ("pilot_a", "pilot_b", "pilot_a_retest")
+NOT_INDEPENDENT = {"adjudicated", "reference"}
+
+read_sheet = schema.read
+write_sheet = schema.write
 
 
-def split_list(v: object) -> list[str]:
-    if v is None or (isinstance(v, float) and pd.isna(v)):
-        return []
-    return [x.strip() for x in str(v).split(";") if x.strip()]
+# ---------------------------------------------------------------- sheets
 
 
-def read_sheet(path: str | Path) -> pd.DataFrame:
-    df = pd.read_csv(path, dtype=str, keep_default_na=False)
-    missing = set(COLUMNS) - set(df.columns)
-    if missing:
-        raise ValueError(f"{path}: missing columns {sorted(missing)}")
-    return df[COLUMNS]
+def eligible(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+    """Posts that can be annotated: one image reference and a non-empty caption."""
+    has_image = df["image_url"].notna() & (df["image_url"].astype(str).str.strip() != "")
+    has_caption = df["caption"].notna() & (df["caption"].astype(str).str.strip() != "")
+    keep = has_image & has_caption
+    return df[keep], {
+        "posts": len(df),
+        "eligible": int(keep.sum()),
+        "excluded_no_image": int((~has_image).sum()),
+        "excluded_no_caption": int((has_image & ~has_caption).sum()),
+        "excluded_ids": sorted(df.loc[~keep, "item_id"].astype(str))[:50],
+    }
 
 
-def write_sheet(df: pd.DataFrame, path: str | Path) -> None:
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
-    df[COLUMNS].to_csv(path, index=False, lineterminator="\n")
-
-
-def make_sheet(manifest_paths: Sequence[str | Path], seed: int = SEED) -> pd.DataFrame:
-    """Blank sheet for annotator A: post-level items only, no profile hints, shuffled."""
-    frames = [manifest.read(p) for p in manifest_paths]
-    df = pd.concat(frames, ignore_index=True)
-    df = df[df["caption"].notna() & df["image_url"].notna()]
-    sheet = pd.DataFrame(
+def sheet_rows(df: pd.DataFrame) -> pd.DataFrame:
+    """Blank v2 rows for manifest posts (no labels, attributes or scores)."""
+    sha = df["image_sha256"] if "image_sha256" in df else pd.Series(None, index=df.index)
+    out = pd.DataFrame(
         {
-            "item_id": df["item_id"].astype(str),
+            "dataset_id": df["dataset"].astype(str),
+            "post_id": df["item_id"].astype(str),
+            "profile_id": df["group_id"].astype(str),
+            "image_id": [
+                schema.image_id(None if pd.isna(s) else str(s), str(u))
+                for s, u in zip(sha, df["image_url"], strict=True)
+            ],
+            "caption_id": [schema.caption_id(str(c)) for c in df["caption"]],
             "image": df["image_url"].astype(str),
             "caption": df["caption"].astype(str),
         }
     )
-    for c in COLUMNS[3:]:
-        sheet[c] = ""
-    return sheet.sample(frac=1.0, random_state=seed).reset_index(drop=True)
+    return schema.blank(out)
 
 
-def validate(sheet: pd.DataFrame, categories: Sequence[str] = ()) -> dict:
-    """Check a filled sheet. Returns counts and a list of problems (empty = valid)."""
-    cats = set(categories)
-    problems: list[str] = []
-    for _, r in sheet.iterrows():
-        labels = split_list(r["labels"])
-        ev = {}
-        for e in split_list(r["evidence"]):
-            if "=" not in e:
-                problems.append(f"{r['item_id']}: evidence entry {e!r} is not category=source")
-                continue
-            k, v = (x.strip() for x in e.split("=", 1))
-            ev[k] = v
-            if v not in SOURCES:
-                problems.append(f"{r['item_id']}: evidence source {v!r} not in {sorted(SOURCES)}")
-        if cats and set(labels) - cats:
-            problems.append(f"{r['item_id']}: unknown categories {sorted(set(labels) - cats)}")
-        if set(labels) != set(ev):
-            problems.append(f"{r['item_id']}: every label needs exactly one evidence entry")
-        for flag in ("disagreement", "unsure"):
-            if r[flag] not in ("", "0", "1"):
-                problems.append(f"{r['item_id']}: {flag} must be empty, 0 or 1")
-    counts = Counter(lbl for v in sheet["labels"] for lbl in split_list(v))
-    return {
-        "items": len(sheet),
-        "items_with_labels": int(sheet["labels"].map(bool).sum()),
-        "unsure": int((sheet["unsure"] == "1").sum()),
-        "disagreement_flagged": int((sheet["disagreement"] == "1").sum()),
-        "label_counts": dict(sorted(counts.items())),
-        "problems": problems,
-    }
-
-
-PILOT_COPIES = ("pilot_a", "pilot_b", "pilot_a_retest")
+def make_sheet(manifest_paths: Sequence[str | Path], seed: int = SEED) -> tuple[pd.DataFrame, dict]:
+    """Blank sheet for annotator A: eligible post-level items only, shuffled."""
+    df = pd.concat([manifest.read(p) for p in manifest_paths], ignore_index=True)
+    if df["item_id"].duplicated().any():
+        dup = sorted(df.loc[df["item_id"].duplicated(), "item_id"])[:5]
+        raise ValueError(f"duplicate post ids in the manifests: {dup}")
+    ok, report = eligible(df)
+    sheet = sheet_rows(ok).sample(frac=1.0, random_state=seed).reset_index(drop=True)
+    return sheet, report
 
 
 def pilot_sheets(sheet: pd.DataFrame, n: int = 40, seed: int = SEED) -> dict[str, pd.DataFrame]:
@@ -122,9 +102,7 @@ def pilot_sheets(sheet: pd.DataFrame, n: int = 40, seed: int = SEED) -> dict[str
     its own order so the retest is not a copy of the first pass. Labels are always blank."""
     if not 0 < n <= len(sheet):
         raise ValueError(f"pilot size {n} must be between 1 and {len(sheet)}")
-    base = sheet.sample(n=n, random_state=seed + 100).copy()
-    for c in COLUMNS[3:]:
-        base[c] = ""
+    base = schema.blank(sheet.sample(n=n, random_state=seed + 100))
     return {
         name: base.sample(frac=1.0, random_state=seed + 101 + k).reset_index(drop=True)
         for k, name in enumerate(PILOT_COPIES)
@@ -138,51 +116,152 @@ def stratified_sample(
     seed: int = SEED,
     exclude: Sequence[str] = (),
 ) -> pd.DataFrame:
-    """Blank sheet for annotator B: up to `per_category` positives of every category
-    (rare ones first), then random items up to n. Never includes A's labels, and never an
-    item in `exclude` (the pilot posts B has already seen)."""
+    """Blank sheet for annotator B: up to `per_category` posts A marked present for every
+    category (rare ones first), then random posts up to n. Never includes A's labels, and
+    never a post in `exclude` (the pilot posts B has already seen)."""
     rng = random.Random(seed)
-    sheet_a = sheet_a[~sheet_a["item_id"].isin(set(exclude))]
+    sheet_a = sheet_a[~sheet_a["post_id"].isin(set(exclude))]
     by_cat: dict[str, list[str]] = {}
     for _, r in sheet_a.iterrows():
-        for c in split_list(r["labels"]):
-            by_cat.setdefault(c, []).append(r["item_id"])
+        for c in schema.positives(r):
+            by_cat.setdefault(c, []).append(r["post_id"])
     chosen: list[str] = []
     for cat in sorted(by_cat, key=lambda c: (len(by_cat[c]), c)):
         pool = sorted(set(by_cat[cat]) - set(chosen))
         rng.shuffle(pool)
         chosen += pool[:per_category]
-    rest = sorted(set(sheet_a["item_id"]) - set(chosen))
+    rest = sorted(set(sheet_a["post_id"]) - set(chosen))
     rng.shuffle(rest)
     chosen += rest[: max(0, n - len(chosen))]
-    b = sheet_a[sheet_a["item_id"].isin(chosen)].copy()
-    for c in COLUMNS[3:]:
-        b[c] = ""
+    b = schema.blank(sheet_a[sheet_a["post_id"].isin(chosen)])
     return b.sample(frac=1.0, random_state=seed + 1).reset_index(drop=True)
+
+
+# ---------------------------------------------------------------- validation
+
+
+def validate(sheet: pd.DataFrame, allow_incomplete: bool = False) -> dict:
+    """Check one annotator's sheet. Problems are listed, never fixed or dropped."""
+    problems: list[str] = []
+    warnings: list[str] = []
+    for _, r in sheet.iterrows():
+        problems += [f"{r['post_id']}: {p}" for p in schema.row_problems(r, allow_incomplete)]
+    key = sheet["post_id"] + "\t" + sheet["annotator_id"]
+    for k in sorted(set(key[key.duplicated()])):
+        problems.append(f"{k.split(chr(9))[0]}: duplicate annotation record")
+    annotators = sorted({a for a in sheet["annotator_id"] if a.strip()})
+    if len(annotators) > 1:
+        problems.append(f"one sheet must hold one annotator, found {annotators}")
+    for col in ("image_id", "caption_id"):
+        dup = sheet.loc[sheet[col].duplicated(keep=False) & (sheet[col] != ""), col]
+        if len(dup):
+            warnings.append(
+                f"{dup.nunique()} {col}s appear in more than one post (same image/caption "
+                "twice): check pairing and near-duplicate leakage"
+            )
+    done = sheet[[schema.is_done(r) for _, r in sheet.iterrows()]]
+    counts = {
+        c.id: {
+            "name": c.name,
+            "present": int((done[c.column] == schema.PRESENT).sum()),
+            "absent": int((done[c.column] == schema.ABSENT).sum()),
+            "not_assessable": int((done[c.column] == schema.NOT_ASSESSABLE).sum()),
+        }
+        for c in CATEGORIES
+    }
+    return {
+        "schema_version": schema.SCHEMA_VERSION,
+        "posts": len(sheet),
+        "annotated": len(done),
+        "annotators": annotators,
+        "posts_with_a_present_category": int(
+            sum(bool(schema.positives(r)) for _, r in done.iterrows())
+        ),
+        "categories": counts,
+        "severity": dict(Counter(done["severity"])),
+        "evidence_source": dict(Counter(done["evidence_source"])),
+        "image_caption_disagreement": int((done["image_caption_disagreement"] == "1").sum()),
+        "uncertain": int((done["uncertainty_flag"] == "1").sum()),
+        "problems": problems,
+        "warnings": warnings,
+    }
+
+
+# ---------------------------------------------------------------- conflicts and reference
+
+
+def _by_post(df: pd.DataFrame) -> dict[str, pd.Series]:
+    return {r["post_id"]: r for _, r in df.iterrows()}
+
+
+def check_independent(a: pd.DataFrame, b: pd.DataFrame, retest: bool = False) -> None:
+    """Agreement and conflicts use two independent raw files, never adjudicated ones."""
+    ida = set(a["annotator_id"]) - {""}
+    idb = set(b["annotator_id"]) - {""}
+    if (ida | idb) & NOT_INDEPENDENT:
+        raise ValueError("agreement needs the raw A and B files, not adjudicated/reference ones")
+    if ida & idb and not retest:
+        raise ValueError(f"both files are by {sorted(ida & idb)}; use --retest for A vs A")
+
+
+def conflicts(a: pd.DataFrame, b: pd.DataFrame) -> pd.DataFrame:
+    """Every (post, category) where A and B differ, null included, on posts both finished."""
+    ra, rb = _by_post(a), _by_post(b)
+    rows = []
+    for pid in sorted(set(ra) & set(rb)):
+        if not (schema.is_done(ra[pid]) and schema.is_done(rb[pid])):
+            continue
+        for c in CATEGORIES:
+            va, vb = ra[pid][c.column], rb[pid][c.column]
+            if va != vb:
+                rows.append({"post_id": pid, "category": c.id, "name": c.name, "a": va, "b": vb})
+    return pd.DataFrame(rows, columns=["post_id", "category", "name", "a", "b"])
+
+
+def adjudication_sheet(a: pd.DataFrame, conf: pd.DataFrame) -> pd.DataFrame:
+    """Blank adjudication rows (annotator_id 'adjudicated') for every post with a conflict."""
+    rows = a[a["post_id"].isin(set(conf["post_id"]))]
+    out = schema.blank(rows)
+    out["annotator_id"] = "adjudicated"
+    return out.reset_index(drop=True)
 
 
 def reference(
     a: pd.DataFrame, b: pd.DataFrame, adjudication: pd.DataFrame | None
 ) -> tuple[pd.DataFrame, dict]:
-    """Reference labels: A's labels, replaced by the adjudicated labels wherever A and B
-    disagree. Every disagreement must be adjudicated."""
-    a_lab = {r.item_id: set(split_list(r.labels)) for r in a.itertuples()}
-    b_lab = {r.item_id: set(split_list(r.labels)) for r in b.itertuples()}
-    disagree = sorted(i for i in b_lab if i in a_lab and a_lab[i] != b_lab[i])
-    adj = {} if adjudication is None else {r.item_id: r for r in adjudication.itertuples()}
-    missing = [i for i in disagree if i not in adj]
+    """Reference labels: A's rows, replaced by the adjudicated row wherever A and B differ.
+    Every conflict must be adjudicated; 'null' is kept as 'null', never turned into '0'."""
+    conf = conflicts(a, b)
+    adj = {} if adjudication is None else _by_post(adjudication)
+    missing = sorted(set(conf["post_id"]) - set(adj))
     if missing:
-        raise ValueError(f"{len(missing)} disagreements not adjudicated, e.g. {missing[:5]}")
-    ref = a.copy().set_index("item_id")
-    for i, r in adj.items():
-        ref.loc[i, "labels"] = r.labels
-        ref.loc[i, "evidence"] = r.evidence
-    return ref.reset_index()[COLUMNS], {
-        "items": len(ref),
-        "double_annotated": len(set(a_lab) & set(b_lab)),
-        "disagreements": len(disagree),
-        "adjudicated": len(adj),
+        raise ValueError(f"{len(missing)} conflicting posts not adjudicated, e.g. {missing[:5]}")
+    for pid, r in adj.items():
+        if probs := schema.row_problems(r):
+            raise ValueError(f"adjudication row {pid} invalid: {probs[:3]}")
+    ref = a.copy().set_index("post_id")
+    for pid, r in adj.items():
+        if pid not in ref.index:
+            raise ValueError(f"adjudicated post {pid} is not in A's sheet")
+        for col in schema.ANSWER_COLUMNS:
+            ref.loc[pid, col] = r[col]
+    ref["annotator_id"] = "reference"
+    ref = ref.reset_index()[list(schema.COLUMNS)]
+    return ref, {
+        "posts": len(ref),
+        "double_annotated": len(set(a["post_id"]) & set(b["post_id"])),
+        "conflicting_labels": len(conf),
+        "conflicting_posts": int(conf["post_id"].nunique()) if len(conf) else 0,
+        "adjudicated_posts": len(adj),
+        "not_assessable_labels": int(
+            sum((ref[c.column] == schema.NOT_ASSESSABLE).sum() for c in CATEGORIES)
+        ),
     }
+
+
+def _ids(path: str) -> list[str]:
+    df = pd.read_csv(path, dtype=str, keep_default_na=False)
+    return list(df["post_id"])
 
 
 def main(argv: Sequence[str] | None = None) -> None:
@@ -191,41 +270,65 @@ def main(argv: Sequence[str] | None = None) -> None:
     s = sub.add_parser("sheet")
     s.add_argument("manifests", nargs="+")
     s.add_argument("out")
+    s.add_argument("--report", default=None, help="write the eligibility report here (JSON)")
     v = sub.add_parser("validate")
     v.add_argument("sheet")
-    v.add_argument("--mapping", default="data/label_mapping.csv")
+    v.add_argument("--allow-incomplete", action="store_true", help="report progress mid-way")
+    v.add_argument("--out", default=None)
     m = sub.add_parser("sample")
     m.add_argument("sheet_a")
     m.add_argument("out")
     m.add_argument("--n", type=int, default=200)
     m.add_argument("--per-category", type=int, default=10)
-    m.add_argument("--exclude", action="append", default=[], help="sheet whose posts to skip")
+    m.add_argument("--exclude", action="append", default=[], help="CSV with post_id to skip")
     pl = sub.add_parser("pilot")
     pl.add_argument("sheet")
     pl.add_argument("out_dir")
     pl.add_argument("--n", type=int, default=40)
+    c = sub.add_parser("conflicts")
+    for x in ("a", "b", "out", "adjudication_out"):
+        c.add_argument(x)
+    c.add_argument("--retest", action="store_true")
     r = sub.add_parser("reference")
     for x in ("a", "b", "adjudication", "out"):
         r.add_argument(x)
     a = ap.parse_args(argv)
     if a.cmd == "sheet":
-        sheet = make_sheet(a.manifests)
+        sheet, rep = make_sheet(a.manifests)
         write_sheet(sheet, a.out)
-        print(f"wrote {a.out}: {len(sheet)} posts")
+        if a.report:
+            Path(a.report).parent.mkdir(parents=True, exist_ok=True)
+            Path(a.report).write_text(json.dumps(rep, indent=2) + "\n")
+        print(f"wrote {a.out}: {len(sheet)} eligible posts ({rep['posts']} in the manifests)")
     elif a.cmd == "validate":
-        cats = MappingTable.load(a.mapping).categories if Path(a.mapping).exists() else []
-        res = validate(read_sheet(a.sheet), cats)
-        print(json.dumps(res, indent=2, ensure_ascii=False))
+        res = validate(read_sheet(a.sheet), a.allow_incomplete)
+        text = json.dumps(res, indent=2, ensure_ascii=False)
+        if a.out:
+            Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+            Path(a.out).write_text(text + "\n")
+        print(text)
         raise SystemExit(1 if res["problems"] else 0)
     elif a.cmd == "sample":
-        skip = [i for x in a.exclude for i in read_sheet(x)["item_id"]]
+        skip = [i for x in a.exclude for i in _ids(x)]
         b = stratified_sample(read_sheet(a.sheet_a), a.n, a.per_category, exclude=skip)
         write_sheet(b, a.out)
         print(f"wrote {a.out}: {len(b)} posts for annotator B (blind, {len(set(skip))} excluded)")
     elif a.cmd == "pilot":
-        for name, df in pilot_sheets(read_sheet(a.sheet), a.n).items():
-            write_sheet(df, Path(a.out_dir) / f"{name}_blank.csv")
-        print(f"wrote {a.out_dir}: {a.n} pilot posts x {len(PILOT_COPIES)} copies (blind)")
+        copies = pilot_sheets(read_sheet(a.sheet), a.n)
+        out = Path(a.out_dir)
+        for name, df in copies.items():
+            write_sheet(df, out / f"{name}_blank.csv")
+        ids = copies["pilot_a"][["post_id", "profile_id", "image_id", "caption_id"]]
+        ids.sort_values("post_id").to_csv(out / "pilot_ids.csv", index=False, lineterminator="\n")
+        print(f"wrote {out}: {a.n} pilot posts x {len(PILOT_COPIES)} copies + pilot_ids.csv")
+    elif a.cmd == "conflicts":
+        sa, sb = read_sheet(a.a), read_sheet(a.b)
+        check_independent(sa, sb, a.retest)
+        conf = conflicts(sa, sb)
+        Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+        conf.to_csv(a.out, index=False, lineterminator="\n")
+        write_sheet(adjudication_sheet(sa, conf), a.adjudication_out)
+        print(f"{len(conf)} conflicting labels on {conf['post_id'].nunique()} posts → {a.out}")
     else:
         adj = read_sheet(a.adjudication) if Path(a.adjudication).exists() else None
         ref, rep = reference(read_sheet(a.a), read_sheet(a.b), adj)

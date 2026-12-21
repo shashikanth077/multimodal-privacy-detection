@@ -35,11 +35,7 @@ def test_alpha_edge_cases_and_report() -> None:
     assert agreement.krippendorff_alpha([[1, 1], [1, 1]]) is None  # no variation
     assert agreement.krippendorff_alpha([[1], [None, 2]]) is None  # nothing pairable
     assert agreement.krippendorff_alpha([[0, 0], [1, 1], [0, 0], [1, 1]]) == 1.0
-    a = {"p1": {"Minors"}, "p2": set(), "p3": {"Minors"}, "p4": set()}
-    b = {"p1": {"Minors"}, "p2": set(), "p3": set(), "p4": set()}
-    res = agreement.per_category(a, b, ["Minors"])
-    assert res["categories"]["Minors"]["alpha"] is not None and "mean_alpha" in res
-    assert "kappa (D-016)" in res["gate_statistic"]
+    # per-category report on v2 sheets: tests/test_labels_v2.py
 
 
 # ------------------------------------------------------------------ McNemar

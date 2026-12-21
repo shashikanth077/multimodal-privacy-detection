@@ -3,10 +3,10 @@
 # dataset's own release page or paper, verbatim where possible, and name where you read it.
 # Never fill a field from memory.
 finevip:
-  source: "FineViP release — fill in the URL of the official page or repository"
-  licence: to_check
-  permitted_use: to_check          # e.g. research only / non-commercial / attribution
-  conditions: to_check             # e.g. no redistribution of images, cite the paper
+  source: "https://github.com/aiprivacygroup-member1/FineViP (commit 5e62cb6), LICENSE.md and README.md (read 2026-12-21)"
+  licence: "CC BY-NC-SA 4.0 (LICENSE.md: 'FineViP © 2025-2026 by aiprivacygroup is licensed under Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International.')"
+  permitted_use: "Non-commercial; README: 'intended for research on visual privacy understanding, privacy risk measurement, privacy-preserving machine learning, and image privacy protection.'"
+  conditions: "Attribution; derivatives under the same licence; README: 'should not be used for identifying, profiling, tracking, surveilling, or re-identifying individuals' and 'The original images are not redistributed by FineViP and remain subject to the licenses and terms of their respective sources.' Cite the paper once published (README)."
   images_in_git: false             # D-018: links + hashes only
 prism:
   source: "PRISM release — fill in the URL of the official page or repository"

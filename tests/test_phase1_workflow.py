@@ -5,8 +5,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from ppc.data import audit, finalize, manifest, split
-from ppc.labels import annotate
+from ppc.data import audit, finalize, manifest
 from ppc.labels.mapping import MappingRow, MappingTable, check, scaffold, write_template
 
 REPO = Path(__file__).resolve().parents[1]
@@ -161,117 +160,11 @@ def test_check_reports_unfilled_and_unmapped(tmp_path) -> None:
 
 
 # ------------------------------------------------------------------ annotation
-def test_sheet_is_blind_and_shuffled(tmp_path) -> None:
-    pr = tmp_path / "pr.parquet"
-    manifest.write(prism_df(5), pr)
-    s = annotate.make_sheet([pr])
-    assert list(s.columns) == annotate.COLUMNS and len(s) == 15
-    assert "occupation" not in " ".join(s.astype(str).to_numpy().ravel())  # no profile hints
-    assert s["item_id"].tolist() != sorted(s["item_id"])
-    assert s.equals(annotate.make_sheet([pr]))  # same seed → same order
-
-
-def filled(sheet: pd.DataFrame) -> pd.DataFrame:
-    s = sheet.copy()
-    for idx in s.index:
-        if idx % 5 == 0:
-            s.loc[idx, ["labels", "evidence"]] = ["occupation", "occupation=both"]
-        if idx % 17 == 0:
-            s.loc[idx, ["labels", "evidence"]] = ["location", "location=image"]
-    return s
-
-
-def test_validate_catches_missing_evidence_and_unknown_category(tmp_path) -> None:
-    pr = tmp_path / "pr.parquet"
-    manifest.write(prism_df(3), pr)
-    s = filled(annotate.make_sheet([pr]))
-    assert annotate.validate(s, ["occupation", "location"])["problems"] == []
-    s.loc[0, "evidence"] = ""
-    s.loc[1, ["labels", "evidence"]] = ["faces", "faces=image"]
-    probs = annotate.validate(s, ["occupation", "location"])["problems"]
-    assert any("evidence" in p for p in probs) and any("unknown" in p for p in probs)
-
-
-def test_stratified_sample_covers_rare_category_and_is_blank(tmp_path) -> None:
-    pr = tmp_path / "pr.parquet"
-    manifest.write(prism_df(30), pr)
-    a = filled(annotate.make_sheet([pr]))
-    b = annotate.stratified_sample(a, n=20, per_category=3)
-    assert len(b) == 20 and (b["labels"] == "").all()
-    rare = set(a.loc[a["labels"] == "location", "item_id"])
-    assert len(rare & set(b["item_id"])) >= 3  # guaranteed positives of the rare category
-
-
-def test_pilot_sheets_same_posts_new_order_and_excluded_from_b(tmp_path) -> None:
-    pr = tmp_path / "pr.parquet"
-    manifest.write(prism_df(30), pr)
-    sheet = annotate.make_sheet([pr])
-    copies = annotate.pilot_sheets(sheet, n=12)
-    assert set(copies) == set(annotate.PILOT_COPIES)
-    ids = [list(df["item_id"]) for df in copies.values()]
-    assert all(set(x) == set(ids[0]) and len(x) == 12 for x in ids)
-    assert ids[0] != ids[2]  # the retest copy is reshuffled
-    assert all((df[annotate.COLUMNS[3:]] == "").all().all() for df in copies.values())
-    assert annotate.pilot_sheets(sheet, n=12)["pilot_a"].equals(copies["pilot_a"])  # seeded
-    b = annotate.stratified_sample(filled(sheet), n=15, per_category=3, exclude=ids[0])
-    assert not set(b["item_id"]) & set(ids[0])
-    with pytest.raises(ValueError):
-        annotate.pilot_sheets(sheet, n=0)
-
-
-def test_reference_requires_adjudication(tmp_path) -> None:
-    a = pd.DataFrame(
-        [
-            {
-                "item_id": "x",
-                "image": "",
-                "caption": "",
-                "labels": "occupation",
-                "evidence": "occupation=both",
-                "disagreement": "",
-                "unsure": "",
-                "notes": "",
-            },
-            {
-                "item_id": "y",
-                "image": "",
-                "caption": "",
-                "labels": "",
-                "evidence": "",
-                "disagreement": "",
-                "unsure": "",
-                "notes": "",
-            },
-        ]
-    )
-    b = a.copy()
-    b.loc[0, ["labels", "evidence"]] = ["", ""]
-    with pytest.raises(ValueError, match="not adjudicated"):
-        annotate.reference(a, b, None)
-    adj = a.iloc[[0]].copy()
-    adj.loc[0, ["labels", "evidence"]] = ["", ""]
-    ref, rep = annotate.reference(a, b, adj)
-    assert rep == {"items": 2, "double_annotated": 2, "disagreements": 1, "adjudicated": 1}
-    assert ref.set_index("item_id").loc["x", "labels"] == ""
+# Annotation sheets, validation, reference and PRISM finalisation (schema post-labels-v2,
+# D-096) are tested in tests/test_labels_v2.py.
 
 
 # ------------------------------------------------------------------ finalize
-def test_finalize_uses_post_evidence_not_profile_targets() -> None:
-    t = table()
-    pr = prism_df(30)
-    ref = pd.DataFrame({"item_id": ["prism:P1:0", "prism:P2:1"], "labels": ["occupation", ""]})
-    out = finalize.prism_final(pr, t, ref, seed=1, ratios=(0.7, 0.15, 0.15))
-    assert len(out) == 2  # only annotated posts
-    assert out.set_index("item_id")["labels"].to_dict() == {
-        "prism:P1:0": ["occupation"],
-        "prism:P2:1": [],
-    }
-    assert split.leaked_groups(out) == []
-    fv = finalize.finevip_final(finevip_df(), t, require_image=True)
-    assert fv.set_index("item_id").loc["finevip:2.jpg", "labels"] == ["location", "minors"]
-    assert fv.set_index("item_id").loc["finevip:1.jpg", "labels"] == []
-
-
 def test_finalize_refuses_unmapped_labels_and_reports_d020() -> None:
     t = table()
     bad = finevip_df()

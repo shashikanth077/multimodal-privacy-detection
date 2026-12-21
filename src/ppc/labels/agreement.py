@@ -1,20 +1,30 @@
-"""Inter-annotator agreement on the post-level subset: Cohen's kappa per category, with
-Krippendorff's alpha (nominal) reported next to it (D-094a). Kappa on the >= 200-post blind
-sample stays the gate (D-016); alpha is reported, not gated.
+"""Inter-annotator agreement on the post-level subset, per category (D-016, D-094a, D-096).
 
-Input: two CSV files with columns `item_id,labels` where labels are ';'-separated target
-categories ('' = none). Only items labelled by both annotators count.
+Cohen's kappa per category on the posts both annotators finished, with Krippendorff's alpha
+(nominal) reported next to it. Kappa on the >= 200-post blind sample is the gate (D-016;
+kappa >= 0.60); alpha is reported, not gated. Values are "1" / "0" / "null": a "null" (not
+assessable) is a missing value, never a "0" -- kappa uses the posts where both gave 1 or 0,
+alpha treats null as not rated. Inputs are the two raw, independent sheets (schema
+post-labels-v2); adjudicated or reference files are refused, so agreement is always
+measured before adjudication.
 
-Run: uv run python -m ppc.labels.agreement ann_a.csv ann_b.csv results/p1/agreement.json
+Run: uv run python -m ppc.labels.agreement a.csv b.csv results/p1/agreement.json
+     (pilot retest, A vs A: add --retest; reported as self-consistency, D-092)
 """
 
 from __future__ import annotations
 
 import argparse
-import csv
 import json
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 from pathlib import Path
+
+import pandas as pd
+
+from ppc.labels import schema
+from ppc.labels.schema import CATEGORIES
+
+KAPPA_GATE = 0.60
 
 
 def cohen_kappa(a: Sequence[bool], b: Sequence[bool]) -> float | None:
@@ -62,41 +72,53 @@ def krippendorff_alpha(units: Sequence[Sequence[object | None]]) -> float | None
     return 1.0 - d_obs / d_exp
 
 
-def read_annotations(path: str | Path) -> dict[str, set[str]]:
-    with Path(path).open(newline="", encoding="utf-8") as f:
-        return {
-            row["item_id"]: {c.strip() for c in row["labels"].split(";") if c.strip()}
-            for row in csv.DictReader(f)
-        }
+def read_annotations(path: str | Path) -> pd.DataFrame:
+    return schema.read(path)
 
 
-def per_category(
-    ann_a: dict[str, set[str]], ann_b: dict[str, set[str]], categories: Iterable[str] = ()
-) -> dict:
-    items = sorted(set(ann_a) & set(ann_b))
-    cats = sorted(set(categories) | set().union(*ann_a.values(), *ann_b.values()))
-    out: dict = {"n_items": len(items), "categories": {}}
-    for c in cats:
-        a = [c in ann_a[i] for i in items]
-        b = [c in ann_b[i] for i in items]
-        k = cohen_kappa(a, b) if items else None
-        al = krippendorff_alpha(list(zip(a, b, strict=True))) if items else None
-        out["categories"][c] = {
+def per_category(a: pd.DataFrame, b: pd.DataFrame) -> dict:
+    """Agreement per category on posts both annotators finished (pre-adjudication)."""
+    ra = {r["post_id"]: r for _, r in a.iterrows() if schema.is_done(r)}
+    rb = {r["post_id"]: r for _, r in b.iterrows() if schema.is_done(r)}
+    items = sorted(set(ra) & set(rb))
+    out: dict = {
+        "schema_version": schema.SCHEMA_VERSION,
+        "stage": "pre-adjudication",
+        "n_items": len(items),
+        "categories": {},
+    }
+    for c in CATEGORIES:
+        va = [ra[i][c.column] for i in items]
+        vb = [rb[i][c.column] for i in items]
+        both = [(x, y) for x, y in zip(va, vb, strict=True) if "null" not in (x, y)]
+        xa = [x == "1" for x, _ in both]
+        xb = [y == "1" for _, y in both]
+        k = cohen_kappa(xa, xb) if both else None
+        units = [
+            [None if x == "null" else x, None if y == "null" else y]
+            for x, y in zip(va, vb, strict=True)
+        ]
+        al = krippendorff_alpha(units) if items else None
+        out["categories"][c.id] = {
+            "name": c.name,
+            "n_both_assessable": len(both),
             "kappa": None if k is None else round(k, 4),
             "alpha": None if al is None else round(al, 4),
-            "positives_a": sum(a),
-            "positives_b": sum(b),
-            "percent_agreement": round(
-                sum(x == y for x, y in zip(a, b, strict=True)) / len(items), 4
-            )
-            if items
+            "positives_a": sum(xa),
+            "positives_b": sum(xb),
+            "null_a": va.count("null"),
+            "null_b": vb.count("null"),
+            "percent_agreement": round(sum(x == y for x, y in both) / len(both), 4)
+            if both
             else None,
+            "meets_gate": None if k is None else k >= KAPPA_GATE,
         }
     ks = [v["kappa"] for v in out["categories"].values() if v["kappa"] is not None]
     out["mean_kappa"] = round(sum(ks) / len(ks), 4) if ks else None
     als = [v["alpha"] for v in out["categories"].values() if v["alpha"] is not None]
     out["mean_alpha"] = round(sum(als) / len(als), 4) if als else None
-    out["gate_statistic"] = "kappa (D-016); alpha reported alongside (D-094)"
+    out["gate_statistic"] = f"kappa >= {KAPPA_GATE} per category (D-016); alpha reported (D-094)"
+    out["below_gate"] = [cid for cid, v in out["categories"].items() if v["meets_gate"] is False]
     return out
 
 
@@ -105,8 +127,14 @@ def main(argv: Sequence[str] | None = None) -> None:
     ap.add_argument("ann_a")
     ap.add_argument("ann_b")
     ap.add_argument("out_json")
+    ap.add_argument("--retest", action="store_true", help="A vs A (self-consistency, D-092)")
     a = ap.parse_args(argv)
-    res = per_category(read_annotations(a.ann_a), read_annotations(a.ann_b))
+    from ppc.labels.annotate import check_independent
+
+    sa, sb = read_annotations(a.ann_a), read_annotations(a.ann_b)
+    check_independent(sa, sb, a.retest)
+    res = per_category(sa, sb)
+    res["comparison"] = "self-consistency (retest)" if a.retest else "two independent annotators"
     Path(a.out_json).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out_json).write_text(json.dumps(res, indent=2) + "\n")
     print(json.dumps(res, indent=2))

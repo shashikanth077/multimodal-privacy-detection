@@ -28,7 +28,10 @@ from ppc.data import manifest
 from ppc.labels.agreement import krippendorff_alpha
 
 ACTIONS = ("no_warning", "specific_warning", "request_review")  # thesis vocabulary (D-071)
-SHEET_COLUMNS = ("item_id", "image_url", "caption", "action", "reason")
+SHEET_COLUMNS = (
+    "item_id", "image_url", "caption", "annotator_id", "action", "reason", "annotation_timestamp",
+)  # fmt: skip
+SCHEMA_VERSION = "actions-v2"  # adds annotator_id and annotation_timestamp (D-096)
 
 
 class ActionSheetError(ValueError):
@@ -46,17 +49,17 @@ def sheet(
     df = manifest.read(manifest_path)
     if only is not None:
         with Path(only).open(newline="", encoding="utf-8") as f:
-            keep = {r["item_id"] for r in csv.DictReader(f)}
+            keep = {r.get("post_id") or r["item_id"] for r in csv.DictReader(f)}
         df = df[df["item_id"].isin(keep)].reset_index(drop=True)
     order = np.random.default_rng(seed).permutation(len(df))
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(SHEET_COLUMNS)
         for i in order:
             r = df.iloc[i]
-            w.writerow([r["item_id"], r["image_url"] or "", r["caption"] or "", "", ""])
+            w.writerow([r["item_id"], r["image_url"] or "", r["caption"] or "", "", "", "", ""])
     return len(df)
 
 
@@ -78,6 +81,8 @@ def read(path: str | Path, require_complete: bool = True) -> dict[str, dict[str,
             errors.append(f"line {n}: action {a!r} is not one of {ACTIONS}")
         if a != "no_warning" and not reason:
             errors.append(f"line {n}: {r['item_id']} needs a reason for {a}")
+        if "annotator_id" in r and not (r.get("annotator_id") or "").strip():
+            errors.append(f"line {n}: {r['item_id']} has no annotator_id")
         out[r["item_id"]] = {"action": a, "reason": reason}
     if errors:
         raise ActionSheetError("; ".join(errors[:20]))
@@ -119,7 +124,7 @@ def conflicts(ann_a: dict, ann_b: dict, out: str | Path) -> int:
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["item_id", "action_a", "reason_a", "action_b", "reason_b", "action", "reason"])
         for i in items:
             w.writerow(
@@ -154,7 +159,7 @@ def reference(ann_a: dict, ann_b: dict, adjudicated: dict, out: str | Path) -> d
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["item_id", "expected_action", "basis"])
         w.writerows(rows)
     basis = {k: sum(r[2] == k for r in rows) for k in ("agreed", "adjudicated", "single_annotator")}
