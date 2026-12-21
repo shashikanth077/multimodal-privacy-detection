@@ -279,9 +279,54 @@ export interface DatasetInfo {
   provenance?: Provenance | null;
   report: string;
 }
+export interface TaxonomyCategory {
+  id: string | null;
+  name: string;
+  tier: string;
+}
+export interface TargetCounts {
+  items: number | null;
+  positives: Record<string, number>;
+  items_without_any_target: number | null;
+  of_which_public: number | null;
+  of_which_only_labels_outside_the_taxonomy: number | null;
+}
+export interface SheetStatus {
+  sheet: string;
+  posts: number | null;
+  annotated: number | null;
+  annotators: string[];
+  errors: number;
+}
+export interface LabelsInfo {
+  available: boolean;
+  schema_version: string;
+  taxonomy: TaxonomyCategory[];
+  mapping: { valid: boolean; rows: number; mapped: number; excluded: number } | null;
+  finevip_targets: Record<string, TargetCounts>;
+  finevip_targets_note: string | null;
+  prism_eligibility: {
+    posts: number;
+    eligible: number;
+    excluded_no_image: number;
+    excluded_no_caption: number;
+  } | null;
+  annotation: {
+    valid: boolean;
+    errors: number;
+    warnings: number;
+    sheets: SheetStatus[];
+    leakage: Record<string, number | null>;
+    provenance: Provenance | null;
+  } | null;
+  gate: string;
+  gate_frozen: boolean;
+  reports: string[];
+}
 export interface DatasetsResponse {
   datasets: DatasetInfo[];
   label_inventory: string | null;
+  labels?: LabelsInfo;
 }
 
 // Field lists used by the contract test.
