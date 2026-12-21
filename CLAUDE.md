@@ -119,7 +119,7 @@ src/ppc/   data labels features models policy evaluation explain api thesis defe
 web/       React 19 + TS + Vite + MUI + SCSS + Router + TanStack Query + Axios + RHF/Zod + Recharts (D-064)
            user area: / check · /report · /checks · /how;  research area: /research/* (D-073)
 tests/     pytest   docker/  Dockerfiles + compose   infra/  Bicep + bootstrap
-scripts/   checks, pipeline runner, notebook builder docs/   phases/ colab.html decisions.md reproduce.md weekly/
+scripts/   checks, pipeline runner, notebook builder docs/   phases/ colab.html technical.html decisions.md reproduce.md weekly/
 colab/     generated Colab notebooks + setup.sh + push_results.sh (GPU runs, D-024)
 kaggle/    generated Kaggle versions of the same notebooks
 tools/     offline research tools (annotator.html)   data/annotations/  annotation sheets (synthetic posts)

@@ -12,6 +12,7 @@
 **▶ Live demo (Azure staging):** <https://stppcstaging53gt3oz7.z1.web.core.windows.net/> ·
 **📖 Interactive roadmap:** [`docs/phases/index.html`](docs/phases/index.html) ·
 **🧭 [Whole-project overview](docs/phases/overview.html)** ·
+**🛠 [Technical documentation](docs/technical.html)** (Python topics, libraries, frameworks, tools) ·
 **📸 [Screenshots](#screenshots)**
 
 <p align="center">
