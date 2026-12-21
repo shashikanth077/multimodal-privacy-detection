@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from ppc.api.settings import REPO
+from ppc.labels.taxonomy import BY_NAME  # pandas-free: the API image has no pandas
 
 EVAL_SPLITS = ("val", "test")
 P5_COMMAND = "uv run python -m ppc.evaluation.run --config configs/eval/p5.yaml --split {split}"
@@ -201,7 +202,6 @@ def labels(root: Path = REPO) -> dict[str, Any]:
     audit = _read(root / LABEL_REPORTS["audit"])
     elig = _read(root / LABEL_REPORTS["eligibility"])
     val = _read(root / LABEL_REPORTS["validation"])
-    from ppc.labels.schema import BY_NAME  # local: keeps the API import light
 
     taxonomy: list[dict[str, Any]] = []
     if mapping:

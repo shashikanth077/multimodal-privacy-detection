@@ -236,3 +236,17 @@ def test_compare_is_off_by_default_and_never_saved(app_with_history) -> None:
     analyze(c, save=True, variant="M4", compare="true")
     page = c.get("/history", headers={"X-PPC-Client": KEY}).json()
     assert page["total"] == 1 and page["items"][0]["detector"] == "M4"  # one entry, main result
+
+
+def test_api_modules_import_without_pandas() -> None:
+    # the API image installs base dependencies only (no pandas); /datasets once crashed on it
+    import subprocess
+    import sys
+
+    code = (
+        "import sys; sys.modules['pandas'] = None\n"
+        "import ppc.api.main, ppc.api.reports\n"
+        "assert ppc.api.reports.labels()['taxonomy']\n"
+    )
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=REPO)
+    assert r.returncode == 0, r.stderr

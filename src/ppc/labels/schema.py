@@ -30,30 +30,17 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
 
+from ppc.labels.taxonomy import CATEGORIES
+
 SCHEMA_VERSION = "post-labels-v2"
 
 
-@dataclass(frozen=True)
-class Category:
-    id: str
-    column: str
-    name: str  # target_category in data/label_mapping.csv
-
-
-# The five-category taxonomy (D-096). Names must equal the mapped target categories.
-CATEGORIES: tuple[Category, ...] = (
-    Category("C1", "C1_identity_personal_information", "Identity and Personal Information"),
-    Category("C2", "C2_location", "Location"),
-    Category("C3", "C3_health", "Health"),
-    Category("C4", "C4_financial_information", "Financial Information"),
-    Category("C5", "C5_minors", "Minors"),
-)
+# The five-category taxonomy (D-096) lives in ppc.labels.taxonomy (no pandas: the API uses it).
 CATEGORY_COLUMNS = tuple(c.column for c in CATEGORIES)
 BY_ID = {c.id: c for c in CATEGORIES}
 BY_COLUMN = {c.column: c for c in CATEGORIES}
