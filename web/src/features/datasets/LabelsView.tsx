@@ -14,8 +14,85 @@ import {
 import { CheckCircle2, Lock, LockOpen, TriangleAlert } from "lucide-react";
 import { Section, StatCard } from "../../components/common/StatCard";
 import { NotAvailable } from "../../components/common/States";
-import type { LabelsInfo } from "../../types/api";
-import { count } from "../../utils/format";
+import type { LabelsInfo, PowerInfo } from "../../types/api";
+import { count, num, pct } from "../../utils/format";
+
+/** Pilot prevalence → projected validation positives (D-020, D-102). Planning estimate only. */
+function PowerView({ power }: { power?: PowerInfo | null }) {
+  if (!power)
+    return (
+      <NotAvailable
+        title="Prevalence and power check"
+        reason="the pilot sheets are not annotated yet"
+        command="uv run python scripts/run_pipeline.py --stages labels.power"
+      />
+    );
+  const min = power.min_val_positives ?? 20;
+  return (
+    <>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+        Planning estimate from the pilot (
+        {Object.entries(power.pilot_posts)
+          .map(([k, v]) => `${k}: ${count(v)} posts`)
+          .join(", ")}
+        ), before adjudication: not a thesis result. Projected on {count(power.val_posts)} validation posts; a
+        category under {count(min)} validation positives is revisited before splits-v1 is frozen (D-020).
+      </Typography>
+      <TableContainer sx={{ mb: 2 }}>
+        <Table size="small" aria-label="Projected validation positives">
+          <TableHead>
+            <TableRow>
+              <TableCell>Id</TableCell>
+              <TableCell>Category</TableCell>
+              <TableCell>Tier</TableCell>
+              <TableCell align="right">Pilot prevalence</TableCell>
+              <TableCell align="right">Val positives (expected · pessimistic)</TableCell>
+              <TableCell align="right">Recall CI ±</TableCell>
+              <TableCell>Check</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {power.categories.map((c) => (
+              <TableRow key={c.id}>
+                <TableCell className="mono">{c.id}</TableCell>
+                <TableCell>{c.name ?? "—"}</TableCell>
+                <TableCell>{c.tier ?? "—"}</TableCell>
+                {c.val_expected === undefined ? (
+                  <TableCell colSpan={4}>not available yet (no assessable pilot post)</TableCell>
+                ) : (
+                  <>
+                    <TableCell align="right">{pct(c.prevalence, 1)}</TableCell>
+                    <TableCell align="right">
+                      {num(c.val_expected, 0)} · {num(c.val_pessimistic, 0)}
+                    </TableCell>
+                    <TableCell align="right">{num(c.recall_ci_halfwidth_val, 2)}</TableCell>
+                    <TableCell>
+                      {c.below_min ? (
+                        <Chip
+                          size="small"
+                          variant="outlined"
+                          icon={<TriangleAlert size={14} />}
+                          label={`under ${min}: revisit`}
+                        />
+                      ) : (
+                        <Chip
+                          size="small"
+                          variant="outlined"
+                          icon={<CheckCircle2 size={14} />}
+                          label="enough"
+                        />
+                      )}
+                    </TableCell>
+                  </>
+                )}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    </>
+  );
+}
 
 /** Phase 1 label state (D-096/D-097): every number comes from a committed results/p1 report. */
 export function LabelsView({ labels }: { labels?: LabelsInfo }) {
@@ -166,6 +243,11 @@ export function LabelsView({ labels }: { labels?: LabelsInfo }) {
           command="uv run python -m ppc.labels.validate …"
         />
       )}
+
+      <Typography variant="h3" sx={{ mt: 3, mb: 1 }}>
+        Prevalence and power (pilot)
+      </Typography>
+      <PowerView power={labels.power} />
       <Alert severity="info" variant="outlined" sx={{ mt: 2 }}>
         Reports: {labels.reports.map((r) => r.split("/").pop()).join(", ") || "none"}
       </Alert>

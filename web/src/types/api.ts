@@ -298,6 +298,30 @@ export interface SheetStatus {
   annotators: string[];
   errors: number;
 }
+/** Pilot prevalence → projected validation positives (D-020, D-102); a planning estimate. */
+export interface PowerCategory {
+  id: string;
+  name: string | null;
+  tier: string | null;
+  prevalence?: number | null;
+  prevalence_low?: number | null;
+  val_expected?: number | null;
+  val_pessimistic?: number | null;
+  recall_ci_halfwidth_val?: number | null;
+  below_min?: boolean | null;
+}
+export interface PowerInfo {
+  basis: string | null;
+  min_val_positives: number | null;
+  assumed_recall_for_ci: number | null;
+  n_posts: number | null;
+  val_posts: number | null;
+  pilot_posts: Record<string, number | null>;
+  categories: PowerCategory[];
+  flagged: string[];
+  flagged_high_risk: string[];
+  provenance: Provenance | null;
+}
 export interface LabelsInfo {
   available: boolean;
   schema_version: string;
@@ -319,6 +343,7 @@ export interface LabelsInfo {
     leakage: Record<string, number | null>;
     provenance: Provenance | null;
   } | null;
+  power?: PowerInfo | null;
   gate: string;
   gate_frozen: boolean;
   reports: string[];

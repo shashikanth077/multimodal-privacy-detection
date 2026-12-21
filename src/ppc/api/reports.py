@@ -177,6 +177,7 @@ LABEL_REPORTS = {
     "audit": "results/p1/audit.json",
     "eligibility": "results/p1/prism_eligibility.json",
     "validation": "results/p1/validation_pre_annotation.json",
+    "power": "results/p1/power.json",
 }
 
 
@@ -191,6 +192,39 @@ def _sheet_status(path: str, block: dict) -> dict[str, Any]:
     }
 
 
+def _power(p: dict | None) -> dict[str, Any] | None:
+    """Pilot prevalence and projected validation positives (D-020, D-102): a planning
+    estimate from the pilot sheets, shown as such; the test split's projection is left out."""
+    if not p:
+        return None
+    cats = []
+    for cid, v in (p.get("projection") or {}).items():
+        row: dict[str, Any] = {"id": cid, "name": v.get("name"), "tier": v.get("tier")}
+        if v.get("available"):
+            row.update(
+                prevalence=v.get("planning_prevalence"),
+                prevalence_low=v.get("planning_prevalence_low"),
+                val_expected=(v.get("expected_positives") or {}).get("val"),
+                val_pessimistic=(v.get("pessimistic_positives") or {}).get("val"),
+                recall_ci_halfwidth_val=v.get("recall_ci_halfwidth_val"),
+                below_min=v.get("below_min_val_positives"),
+            )
+        cats.append(row)
+    sizes = p.get("split_sizes") or {}
+    return {
+        "basis": p.get("basis"),
+        "min_val_positives": p.get("min_val_positives"),
+        "assumed_recall_for_ci": p.get("assumed_recall_for_ci"),
+        "n_posts": p.get("n_posts"),
+        "val_posts": sizes.get("val"),
+        "pilot_posts": {k: (v or {}).get("n_done") for k, v in (p.get("sheets") or {}).items()},
+        "categories": cats,
+        "flagged": p.get("flagged") or [],
+        "flagged_high_risk": p.get("flagged_high_risk") or [],
+        "provenance": _prov(p.get("provenance")),
+    }
+
+
 def labels(root: Path = REPO) -> dict[str, Any]:
     """Phase 1 label state (D-096/D-097) from the committed P1 reports, never typed by hand.
 
@@ -202,6 +236,7 @@ def labels(root: Path = REPO) -> dict[str, Any]:
     audit = _read(root / LABEL_REPORTS["audit"])
     elig = _read(root / LABEL_REPORTS["eligibility"])
     val = _read(root / LABEL_REPORTS["validation"])
+    power = _read(root / LABEL_REPORTS["power"])
 
     taxonomy: list[dict[str, Any]] = []
     if mapping:
@@ -224,7 +259,7 @@ def labels(root: Path = REPO) -> dict[str, Any]:
             ),
         }
     return {
-        "available": bool(mapping or audit or elig or val),
+        "available": bool(mapping or audit or elig or val or power),
         "schema_version": "post-labels-v2",
         "taxonomy": taxonomy,
         "mapping": (
@@ -261,6 +296,7 @@ def labels(root: Path = REPO) -> dict[str, Any]:
             if val
             else None
         ),
+        "power": _power(power),
         "gate": "labels-v1",
         # frozen only once scripts/freeze.py recorded it (data/frozen/labels-v1.sha256)
         "gate_frozen": (root / "data" / "frozen" / "labels-v1.sha256").exists(),
