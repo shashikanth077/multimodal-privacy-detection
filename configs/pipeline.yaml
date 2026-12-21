@@ -465,7 +465,8 @@ stages:
     module: ppc.models.predict
     needs: [results/p2/calibration/DONE]
     run: python -m ppc.models.predict --splits val  # test: only after tag policy-v1.0 (guard)
-    outputs: [results/p2/scores/val/M4_seed2.parquet, results/p2/val_scores/M4.parquet]
+    outputs: [results/p2/scores/val/M1_seed0.parquet, results/p2/scores/val/M4_seed2.parquet,
+      results/p2/val_scores/M4.parquet]
 
   - name: baseline.keyword    # D-095: caption keyword list KW on M1's posts and targets (own table)
     phase: 2
@@ -476,6 +477,27 @@ stages:
       --manifest data/manifests/prism_final.parquet data/manifests/scenarios.parquet
       --like results/p2/scores/val/M1_seed0.parquet --seeds 0 1 2
     outputs: [results/p2/scores/val/KW_seed0.parquet, results/p2/scores/val/KW_PROVENANCE.json]
+
+  - name: features.test        # once, after tag policy-v1.0: test features in their own cache entry
+    phase: 5
+    gpu: true
+    module: ppc.features.extract
+    needs: [data/frozen/policy-v1.0.sha256, data/manifests/prism_final.parquet, data/manifests/scenarios.parquet]
+    run: >-
+      python -m ppc.features.extract --manifest data/manifests/prism_final.parquet
+      --encoders-config configs/model/encoders.yaml --image-root data/raw/PRISM
+      --splits test --summary results/p5/features_test_prism.json &&
+      python -m ppc.features.extract --manifest data/manifests/scenarios.parquet
+      --encoders-config configs/model/encoders.yaml --image-root data/scenarios
+      --splits test --summary results/p5/features_test_scenarios.json
+    outputs: [results/p5/features_test_prism.json, results/p5/features_test_scenarios.json]
+
+  - name: models.predict.test  # once: frozen heads + calibrators score the test posts (guard)
+    phase: 5
+    module: ppc.models.predict
+    needs: [results/p5/features_test_prism.json, results/p2/calibration/DONE]
+    run: python -m ppc.models.predict --splits test
+    outputs: [results/p2/scores/test/M1_seed0.parquet, results/p2/scores/test/M4_seed2.parquet]
 
   - name: baseline.keyword.test  # once, after tag policy-v1.0 froze the list (guard + eval check)
     phase: 5

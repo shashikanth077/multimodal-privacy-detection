@@ -167,4 +167,102 @@ def datasets(root: Path = REPO) -> dict[str, Any]:
     return {
         "datasets": out,
         "label_inventory": "results/p1/label_inventory_finevip.csv" if inv.exists() else None,
+        "labels": labels(root),
+    }
+
+
+LABEL_REPORTS = {
+    "mapping": "results/p1/mapping_check.json",
+    "audit": "results/p1/audit.json",
+    "eligibility": "results/p1/prism_eligibility.json",
+    "validation": "results/p1/validation_pre_annotation.json",
+}
+
+
+def _sheet_status(path: str, block: dict) -> dict[str, Any]:
+    s = block.get("summary") or {}
+    return {
+        "sheet": path.rsplit("/", 1)[-1],
+        "posts": s.get("posts"),
+        "annotated": s.get("annotated"),
+        "annotators": s.get("annotators", []),
+        "errors": len(block.get("errors") or []),
+    }
+
+
+def labels(root: Path = REPO) -> dict[str, Any]:
+    """Phase 1 label state (D-096/D-097) from the committed P1 reports, never typed by hand.
+
+    Taxonomy and tiers come from the mapping check; FineViP target counts from the audit
+    (train/val only: the test split is never counted); annotation status from the
+    validation report. Each part says `available: false` when its file is missing.
+    """
+    mapping = _read(root / LABEL_REPORTS["mapping"])
+    audit = _read(root / LABEL_REPORTS["audit"])
+    elig = _read(root / LABEL_REPORTS["eligibility"])
+    val = _read(root / LABEL_REPORTS["validation"])
+    from ppc.labels.schema import BY_NAME  # local: keeps the API import light
+
+    taxonomy: list[dict[str, Any]] = []
+    if mapping:
+        for name, tier in (mapping.get("categories") or {}).items():
+            cat = BY_NAME.get(name)
+            taxonomy.append({"id": cat.id if cat else None, "name": name, "tier": tier})
+        taxonomy.sort(key=lambda c: c["id"] or "~")
+    targets: dict[str, Any] = {}
+    fv = ((audit or {}).get("datasets") or {}).get("finevip") or {}
+    for split, b in (fv.get("target_category_counts") or {}).items():
+        if split == "test":  # never shown, even if a report held it
+            continue
+        targets[split] = {
+            "items": b.get("items"),
+            "positives": b.get("positives", {}),
+            "items_without_any_target": b.get("items_without_any_target"),
+            "of_which_public": b.get("of_which_public"),
+            "of_which_only_labels_outside_the_taxonomy": b.get(
+                "of_which_only_labels_outside_the_taxonomy"
+            ),
+        }
+    return {
+        "available": bool(mapping or audit or elig or val),
+        "schema_version": "post-labels-v2",
+        "taxonomy": taxonomy,
+        "mapping": (
+            {k: mapping.get(k) for k in ("valid", "rows", "mapped", "excluded")}
+            if mapping
+            else None
+        ),
+        "finevip_targets": targets,
+        "finevip_targets_note": fv.get("target_category_counts_note"),
+        "prism_eligibility": (
+            {
+                k: elig.get(k)
+                for k in ("posts", "eligible", "excluded_no_image", "excluded_no_caption")
+            }
+            if elig
+            else None
+        ),
+        "annotation": (
+            {
+                "valid": val.get("valid"),
+                "errors": len(val.get("errors") or []),
+                "warnings": len(val.get("warnings") or []),
+                "sheets": [_sheet_status(p, b) for p, b in (val.get("sheets") or {}).items()],
+                "leakage": {
+                    k: (val.get("leakage") or {}).get(k)
+                    for k in (
+                        "profiles_in_two_splits",
+                        "images_in_two_splits",
+                        "captions_in_two_splits",
+                    )
+                },
+                "provenance": _prov(val.get("provenance")),
+            }
+            if val
+            else None
+        ),
+        "gate": "labels-v1",
+        # frozen only once scripts/freeze.py recorded it (data/frozen/labels-v1.sha256)
+        "gate_frozen": (root / "data" / "frozen" / "labels-v1.sha256").exists(),
+        "reports": [v for v in LABEL_REPORTS.values() if (root / v).exists()],
     }

@@ -9,6 +9,8 @@ COPY src ./src
 COPY policy ./policy
 # Committed result reports only (served read-only by GET /results and GET /datasets).
 COPY results ./results
+# Freeze records (hashes only) so /datasets can say whether labels-v1 is frozen.
+COPY data/frozen ./data/frozen
 RUN uv sync --frozen --no-dev
 ARG GIT_SHA=dev
 ENV PPC_GIT_SHA=${GIT_SHA} PATH="/app/.venv/bin:$PATH"

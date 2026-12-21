@@ -12,6 +12,7 @@ so stale features can never be reused; `load` re-checks the manifest hash.
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
@@ -24,8 +25,13 @@ from ppc.features.encoders import PREPROCESSING_VERSION
 ROOT = Path("data/features")
 
 
-def key(encoder: str, manifest_sha: str) -> str:
-    return f"{encoder}__{manifest_sha[:12]}__p{PREPROCESSING_VERSION}"
+def key(encoder: str, manifest_sha: str, splits: Sequence[str] = ()) -> str:
+    """Cache entry name. Test features get their own entry (suffix `__test`): the train/val
+    entry exists long before the policy freeze, so without it a later test extraction of the
+    same manifest would be skipped as "already cached" and the test run would have no
+    features. Train/val keys are unchanged."""
+    k = f"{encoder}__{manifest_sha[:12]}__p{PREPROCESSING_VERSION}"
+    return k + "__test" if "test" in splits else k
 
 
 def save(root: Path, k: str, feats: np.ndarray, items: pd.DataFrame, meta: dict) -> Path:

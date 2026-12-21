@@ -16,7 +16,7 @@ const STEPS: { t: string; d: string; icon: LucideIcon }[] = [
   {
     icon: ScanSearch,
     t: "2. Detectors score the post",
-    d: "Trained models give each privacy category (for example health, location or religion) a score between 0 and 1. One looks at the image, one at the caption, and one at both together, because a photo and a caption can reveal more together than either alone.",
+    d: "Trained models give each privacy category a score between 0 and 1. One looks at the image, one at the caption, and one at both together, because a photo and a caption can reveal more together than either alone. The thesis uses five categories: identity and personal information, location, health, financial information and minors. The interim demo model still uses the original categories of its training dataset.",
   },
   {
     icon: Scale,
