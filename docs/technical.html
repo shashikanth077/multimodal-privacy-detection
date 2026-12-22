@@ -219,6 +219,7 @@ footer{margin-top:50px;font-size:13px;color:var(--muted)}
     <tr><td>Metrics</td><td>Macro/micro AP and F1 in plain NumPy; ECE and Brier; reliability bins.</td><td><code>evaluation/metrics.py</code>, <code>evaluation/calibration.py</code></td></tr>
     <tr><td>Statistics</td><td>Bootstrap confidence intervals, paired comparisons, McNemar test (D-053, D-054, D-094).</td><td><code>evaluation/bootstrap.py</code></td></tr>
     <tr><td>Agreement</td><td>Cohen's κ per category on posts both annotators could assess; Krippendorff's α with "not assessable" as missing.</td><td><code>labels/agreement.py</code></td></tr>
+    <tr><td>Label quality</td><td>Practice set with an answer key (80% before the pilot); positive/negative agreement, PABAK and Gwet's AC1 next to κ; drift retest; annotator statistics; adjudication reason codes; a data card generated from the reports (D-118).</td><td><code>labels/practice.py · quality.py · datacard.py</code></td></tr>
     <tr><td>Prevalence and power</td><td>Pilot prevalence per category with a Wilson 95% interval; projected positives per split; categories under 20 validation positives flagged before <code>splits-v1</code> (D-020, D-102).</td><td><code>labels/power.py</code></td></tr>
     <tr><td>Group splits</td><td>Order-independent hash split by person (PRISM) so one person's posts never cross splits; FineViP keeps its official image split.</td><td><code>data/split.py</code></td></tr>
     <tr><td>Near-duplicates</td><td>Difference hash (dHash) of images to find the same picture in two places.</td><td><code>data/neardup.py</code></td></tr>
@@ -449,7 +450,7 @@ PY.forEach(function(p){var d=el("details");d.innerHTML='<summary>'+esc(p[0]).rep
 /* ---------- package map ---------- */
 var PKG=[
  ["ppc.data","Loaders and data tools","finevip, prism, privacyalert, benign (loaders → manifests) · manifest (schema, deterministic Parquet, SHA-256) · split (group split) · links, images (URL audit, SHA-256 image cache) · neardup · audit · finalize (final manifests = splits-v1)"],
- ["ppc.labels","Labels and annotation","taxonomy (the five categories C1–C5, no pandas so the API can import it) · mapping (source label → target category or excluded, with reason) · schema (post-labels-v2: five categories, 1/0/null) · annotate (sheets, pilot, sample, conflicts, reference) · agreement (κ, α) · power (pilot prevalence, projected validation positives) · actions (human action labels, RQ3) · validate (ids, pairing, leakage)"],
+ ["ppc.labels","Labels and annotation","taxonomy (the five categories C1–C5, no pandas so the API can import it) · mapping (source label → target category or excluded, with reason) · schema (post-labels-v2: five categories, 1/0/null) · annotate (sheets, pilot, sample, conflicts, reference) · agreement (κ, α, positive/negative agreement, PABAK, AC1) · power (pilot prevalence, projected validation positives) · practice (training set + key) · quality (annotator statistics) · datacard (generated data card) · actions (human action labels, RQ3) · validate (ids, pairing, leakage)"],
  ["ppc.features","Encoders and cache","encoders (registry with pinned weights; dummy encoders for CI) · cache (keyed by encoder, manifest hash, preprocessing; test entry separate) · extract (GPU feature extraction)"],
  ["ppc.models","Detectors M1–M4","config (Hydra-style overrides) · data (same posts and features for all models) · heads (NumPy MLP) · train · calibrate (+ M3 late fusion) · predict · pilot (encoder pilot) · keyword (KW baseline) · interim (demo M1 on FineViP) · encoder_release"],
  ["ppc.policy","Policy layer","schema (pydantic policy file) · engine (deterministic scores → action + rule id + fixed reason) · thresholds (RQ4, validation only) · generate (thresholds → policy file) · scenarios (100 reviewed synthetic scenarios)"],
@@ -468,7 +469,7 @@ var stats=[[TECH.length,"technologies catalogued"],[PY.length,"Python topics"],[
 stats.forEach(function(s){$("#stats").appendChild(el("div",{"class":"card stat"},'<div class="v">'+s[0]+'</div><div class="l">'+esc(s[1])+'</div>'));});
 
 /* ---------- pipeline bars (counts from configs/pipeline.yaml, 2026-12-21) ---------- */
-var PH=[["P1 data & labels",27],["P2 detectors",28],["P4 policy",1],["P5 evaluation",6],["P7 writing",1],["P8 defence",2]];
+var PH=[["P1 data & labels",36],["P2 detectors",28],["P4 policy",1],["P5 evaluation",6],["P7 writing",1],["P8 defence",2]];
 var mx=Math.max.apply(null,PH.map(function(p){return p[1]}));
 PH.forEach(function(p){$("#phasebars").appendChild(el("div",{"class":"bar"},'<span>'+esc(p[0])+'</span><span class="t"><i style="width:'+(100*p[1]/mx)+'%"></i></span><span>'+p[1]+'</span>'));});
 

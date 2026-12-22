@@ -281,3 +281,29 @@ def test_api_modules_import_without_pandas() -> None:
     )
     r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=REPO)
     assert r.returncode == 0, r.stderr
+
+
+def test_datasets_labels_quality_block_from_d118_reports(tmp_path) -> None:
+    p1 = tmp_path / "results" / "p1"
+    p1.mkdir(parents=True)
+    assert reports.labels(root=tmp_path)["quality"] is None
+    ag = {
+        "n_items": 40,
+        "below_gate": ["C4"],
+        "categories": {
+            "C4": {"name": "Financial Information", "kappa": 0.4, "pabak": 0.9, "meets_gate": False}
+        },
+    }
+    (p1 / "pilot_agreement.json").write_text(json.dumps(ag))
+    (p1 / "practice_a.json").write_text(json.dumps({"share_correct": 0.9, "passed": True}))
+    (p1 / "quality_a.json").write_text(
+        json.dumps({"done": 10, "timing": {"sessions": 2}, "warnings": ["w"]})
+    )
+    q = reports.labels(root=tmp_path)["quality"]
+    assert q["practice"][0] == {
+        "annotator": "A", "share_correct": 0.9, "correct": None, "decisions": None,
+        "passed": True,
+    }  # fmt: skip
+    pilot = q["agreements"][0]
+    assert pilot["kind"] == "pilot" and pilot["categories"][0]["pabak"] == 0.9
+    assert q["annotators"][0]["sessions"] == 2 and q["data_card"] is False

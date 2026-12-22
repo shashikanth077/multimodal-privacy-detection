@@ -14,8 +14,110 @@ import {
 import { CheckCircle2, Lock, LockOpen, TriangleAlert } from "lucide-react";
 import { Section, StatCard } from "../../components/common/StatCard";
 import { NotAvailable } from "../../components/common/States";
-import type { LabelsInfo, PowerInfo } from "../../types/api";
+import type { LabelsInfo, PowerInfo, QualityInfo } from "../../types/api";
 import { count, num, pct } from "../../utils/format";
+
+function Gate({ ok }: { ok: boolean | null }) {
+  if (ok === null) return <>not defined</>;
+  return (
+    <Chip
+      size="small"
+      variant="outlined"
+      icon={ok ? <CheckCircle2 size={14} /> : <TriangleAlert size={14} />}
+      label={ok ? "κ ≥ 0.60" : "below 0.60"}
+    />
+  );
+}
+
+/** Practice scores, agreement with prevalence-robust measures, annotator statistics (D-118). */
+function QualityView({ quality }: { quality?: QualityInfo | null }) {
+  if (!quality)
+    return (
+      <NotAvailable
+        title="Label quality"
+        reason="no practice, agreement or annotator report is committed yet"
+        command="uv run python scripts/run_pipeline.py --phase 1"
+      />
+    );
+  return (
+    <>
+      {quality.practice.length > 0 && (
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 2 }}>
+          {quality.practice.map((p) => (
+            <Chip
+              key={p.annotator}
+              variant="outlined"
+              icon={p.passed ? <CheckCircle2 size={16} /> : <TriangleAlert size={16} />}
+              label={`Practice ${p.annotator}: ${pct(p.share_correct)} correct — ${
+                p.passed === null ? "unfinished" : p.passed ? "passed" : "not passed yet"
+              }`}
+            />
+          ))}
+        </Box>
+      )}
+      {quality.agreements.map((a) => (
+        <TableContainer key={a.kind} sx={{ mb: 2 }}>
+          <Typography variant="body2" sx={{ mb: 0.5 }}>
+            Agreement — {a.kind}: {count(a.n_items)} posts. κ is the gate; the other measures stay readable
+            when a category is rare.
+          </Typography>
+          <Table size="small" aria-label={`Agreement ${a.kind}`}>
+            <TableHead>
+              <TableRow>
+                <TableCell>Id</TableCell>
+                <TableCell>Category</TableCell>
+                <TableCell align="right">κ</TableCell>
+                <TableCell align="right">α</TableCell>
+                <TableCell align="right">Pos. agr.</TableCell>
+                <TableCell align="right">PABAK</TableCell>
+                <TableCell align="right">AC1</TableCell>
+                <TableCell>Gate</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {a.categories.map((c) => (
+                <TableRow key={c.id}>
+                  <TableCell className="mono">{c.id}</TableCell>
+                  <TableCell>{c.name ?? "—"}</TableCell>
+                  <TableCell align="right">{num(c.kappa)}</TableCell>
+                  <TableCell align="right">{num(c.alpha)}</TableCell>
+                  <TableCell align="right">{num(c.positive_agreement)}</TableCell>
+                  <TableCell align="right">{num(c.pabak)}</TableCell>
+                  <TableCell align="right">{num(c.ac1)}</TableCell>
+                  <TableCell>
+                    <Gate ok={c.meets_gate} />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      ))}
+      {quality.annotators.map((q) => (
+        <Typography key={q.annotator} variant="body2" sx={{ mb: 0.5 }}>
+          Annotator {q.annotator}: {count(q.done)} posts in {count(q.sessions)} sessions, median{" "}
+          {num(q.median_seconds_per_post, 0)} s per post, {pct(q.fast_share)} very fast,{" "}
+          {pct(q.uncertain_share)} uncertain.{" "}
+          {q.warnings.length > 0
+            ? `${q.warnings.length} to look at: ${q.warnings.join("; ")}`
+            : "No warnings."}
+        </Typography>
+      ))}
+      {quality.reasons && (
+        <Typography variant="body2" sx={{ mb: 0.5 }}>
+          Adjudication: {count(quality.reasons.conflicts)} conflicting labels,{" "}
+          {count(quality.reasons.not_coded)} without a reason code yet.
+        </Typography>
+      )}
+      <Typography variant="caption" color="text.secondary" component="p">
+        Data card:{" "}
+        {quality.data_card
+          ? "results/p1/data_card.md"
+          : "not available yet (generated after the final splits)"}
+      </Typography>
+    </>
+  );
+}
 
 /** Pilot prevalence → projected validation positives (D-020, D-102). Planning estimate only. */
 function PowerView({ power }: { power?: PowerInfo | null }) {
@@ -248,6 +350,11 @@ export function LabelsView({ labels }: { labels?: LabelsInfo }) {
         Prevalence and power (pilot)
       </Typography>
       <PowerView power={labels.power} />
+
+      <Typography variant="h3" sx={{ mt: 3, mb: 1 }}>
+        Label quality
+      </Typography>
+      <QualityView quality={labels.quality} />
       <Alert severity="info" variant="outlined" sx={{ mt: 2 }}>
         Reports: {labels.reports.map((r) => r.split("/").pop()).join(", ") || "none"}
       </Alert>

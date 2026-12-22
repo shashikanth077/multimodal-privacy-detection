@@ -91,6 +91,30 @@ stages:
       data/annotations/sheet_a_blank.csv --report results/p1/prism_eligibility.json
     outputs: [data/annotations/sheet_a_blank.csv, results/p1/prism_eligibility.json]
 
+
+  - name: practice.build   # D-118: 14 invented practice posts + answer key (training, not data)
+    phase: 1
+    module: ppc.labels.practice
+    run: python -m ppc.labels.practice build data/annotations/practice
+    outputs: [data/annotations/practice/practice_blank.csv, data/annotations/practice/practice_key.csv]
+
+  - name: practice.images  # synthetic cards rendered locally, never committed
+    phase: 1
+    module: ppc.labels.practice
+    run: python -m ppc.labels.practice images data/raw/practice/images
+    outputs: [data/raw/practice/images/practice-P01.png]
+
+  - name: practice.score   # each annotator vs the key; pass at 80% before the pilot
+    phase: 1
+    module: ppc.labels.practice
+    needs: [data/annotations/practice/practice_a.csv, data/annotations/practice/practice_b.csv]
+    run: >-
+      python -m ppc.labels.practice score data/annotations/practice/practice_a.csv
+      --out results/p1/practice_a.json &&
+      python -m ppc.labels.practice score data/annotations/practice/practice_b.csv
+      --out results/p1/practice_b.json
+    outputs: [results/p1/practice_a.json, results/p1/practice_b.json]
+
   - name: annotate.pilot   # D-092: 40 random posts for A, B and A's retest, before the full sheet
     phase: 1
     module: ppc.labels.annotate
@@ -131,6 +155,32 @@ stages:
       data/annotations/sheet_b_blank.csv --n 200
       --exclude data/annotations/pilot/pilot_ids.csv
     outputs: [data/annotations/sheet_b_blank.csv]
+
+
+  - name: labels.quality_a # D-118: A's yes/null shares, timing, sessions, all-no runs
+    phase: 1
+    module: ppc.labels.quality
+    needs: [data/annotations/a.csv]
+    run: python -m ppc.labels.quality data/annotations/a.csv --out results/p1/quality_a.json
+    outputs: [results/p1/quality_a.json]
+
+  - name: annotate.retest  # D-118: A's first 20 posts again, blank, labelled at the very end
+    phase: 1
+    module: ppc.labels.annotate
+    needs: [data/annotations/a.csv]
+    run: >-
+      python -m ppc.labels.annotate retest data/annotations/a.csv
+      data/annotations/retest_a_blank.csv --n 20
+    outputs: [data/annotations/retest_a_blank.csv]
+
+  - name: labels.drift     # first pass vs retest (self-consistency, not the gate)
+    phase: 1
+    module: ppc.labels.agreement
+    needs: [data/annotations/a.csv, data/annotations/retest_a.csv]
+    run: >-
+      python -m ppc.labels.agreement data/annotations/a.csv data/annotations/retest_a.csv
+      results/p1/drift.json --retest
+    outputs: [results/p1/drift.json]
 
   - name: actions.sheet    # D-094b: blank publication-action sheet for A (all posts, no scores)
     phase: 1
@@ -214,6 +264,14 @@ stages:
       data/annotations/conflicts.csv data/annotations/adjudication_blank.csv
     outputs: [results/p1/agreement.json, data/annotations/conflicts.csv]
 
+
+  - name: labels.quality_b # D-118: the same statistics for annotator B
+    phase: 1
+    module: ppc.labels.quality
+    needs: [data/annotations/b.csv]
+    run: python -m ppc.labels.quality data/annotations/b.csv --out results/p1/quality_b.json
+    outputs: [results/p1/quality_b.json]
+
   - name: labels.reference # A's labels + adjudicated disagreements
     phase: 1
     module: ppc.labels.annotate
@@ -222,6 +280,16 @@ stages:
       python -m ppc.labels.annotate reference data/annotations/a.csv data/annotations/b.csv
       data/annotations/adjudication.csv data/annotations/reference.csv
     outputs: [data/annotations/reference.csv]
+
+
+  - name: labels.reasons   # D-118: reason codes written in conflicts.csv during adjudication
+    phase: 1
+    module: ppc.labels.annotate
+    needs: [data/annotations/conflicts.csv, data/annotations/adjudication.csv]
+    run: >-
+      python -m ppc.labels.annotate reasons data/annotations/conflicts.csv
+      --out results/p1/conflict_reasons.json
+    outputs: [results/p1/conflict_reasons.json]
 
   - name: labels.validate  # D-096: ids, pairing, values, leakage, unresolved conflicts (no fixes)
     phase: 1
@@ -244,6 +312,14 @@ stages:
     outputs:
       [data/manifests/finevip_final.parquet, data/manifests/prism_final.parquet,
        results/p1/splits_report.json]
+
+
+  - name: labels.datacard  # D-118: data card from results/p1 (no number by hand), then freeze
+    phase: 1
+    module: ppc.labels.datacard
+    needs: [results/p1/splits_report.json]
+    run: python -m ppc.labels.datacard --out results/p1/data_card.md
+    outputs: [results/p1/data_card.md]
 
   # ---------------------------------------------------------------- Phase 2 · detectors (GPU)
   - name: features.finevip # W9-10 (parallel to Phase 1, D-036): image features, FineViP train+val

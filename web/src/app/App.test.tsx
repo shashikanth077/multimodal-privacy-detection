@@ -297,6 +297,43 @@ test("datasets page shows the five-category label state from the API, never the 
         flagged_high_risk: ["C5"],
         provenance: null,
       },
+      quality: {
+        practice: [{ annotator: "A", share_correct: 0.9, correct: 63, decisions: 70, passed: true }],
+        agreements: [
+          {
+            kind: "pilot",
+            n_items: 40,
+            below_gate: ["C4"],
+            categories: [
+              {
+                id: "C4",
+                name: "Financial Information",
+                kappa: 0.4,
+                alpha: 0.41,
+                positive_agreement: 0.5,
+                negative_agreement: 0.97,
+                pabak: 0.9,
+                ac1: 0.93,
+                meets_gate: false,
+                n_both_assessable: 40,
+              },
+            ],
+          },
+        ],
+        annotators: [
+          {
+            annotator: "A",
+            done: 40,
+            sessions: 1,
+            median_seconds_per_post: 25,
+            fast_share: 0,
+            uncertain_share: 0.05,
+            warnings: [],
+          },
+        ],
+        reasons: null,
+        data_card: false,
+      },
       gate: "labels-v1",
       gate_frozen: false,
       reports: ["results/p1/audit.json"],
@@ -317,6 +354,12 @@ test("datasets page shows the five-category label state from the API, never the 
   expect(within(pw).getByText("enough")).toBeInTheDocument();
   expect(within(pw).getByText(/no assessable pilot post/)).toBeInTheDocument();
   expect(screen.getByText(/not a thesis result/)).toBeInTheDocument();
+  // label quality (D-118): practice, agreement with PABAK, gate shown with icon + word
+  expect(screen.getByText("Practice A: 90% correct — passed")).toBeInTheDocument();
+  const ag = screen.getByRole("table", { name: "Agreement pilot" });
+  expect(within(ag).getByText("below 0.60")).toBeInTheDocument();
+  expect(within(ag).getByText("0.90")).toBeInTheDocument();
+  expect(screen.getByText(/Data card: not available yet/)).toBeInTheDocument();
 });
 
 test("My Checks explains when it is switched off", async () => {

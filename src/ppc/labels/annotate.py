@@ -24,6 +24,10 @@ Run:
       --exclude data/annotations/pilot/pilot_ids.csv
   uv run python -m ppc.labels.annotate conflicts a.csv b.csv conflicts.csv adjudication_blank.csv
   uv run python -m ppc.labels.annotate reference a.csv b.csv adjudication.csv reference.csv
+  uv run python -m ppc.labels.annotate retest data/annotations/a.csv \
+      data/annotations/retest_a_blank.csv --n 20        # drift check (D-118)
+  uv run python -m ppc.labels.annotate reasons data/annotations/conflicts.csv \
+      --out results/p1/conflict_reasons.json           # why A and B differed (D-118)
 """
 
 from __future__ import annotations
@@ -43,6 +47,8 @@ from ppc.labels.schema import CATEGORIES
 
 SEED = 20261130
 PILOT_COPIES = ("pilot_a", "pilot_b", "pilot_a_retest")
+# why A and B differed, written in conflicts.csv during adjudication (D-118)
+REASONS = ("guide_gap", "slip", "ambiguous")
 NOT_INDEPENDENT = {"adjudicated", "reference"}
 
 read_sheet = schema.read
@@ -137,6 +143,54 @@ def stratified_sample(
     return b.sample(frac=1.0, random_state=seed + 1).reset_index(drop=True)
 
 
+def retest_sheet(sheet_a: pd.DataFrame, n: int = 20, seed: int = SEED) -> pd.DataFrame:
+    """Drift check (D-118): a blank sheet of the `n` posts A labelled first (earliest
+    timestamps), shuffled, for A to label again at the very end. Agreement of the two passes
+    (`agreement --retest`) shows whether A's reading of the guide moved over the sessions."""
+    done = sheet_a[[schema.is_done(r) for _, r in sheet_a.iterrows()]]
+    if len(done) < n:
+        raise ValueError(f"A has finished {len(done)} posts; a retest of {n} needs more")
+    first = done.sort_values(["annotation_timestamp", "post_id"], kind="stable").head(n)
+    return schema.blank(first).sample(frac=1.0, random_state=seed + 7).reset_index(drop=True)
+
+
+def keep_reasons(conf: pd.DataFrame, path: str | Path) -> pd.DataFrame:
+    """Rerunning `conflicts` keeps the reason codes and notes already written for the same
+    (post, category, a, b); a conflict that changed starts blank again."""
+    if not Path(path).exists():
+        return conf
+    old = pd.read_csv(path, dtype=str, keep_default_na=False)
+    if "reason" not in old.columns:
+        return conf
+    k = ["post_id", "category", "a", "b"]
+    prev = {tuple(r[c] for c in k): (r["reason"], r.get("note", "")) for _, r in old.iterrows()}
+    conf = conf.copy()
+    for i, r in conf.iterrows():
+        if (hit := prev.get(tuple(r[c] for c in k))) is not None:
+            conf.loc[i, ["reason", "note"]] = list(hit)
+    return conf
+
+
+def conflict_reasons(conf: pd.DataFrame) -> dict:
+    """Counts of the adjudication reason codes per category; blank = not coded yet."""
+    if "reason" not in conf.columns:
+        conf = conf.assign(reason="")
+    bad = sorted({r for r in conf["reason"] if r and r not in REASONS})
+    if bad:
+        raise ValueError(f"unknown reason codes {bad}; use one of {list(REASONS)}")
+    out: dict = {"codes": list(REASONS), "conflicts": len(conf), "categories": {}}
+    for c in CATEGORIES:
+        part = conf[conf["category"] == c.id]
+        out["categories"][c.id] = {
+            "name": c.name,
+            "conflicts": len(part),
+            **{r: int((part["reason"] == r).sum()) for r in REASONS},
+            "not_coded": int((part["reason"] == "").sum()),
+        }
+    out["not_coded"] = int((conf["reason"] == "").sum())
+    return out
+
+
 # ---------------------------------------------------------------- validation
 
 
@@ -214,8 +268,9 @@ def conflicts(a: pd.DataFrame, b: pd.DataFrame) -> pd.DataFrame:
         for c in CATEGORIES:
             va, vb = ra[pid][c.column], rb[pid][c.column]
             if va != vb:
-                rows.append({"post_id": pid, "category": c.id, "name": c.name, "a": va, "b": vb})
-    return pd.DataFrame(rows, columns=["post_id", "category", "name", "a", "b"])
+                row = {"post_id": pid, "category": c.id, "name": c.name, "a": va, "b": vb}
+                rows.append({**row, "reason": "", "note": ""})
+    return pd.DataFrame(rows, columns=["post_id", "category", "name", "a", "b", "reason", "note"])
 
 
 def adjudication_sheet(a: pd.DataFrame, conf: pd.DataFrame) -> pd.DataFrame:
@@ -292,6 +347,13 @@ def main(argv: Sequence[str] | None = None) -> None:
     r = sub.add_parser("reference")
     for x in ("a", "b", "adjudication", "out"):
         r.add_argument(x)
+    rt = sub.add_parser("retest", help="drift check: A's first n posts again, blank (D-118)")
+    rt.add_argument("sheet_a")
+    rt.add_argument("out")
+    rt.add_argument("--n", type=int, default=20)
+    rs = sub.add_parser("reasons", help="count adjudication reason codes (D-118)")
+    rs.add_argument("conflicts")
+    rs.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     if a.cmd == "sheet":
         sheet, rep = make_sheet(a.manifests)
@@ -324,11 +386,20 @@ def main(argv: Sequence[str] | None = None) -> None:
     elif a.cmd == "conflicts":
         sa, sb = read_sheet(a.a), read_sheet(a.b)
         check_independent(sa, sb, a.retest)
-        conf = conflicts(sa, sb)
+        conf = keep_reasons(conflicts(sa, sb), a.out)
         Path(a.out).parent.mkdir(parents=True, exist_ok=True)
         conf.to_csv(a.out, index=False, lineterminator="\n")
         write_sheet(adjudication_sheet(sa, conf), a.adjudication_out)
         print(f"{len(conf)} conflicting labels on {conf['post_id'].nunique()} posts → {a.out}")
+    elif a.cmd == "retest":
+        rt = retest_sheet(read_sheet(a.sheet_a), a.n)
+        write_sheet(rt, a.out)
+        print(f"wrote {a.out}: {len(rt)} of A's first posts, blank, for the drift check")
+    elif a.cmd == "reasons":
+        res = conflict_reasons(pd.read_csv(a.conflicts, dtype=str, keep_default_na=False))
+        Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.out).write_text(json.dumps(res, indent=2) + "\n")
+        print(json.dumps(res, indent=2))
     else:
         adj = read_sheet(a.adjudication) if Path(a.adjudication).exists() else None
         ref, rep = reference(read_sheet(a.a), read_sheet(a.b), adj)

@@ -228,30 +228,48 @@ already committed; `--force` only after the PRISM manifest changed.
         ),
         md(
             """
+## 5b · Practice set before the pilot (D-118)
+Fourteen invented posts with an answer key, to train both annotators on the guide. The
+images are synthetic cards rendered here (never committed). Each annotator labels
+`data/annotations/practice/practice_blank.csv` in the tool (image folder:
+`data/raw/practice/images`), exports `practice_a.csv` / `practice_b.csv`, and
+`practice.score` compares it with the key: 80% correct is needed before the pilot.
+"""
+        ),
+        code("!python scripts/run_pipeline.py --stages practice.build practice.images"),
+        md(
+            """
 ## 6 · Human step — annotate offline, then come back
 Labelling is done by people, never in this notebook (no model labels the posts):
-1. Download `tools/annotator.html` and the sheet (`data/annotations/pilot/pilot_a_blank.csv`
-   for annotator A, `pilot_b_blank.csv` for B) and open the tool in a browser, offline.
+1. Download `tools/annotator.html` and the sheet (first the practice sheet, then
+   `data/annotations/pilot/pilot_a_blank.csv` for annotator A, `pilot_b_blank.csv` for B) and
+   open the tool in a browser, offline.
 2. Follow `docs/annotation-guide.md`; export the CSV.
-3. Commit it as `data/annotations/pilot/pilot_a.csv` / `pilot_b.csv` (later `a.csv`, `b.csv`,
-   `adjudication.csv`) on a branch, set `REF` in step 1 to that branch and rerun the notebook.
+3. Commit it as `data/annotations/practice/practice_a.csv`, then `pilot/pilot_a.csv` /
+   `pilot_b.csv` (later `a.csv`, `retest_a.csv`, `b.csv`, `adjudication.csv`, and the reason
+   codes in `conflicts.csv`) on a branch, set `REF` in step 1 to that branch and rerun the notebook.
 Stages that wait for a file people write are shown as *waiting (human step)* below.
 """
         ),
         md(
             """
 ## 7 · Agreement, reference labels, validation and final splits
-Runs whatever is ready, in order: pilot agreement (kappa, Krippendorff's alpha, conflicts), the
-prevalence and power check (projected positives per split, fewer than 20 val positives flagged,
-D-020), sample for annotator B, full agreement, adjudicated reference, validation (ids, pairing,
-leakage, unresolved conflicts) and `splits.finalize`. Finished stages are skipped.
+Runs whatever is ready, in order: practice scores, pilot agreement (kappa, Krippendorff's alpha,
+positive/negative agreement, PABAK, AC1, conflicts), the prevalence and power check (projected
+positives per split, fewer than 20 val positives flagged, D-020), annotator statistics, sample
+for annotator B, the drift retest, full agreement, adjudicated reference, reason codes,
+validation (ids, pairing, leakage, unresolved conflicts), `splits.finalize` and the data card.
+Finished stages are skipped.
 """
         ),
         code("!python scripts/run_pipeline.py --phase 1"),
         code(
             """
 import json, pathlib
-for name in ("pilot_agreement", "power", "agreement", "validation", "splits_report"):
+for name in (
+    "practice_a", "practice_b", "pilot_agreement", "power", "quality_a", "drift",
+    "agreement", "conflict_reasons", "validation", "splits_report",
+):
     p = pathlib.Path(f"results/p1/{name}.json")
     print("==", p, "" if p.exists() else "(not there yet)")
     if p.exists():
@@ -265,6 +283,10 @@ import json, pathlib
 for p in sorted(pathlib.Path("results/p1").glob("*.json")):
     print("==", p)
     print(p.read_text()[:800])
+card = pathlib.Path("results/p1/data_card.md")  # D-118, generated after splits.finalize
+print("==", card, "" if card.exists() else "(not there yet)")
+if card.exists():
+    print(card.read_text())
 """
         ),
         *push_cells("P1 data loading (Colab)"),

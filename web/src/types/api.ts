@@ -322,6 +322,44 @@ export interface PowerInfo {
   flagged_high_risk: string[];
   provenance: Provenance | null;
 }
+/** Label-quality reports (D-118): every number from a committed results/p1 file. */
+export interface AgreementRow {
+  id: string;
+  name: string | null;
+  kappa: number | null;
+  alpha: number | null;
+  positive_agreement: number | null;
+  negative_agreement: number | null;
+  pabak: number | null;
+  ac1: number | null;
+  meets_gate: boolean | null;
+  n_both_assessable: number | null;
+}
+export interface QualityInfo {
+  practice: {
+    annotator: string;
+    share_correct: number | null;
+    correct: number | null;
+    decisions: number | null;
+    passed: boolean | null;
+  }[];
+  agreements: { kind: string; n_items: number | null; categories: AgreementRow[]; below_gate: string[] }[];
+  annotators: {
+    annotator: string;
+    done: number | null;
+    sessions: number | null;
+    median_seconds_per_post: number | null;
+    fast_share: number | null;
+    uncertain_share: number | null;
+    warnings: string[];
+  }[];
+  reasons: {
+    conflicts: number | null;
+    not_coded: number | null;
+    categories: Record<string, Record<string, number | string | null>>;
+  } | null;
+  data_card: boolean;
+}
 export interface LabelsInfo {
   available: boolean;
   schema_version: string;
@@ -344,6 +382,7 @@ export interface LabelsInfo {
     provenance: Provenance | null;
   } | null;
   power?: PowerInfo | null;
+  quality?: QualityInfo | null;
   gate: string;
   gate_frozen: boolean;
   reports: string[];

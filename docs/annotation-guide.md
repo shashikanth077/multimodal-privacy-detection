@@ -191,18 +191,27 @@ often it occurred.
 | Step | Who | Command / tool | Output |
 |------|-----|----------------|--------|
 | 1. Blank sheet | — | `python scripts/run_pipeline.py --stages annotate.sheet` | `data/annotations/sheet_a_blank.csv`, `results/p1/prism_eligibility.json` |
+| 1a. Practice (D-118) | A and B, independently | `python scripts/run_pipeline.py --stages practice.build practice.images` → label `practice/practice_blank.csv` in the tool (image folder `data/raw/practice/images`), export `practice/practice_a.csv` / `practice_b.csv`; `--stages practice.score`; then read the misses together with the key (`practice_key.csv`, notes explain each answer) | `results/p1/practice_{a,b}.json`; **80% correct before the pilot** |
 | 2. Pilot (D-092) | A and B, independently | `python scripts/run_pipeline.py --stages annotate.pilot` → A labels `pilot/pilot_a_blank.csv`, B labels `pilot/pilot_b_blank.csv` in their own browsers; export as `pilot/pilot_a.csv`, `pilot/pilot_b.csv` | — |
 | 2a. Pilot agreement | — | `python scripts/run_pipeline.py --stages pilot.agreement` | `results/p1/pilot_agreement.json`, `pilot/conflicts.csv`; each conflict traced to a guide sentence, the guide revised (change list) |
 | 3. Annotate all posts | A | `tools/annotator.html` → load the sheet and the PRISM image folder, type `A` → **Export** | `data/annotations/a.csv` |
 | 4. Validate | — | `uv run python -m ppc.labels.annotate validate data/annotations/a.csv` | no problems listed |
+| 4a. Annotator statistics (D-118) | — | `python scripts/run_pipeline.py --stages labels.quality_a` (also mid-way) | `results/p1/quality_a.json`: warnings for posts confirmed under 3 s, sessions over 90 min, 30+ "all no" in a row — look at them, never auto-correct |
+| 4b. Drift retest (D-118) | A, at the very end | `--stages annotate.retest` → label `retest_a_blank.csv` (A's first 20 posts), export `retest_a.csv`; `--stages labels.drift` | `results/p1/drift.json` (self-consistency, not the gate) |
 | 5. Sample for B | — | `python scripts/run_pipeline.py --stages annotate.sample` (pilot posts excluded) | `data/annotations/sheet_b_blank.csv` (≥ 200, stratified, blank) |
 | 6. Annotate sample | B | same tool, B's own browser, type `B` | `data/annotations/b.csv` |
 | 7. Agreement | — | `python scripts/run_pipeline.py --stages labels.agreement` (before adjudication) | `results/p1/agreement.json`, `data/annotations/conflicts.csv`, `adjudication_blank.csv` |
 | 8. Refine (κ < 0.60) | A + B | sharpen the definition here, re-annotate that category, keep round-1 files | `results/p1/agreement_round2.json` |
-| 9. Adjudicate | A + B | fill `adjudication_blank.csv` in the tool (id `adjudicated`) → `data/annotations/adjudication.csv` | adjudication file |
+| 9. Adjudicate | A + B | fill `adjudication_blank.csv` in the tool (id `adjudicated`) → `data/annotations/adjudication.csv`; in `conflicts.csv` write a **reason** per conflict — `guide_gap` (the guide did not decide it: add a boundary rule to the change list), `slip` (one annotator overlooked something), `ambiguous` (the post really allows both) — and an optional note | adjudication file, coded `conflicts.csv` |
+| 9a. Reason codes | — | `python scripts/run_pipeline.py --stages labels.reasons` | `results/p1/conflict_reasons.json` |
 | 10. Reference | — | `python scripts/run_pipeline.py --stages labels.reference` | `data/annotations/reference.csv` |
 | 11. Validate all | — | `python scripts/run_pipeline.py --stages labels.validate` | `results/p1/validation.json` |
+| 12. Data card (D-118) | — | after `splits.finalize`: `python scripts/run_pipeline.py --stages labels.datacard` | `results/p1/data_card.md` (thesis appendix; every number from a report) |
 | Actions (D-094b) | A, B | `actions_a_blank.csv` / `actions_b_blank.csv` in a spreadsheet: `annotator_id`, `action`, `reason`, `annotation_timestamp` — on a separate day from the category labels, without looking at them | `data/annotations/actions/a.csv`, `b.csv` |
+
+**Sessions.** Label in sessions of at most 60–90 minutes with a break between them (about
+100 posts); stop when you notice you are clicking "no" without reading. The annotator
+statistics show long sessions and very fast confirmations afterwards.
 
 Keyboard in the tool: `1`…`5` category yes/no · `x` last category not assessable ·
 `i`/`c`/`b` evidence · `a` all other categories no · `l`/`m`/`h` severity · `u` uncertain ·
@@ -218,4 +227,5 @@ nothing: the full annotation labels every post, pilot posts included, with the f
 | Date | Change | Reason (pilot post or note) |
 |------|--------|-----------------------------|
 | 2026-12-15 | Categories and tiers decided (D-006, D-023) | supervisor |
+| 2026-12-22 | Practice set with answer key before the pilot; session length; drift retest; reason codes for adjudicated conflicts (D-118). No definition changed | annotation-quality plan, user 2026-12-22 |
 | 2026-12-21 | Five categories C1–C5 replace the 11 (D-096); values 1/0/null, post severity, per-category evidence, timestamps (D-097); no inference from appearance (rule 2) | supervisor-approved taxonomy, reported by the user 2026-12-21; annotation spec of the same date |
