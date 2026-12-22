@@ -59,9 +59,12 @@ uv run python -m ppc.data.links <manifest> results/p1/<ds>_links.json   # link a
 uv run python -m ppc.data.split <in> <out> --seed 20261130             # group split + hash
 uv run python -m ppc.labels.agreement a.csv b.csv results/p1/agreement.json
 uv run python -m ppc.labels.power pilot_a.csv pilot_b.csv --manifest data/manifests/prism_raw.parquet  # pilot prevalence → val positives, D-020/D-102
+uv run python -m ppc.labels.practice build|images|score …   # practice set + answer key, 80% before the pilot (D-118)
+uv run python -m ppc.labels.quality data/annotations/a.csv --out results/p1/quality_a.json   # annotator statistics (D-118)
+uv run python -m ppc.labels.datacard --out results/p1/data_card.md   # data card from results/p1 (D-118)
 uv run python -m ppc.data.audit <manifests…> --out results/p1/audit.json   # dataset audit
 uv run python -m ppc.labels.mapping scaffold|check <manifests…>   # mapping rows · W5 gate check
-uv run python -m ppc.labels.annotate sheet|pilot|validate|sample|conflicts|reference …  # annotation workflow, schema post-labels-v2 (D-097)
+uv run python -m ppc.labels.annotate sheet|pilot|validate|sample|conflicts|reference|retest|reasons …  # annotation workflow, schema post-labels-v2 (D-097)
 uv run python -m ppc.labels.validate --manifest … --sheet … [--a --b --adjudication] --out results/p1/validation.json  # ids, pairing, leakage, unresolved conflicts
 uv run python -m ppc.labels.actions sheet|validate|agreement|conflicts|reference …  # human action labels, RQ3 reference (D-094)
 uv run python -m ppc.policy.scenarios plan|check|build …   # 100 reviewed policy scenarios (D-094)
