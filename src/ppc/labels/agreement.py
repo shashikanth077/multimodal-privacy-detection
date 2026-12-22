@@ -4,9 +4,11 @@ Cohen's kappa per category on the posts both annotators finished, with Krippendo
 (nominal) reported next to it. Kappa on the >= 200-post blind sample is the gate (D-016;
 kappa >= 0.60); alpha is reported, not gated. Values are "1" / "0" / "null": a "null" (not
 assessable) is a missing value, never a "0" -- kappa uses the posts where both gave 1 or 0,
-alpha treats null as not rated. Inputs are the two raw, independent sheets (schema
-post-labels-v2); adjudicated or reference files are refused, so agreement is always
-measured before adjudication.
+alpha treats null as not rated. Because kappa drops on rare categories even when the raters
+agree (the "kappa paradox"), each category also reports positive and negative specific
+agreement, PABAK and Gwet's AC1 (D-118); these are reported, never gated. Inputs are the
+two raw, independent sheets (schema post-labels-v2); adjudicated or reference files are
+refused, so agreement is always measured before adjudication.
 
 Run: uv run python -m ppc.labels.agreement a.csv b.csv results/p1/agreement.json
      (pilot retest, A vs A: add --retest; reported as self-consistency, D-092)
@@ -25,6 +27,7 @@ from ppc.labels import schema
 from ppc.labels.schema import CATEGORIES
 
 KAPPA_GATE = 0.60
+ROBUST = ("positive_agreement", "negative_agreement", "pabak", "ac1")
 
 
 def cohen_kappa(a: Sequence[bool], b: Sequence[bool]) -> float | None:
@@ -38,6 +41,35 @@ def cohen_kappa(a: Sequence[bool], b: Sequence[bool]) -> float | None:
     if pe >= 1.0:
         return None
     return (po - pe) / (1 - pe)
+
+
+def prevalence_robust(a: Sequence[bool], b: Sequence[bool]) -> dict:
+    """Agreement measures that stay readable when a category is rare (D-118).
+
+    positive / negative specific agreement: 2a / (2a + b + c) and 2d / (2d + b + c) for the
+    2x2 table [a both yes, b and c the two disagreements, d both no]; PABAK = 2 p_o - 1;
+    Gwet's AC1 = (p_o - p_e) / (1 - p_e) with p_e = 2 q (1 - q), q the mean "yes" share.
+    A measure with an empty denominator is None (undefined), never 0.
+    """
+    if len(a) != len(b) or not a:
+        raise ValueError("ratings must be non-empty and of equal length")
+    n = len(a)
+    yy = sum(x and y for x, y in zip(a, b, strict=True))
+    nn = sum(not x and not y for x, y in zip(a, b, strict=True))
+    off = n - yy - nn
+    po = (yy + nn) / n
+    q = (sum(a) + sum(b)) / (2 * n)
+    pe = 2 * q * (1 - q)
+
+    def r(v: float | None) -> float | None:
+        return None if v is None else round(v, 4)
+
+    return {
+        "positive_agreement": r(2 * yy / (2 * yy + off) if 2 * yy + off else None),
+        "negative_agreement": r(2 * nn / (2 * nn + off) if 2 * nn + off else None),
+        "pabak": r(2 * po - 1),
+        "ac1": r((po - pe) / (1 - pe) if pe < 1 else None),
+    }
 
 
 def krippendorff_alpha(units: Sequence[Sequence[object | None]]) -> float | None:
@@ -112,12 +144,16 @@ def per_category(a: pd.DataFrame, b: pd.DataFrame) -> dict:
             if both
             else None,
             "meets_gate": None if k is None else k >= KAPPA_GATE,
+            **(prevalence_robust(xa, xb) if both else dict.fromkeys(ROBUST)),
         }
     ks = [v["kappa"] for v in out["categories"].values() if v["kappa"] is not None]
     out["mean_kappa"] = round(sum(ks) / len(ks), 4) if ks else None
     als = [v["alpha"] for v in out["categories"].values() if v["alpha"] is not None]
     out["mean_alpha"] = round(sum(als) / len(als), 4) if als else None
-    out["gate_statistic"] = f"kappa >= {KAPPA_GATE} per category (D-016); alpha reported (D-094)"
+    out["gate_statistic"] = (
+        f"kappa >= {KAPPA_GATE} per category (D-016); alpha (D-094) and positive/negative "
+        "agreement, PABAK, AC1 (D-118) reported"
+    )
     out["below_gate"] = [cid for cid, v in out["categories"].items() if v["meets_gate"] is False]
     return out
 
