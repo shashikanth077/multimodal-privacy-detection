@@ -178,7 +178,25 @@ LABEL_REPORTS = {
     "eligibility": "results/p1/prism_eligibility.json",
     "validation": "results/p1/validation_pre_annotation.json",
     "power": "results/p1/power.json",
+    "practice_a": "results/p1/practice_a.json",
+    "practice_b": "results/p1/practice_b.json",
+    "pilot_agreement": "results/p1/pilot_agreement.json",
+    "agreement": "results/p1/agreement.json",
+    "drift": "results/p1/drift.json",
+    "quality_a": "results/p1/quality_a.json",
+    "quality_b": "results/p1/quality_b.json",
+    "conflict_reasons": "results/p1/conflict_reasons.json",
 }
+AGREEMENT_FIELDS = (
+    "kappa",
+    "alpha",
+    "positive_agreement",
+    "negative_agreement",
+    "pabak",
+    "ac1",
+    "meets_gate",
+    "n_both_assessable",
+)
 
 
 def _sheet_status(path: str, block: dict) -> dict[str, Any]:
@@ -225,6 +243,77 @@ def _power(p: dict | None) -> dict[str, Any] | None:
     }
 
 
+def _agreement(ag: dict | None, kind: str) -> dict[str, Any] | None:
+    if not ag:
+        return None
+    return {
+        "kind": kind,
+        "n_items": ag.get("n_items"),
+        "categories": [
+            {"id": cid, "name": v.get("name"), **{k: v.get(k) for k in AGREEMENT_FIELDS}}
+            for cid, v in (ag.get("categories") or {}).items()
+        ],
+        "below_gate": ag.get("below_gate") or [],
+    }
+
+
+def _quality(root: Path) -> dict[str, Any] | None:
+    """Label-quality reports (D-118): practice scores, agreement (pilot, blind sample, A's
+    drift retest) with prevalence-robust measures, annotator statistics, reason codes."""
+    r = {k: _read(root / LABEL_REPORTS[k]) for k in LABEL_REPORTS}
+    practice = [
+        {
+            "annotator": who,
+            "share_correct": v.get("share_correct"),
+            "correct": v.get("correct"),
+            "decisions": v.get("decisions"),
+            "passed": v.get("passed"),
+        }
+        for who, v in (("A", r["practice_a"]), ("B", r["practice_b"]))
+        if v
+    ]
+    annotators = [
+        {
+            "annotator": who,
+            "done": v.get("done"),
+            "sessions": (v.get("timing") or {}).get("sessions"),
+            "median_seconds_per_post": (v.get("timing") or {}).get("median_seconds_per_post"),
+            "fast_share": (v.get("timing") or {}).get("fast_share"),
+            "uncertain_share": v.get("uncertain_share"),
+            "warnings": v.get("warnings") or [],
+        }
+        for who, v in (("A", r["quality_a"]), ("B", r["quality_b"]))
+        if v
+    ]
+    agreements = [
+        a
+        for a in (
+            _agreement(r["pilot_agreement"], "pilot"),
+            _agreement(r["agreement"], "blind sample (gate)"),
+            _agreement(r["drift"], "A retest (drift)"),
+        )
+        if a
+    ]
+    reasons = r["conflict_reasons"]
+    if not (practice or annotators or agreements or reasons):
+        return None
+    return {
+        "practice": practice,
+        "agreements": agreements,
+        "annotators": annotators,
+        "reasons": (
+            {
+                "conflicts": reasons.get("conflicts"),
+                "not_coded": reasons.get("not_coded"),
+                "categories": reasons.get("categories") or {},
+            }
+            if reasons
+            else None
+        ),
+        "data_card": (root / "results/p1/data_card.md").exists(),
+    }
+
+
 def labels(root: Path = REPO) -> dict[str, Any]:
     """Phase 1 label state (D-096/D-097) from the committed P1 reports, never typed by hand.
 
@@ -237,6 +326,7 @@ def labels(root: Path = REPO) -> dict[str, Any]:
     elig = _read(root / LABEL_REPORTS["eligibility"])
     val = _read(root / LABEL_REPORTS["validation"])
     power = _read(root / LABEL_REPORTS["power"])
+    quality = _quality(root)
 
     taxonomy: list[dict[str, Any]] = []
     if mapping:
@@ -259,7 +349,7 @@ def labels(root: Path = REPO) -> dict[str, Any]:
             ),
         }
     return {
-        "available": bool(mapping or audit or elig or val or power),
+        "available": bool(mapping or audit or elig or val or power or quality),
         "schema_version": "post-labels-v2",
         "taxonomy": taxonomy,
         "mapping": (
@@ -297,6 +387,7 @@ def labels(root: Path = REPO) -> dict[str, Any]:
             else None
         ),
         "power": _power(power),
+        "quality": quality,
         "gate": "labels-v1",
         # frozen only once scripts/freeze.py recorded it (data/frozen/labels-v1.sha256)
         "gate_frozen": (root / "data" / "frozen" / "labels-v1.sha256").exists(),
