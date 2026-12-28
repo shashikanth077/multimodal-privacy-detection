@@ -188,6 +188,9 @@ often it occurred.
 
 ## Workflow (commands)
 
+The full order of work, step by step with who does what, is in
+[`annotation-runbook.md`](annotation-runbook.md).
+
 | Step | Who | Command / tool | Output |
 |------|-----|----------------|--------|
 | 1. Blank sheet | — | `python scripts/run_pipeline.py --stages annotate.sheet` | `data/annotations/sheet_a_blank.csv`, `results/p1/prism_eligibility.json` |
