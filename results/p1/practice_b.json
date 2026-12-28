@@ -1,0 +1,49 @@
+{
+  "provenance": {
+    "timestamp_utc": "2026-12-28T22:54:11Z",
+    "environment": "local",
+    "git_sha": "41f1f19d219ce3f62e6768ea559946b060af75ac",
+    "git_dirty": false
+  },
+  "basis": "practice set with an answer key (invented posts); a training check, not a thesis result",
+  "annotators": [
+    "B"
+  ],
+  "items": 14,
+  "items_done": 14,
+  "decisions": 70,
+  "correct": 70,
+  "share_correct": 1.0,
+  "pass_share": 0.8,
+  "passed": true,
+  "per_category": {
+    "C1": {
+      "correct": 14,
+      "total": 14,
+      "share": 1.0
+    },
+    "C2": {
+      "correct": 14,
+      "total": 14,
+      "share": 1.0
+    },
+    "C3": {
+      "correct": 14,
+      "total": 14,
+      "share": 1.0
+    },
+    "C4": {
+      "correct": 14,
+      "total": 14,
+      "share": 1.0
+    },
+    "C5": {
+      "correct": 14,
+      "total": 14,
+      "share": 1.0
+    }
+  },
+  "evidence_share": 1.0,
+  "severity_share": 0.7857,
+  "misses": []
+}
