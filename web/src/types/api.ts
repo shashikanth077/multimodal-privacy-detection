@@ -360,6 +360,19 @@ export interface QualityInfo {
   } | null;
   data_card: boolean;
 }
+export interface ProgressStep {
+  id: string;
+  label: string;
+  status: "done" | "in_progress" | "open";
+  source: string;
+}
+export interface MappingRow {
+  source_label: string;
+  decision: string;
+  target_id: string | null;
+  target: string | null;
+  tier: string | null;
+}
 export interface LabelsInfo {
   available: boolean;
   schema_version: string;
@@ -383,6 +396,8 @@ export interface LabelsInfo {
   } | null;
   power?: PowerInfo | null;
   quality?: QualityInfo | null;
+  progress?: ProgressStep[];
+  mapping_rows?: MappingRow[];
   gate: string;
   gate_frozen: boolean;
   reports: string[];

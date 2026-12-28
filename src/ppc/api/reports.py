@@ -12,6 +12,8 @@ timestamp / git SHA.
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 from pathlib import Path
 from typing import Any
@@ -314,6 +316,67 @@ def _quality(root: Path) -> dict[str, Any] | None:
     }
 
 
+MAPPING_TABLE = "data/label_mapping.csv"
+
+
+def _mapping_rows(root: Path) -> list[dict[str, Any]]:
+    """FineViP label → thesis category (D-096), straight from the committed mapping table.
+
+    The interim demo model still scores FineViP's own categories; this is how they map.
+    Read with the csv module: code imported by the API must not need pandas.
+    """
+    try:
+        text = (root / MAPPING_TABLE).read_text(encoding="utf-8")
+    except OSError:
+        return []
+    rows = []
+    for r in csv.DictReader(io.StringIO(text)):
+        if r.get("source_dataset") != "finevip":
+            continue
+        target = (r.get("target_category") or "").strip() or None
+        cat = BY_NAME.get(target) if target else None
+        rows.append(
+            {
+                "source_label": r.get("source_label"),
+                "decision": r.get("decision"),
+                "target_id": cat.id if cat else None,
+                "target": target,
+                "tier": (r.get("risk_tier") or "").strip() or None,
+            }
+        )
+    return rows
+
+
+def _progress(root: Path, quality: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """Phase 1 steps (D-118 workflow), each done only once its committed report exists."""
+    have = lambda rel: (root / rel).exists()  # noqa: E731
+    practice = (quality or {}).get("practice") or []
+    passed = [p for p in practice if p.get("passed")]
+    steps = [
+        ("practice", "Practice set (A and B, 80%)",
+         "done" if len(passed) >= 2 else "in_progress" if practice else "open",
+         "results/p1/practice_{a,b}.json"),
+        ("pilot", "Pilot agreement (40 posts)",
+         "done" if have("results/p1/pilot_agreement.json") else "open",
+         "results/p1/pilot_agreement.json"),
+        ("power", "Power check (D-020)",
+         "done" if have("results/p1/power.json") else "open", "results/p1/power.json"),
+        ("annotate", "All posts labelled (A)",
+         "done" if have("results/p1/quality_a.json") else "open", "results/p1/quality_a.json"),
+        ("agreement", "Blind-sample agreement (gate)",
+         "done" if have("results/p1/agreement.json") else "open", "results/p1/agreement.json"),
+        ("validate", "Reference labels validated",
+         "done" if have("results/p1/validation.json") else "open", "results/p1/validation.json"),
+        ("splits", "Final splits + data card",
+         "done" if have("results/p1/splits_report.json") else "open",
+         "results/p1/splits_report.json"),
+        ("freeze", "Frozen: labels-v1, splits-v1",
+         "done" if have("data/frozen/labels-v1.sha256") and have("data/frozen/splits-v1.sha256")
+         else "open", "data/frozen/"),
+    ]  # fmt: skip
+    return [{"id": i, "label": t, "status": st, "source": src} for i, t, st, src in steps]
+
+
 def labels(root: Path = REPO) -> dict[str, Any]:
     """Phase 1 label state (D-096/D-097) from the committed P1 reports, never typed by hand.
 
@@ -388,6 +451,8 @@ def labels(root: Path = REPO) -> dict[str, Any]:
         ),
         "power": _power(power),
         "quality": quality,
+        "progress": _progress(root, quality),
+        "mapping_rows": _mapping_rows(root),
         "gate": "labels-v1",
         # frozen only once scripts/freeze.py recorded it (data/frozen/labels-v1.sha256)
         "gate_frozen": (root / "data" / "frozen" / "labels-v1.sha256").exists(),

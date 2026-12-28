@@ -11,6 +11,8 @@ COPY policy ./policy
 COPY results ./results
 # Freeze records (hashes only) so /datasets can say whether labels-v1 is frozen.
 COPY data/frozen ./data/frozen
+# The label-mapping table (no data, D-096) so /datasets can show interim → thesis categories.
+COPY data/label_mapping.csv ./data/label_mapping.csv
 RUN uv sync --frozen --no-dev
 ARG GIT_SHA=dev
 ENV PPC_GIT_SHA=${GIT_SHA} PATH="/app/.venv/bin:$PATH"
