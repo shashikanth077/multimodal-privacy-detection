@@ -307,3 +307,27 @@ def test_datasets_labels_quality_block_from_d118_reports(tmp_path) -> None:
     pilot = q["agreements"][0]
     assert pilot["kind"] == "pilot" and pilot["categories"][0]["pabak"] == 0.9
     assert q["annotators"][0]["sessions"] == 2 and q["data_card"] is False
+
+
+def test_datasets_labels_progress_and_mapping_rows(tmp_path) -> None:
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "label_mapping.csv").write_text(
+        "source_dataset,source_label,unit,decision,target_category,risk_tier\n"
+        "finevip,Health Condition-H,image,map,Health,high\n"
+        "finevip,Public-H,image,exclude,,\n"
+        "prism,x,post,map,Health,high\n"
+    )
+    d = reports.labels(root=tmp_path)
+    assert d["mapping_rows"] == [
+        {"source_label": "Health Condition-H", "decision": "map", "target_id": "C3",
+         "target": "Health", "tier": "high"},
+        {"source_label": "Public-H", "decision": "exclude", "target_id": None, "target": None,
+         "tier": None},
+    ]  # fmt: skip
+    assert all(s["status"] == "open" for s in d["progress"])
+    p1 = tmp_path / "results" / "p1"
+    p1.mkdir(parents=True)
+    (p1 / "practice_a.json").write_text(json.dumps({"share_correct": 0.9, "passed": True}))
+    (p1 / "pilot_agreement.json").write_text(json.dumps({"categories": {}}))
+    st = {s["id"]: s["status"] for s in reports.labels(root=tmp_path)["progress"]}
+    assert st["practice"] == "in_progress" and st["pilot"] == "done" and st["freeze"] == "open"

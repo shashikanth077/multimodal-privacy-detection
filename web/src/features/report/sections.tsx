@@ -1,5 +1,6 @@
 import {
   Box,
+  Button,
   Card,
   CardContent,
   Chip,
@@ -14,24 +15,29 @@ import {
   useMediaQuery,
   useTheme,
 } from "@mui/material";
-import { AlertTriangle, CircleCheck, Image as ImageIcon, Layers, Type } from "lucide-react";
+import {
+  AlertTriangle,
+  ChevronDown,
+  ChevronUp,
+  CircleCheck,
+  Image as ImageIcon,
+  Layers,
+  Type,
+} from "lucide-react";
+import { useState } from "react";
 import { ActionBadge } from "../../components/common/ActionBadge";
 import { ScoreBar } from "../../components/charts/ScoreBar";
 import type { Action, CategoryResult, Finding, ModalityView } from "../../types/api";
 import { ACTION_META, EVIDENCE_LABEL, toneColor } from "../../utils/actions";
-import { categoryLabel, num, scoreText, thresholdWord } from "../../utils/format";
+import { categoryLabel, num, scoreText } from "../../utils/format";
 
-/** The score against its threshold: word first, then "score / threshold" (reason before score). */
-function Confidence({ score, threshold }: { score: number; threshold: number | null }) {
-  const word = thresholdWord(score, threshold);
+/** "1.00 / 0.15": the score next to its threshold, in a monospace font (the word is in Result). */
+function ScoreVsThreshold({ score, threshold }: { score: number; threshold: number | null }) {
   return (
-    <>
-      {word ? `${word} ` : "score "}
-      <span className="mono">
-        ({scoreText(score, threshold)}
-        {threshold !== null ? ` / ${num(threshold)}` : ""})
-      </span>
-    </>
+    <span className="mono">
+      {scoreText(score, threshold)}
+      {threshold !== null ? ` / ${num(threshold)}` : ""}
+    </span>
   );
 }
 
@@ -60,93 +66,184 @@ function Result({ c }: { c: CategoryResult }) {
   );
 }
 
-/** Part 1 — predictions only: what the detector scored, before any rule is applied. */
+/**
+ * Part 1 — predictions only: what the detector scored, before any rule is applied. Categories
+ * above their threshold come first; the rest are folded so the few that matter stay visible.
+ */
 export function Predictions({ rows }: { rows: CategoryResult[] }) {
   const theme = useTheme();
   const narrow = useMediaQuery(theme.breakpoints.down("sm"));
   const scored = rows.filter((c) => c.score > 0).sort((a, b) => b.score - a.score);
+  const above = scored.filter((c) => c.above_threshold);
+  const below = scored.filter((c) => !c.above_threshold);
+  const [open, setOpen] = useState(false);
   const zero = rows.length - scored.length;
   if (!scored.length)
     return <Typography color="text.secondary">The detector gave every category a score of 0.</Typography>;
-  const note = (
-    <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-      {zero > 0 && `${zero} other categor${zero === 1 ? "y" : "ies"} scored 0. `}
-      The detector scores every category for every post, so a row here does not mean something was found: only
-      a score above the policy's threshold (the dark tick on each bar) counts. A score is the detector's
-      confidence, not a decision.
-    </Typography>
+  // Nothing crossed a threshold: then the scored rows are the whole story, so show them.
+  const shown = above.length && !open ? above : scored;
+  const bar = (c: CategoryResult) => (
+    <ScoreBar
+      score={c.score}
+      threshold={c.threshold}
+      color={toneColor(c.above_threshold ? "high" : "low", theme.palette.mode)}
+    />
   );
-  // Phones: one stacked item per category instead of a four-column table that scrolls sideways.
-  if (narrow)
-    return (
-      <>
+  const list = narrow ? (
+    <Box
+      component="ul"
+      aria-label="Detector predictions per category"
+      sx={{ listStyle: "none", p: 0, m: 0, display: "grid", gap: 1.25 }}
+    >
+      {shown.map((c) => (
         <Box
-          component="ul"
-          aria-label="Detector predictions per category"
-          sx={{ listStyle: "none", p: 0, m: 0, display: "grid", gap: 1.25 }}
+          component="li"
+          key={c.category}
+          sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 2.5 }}
         >
-          {scored.map((c) => (
-            <Box
-              component="li"
-              key={c.category}
-              sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 2.5 }}
-            >
-              <Typography sx={{ fontWeight: 650 }}>{categoryLabel(c.category)}</Typography>
-              <Typography variant="body2" sx={{ mt: 0.25 }}>
-                <Result c={c} />
-              </Typography>
-              <Box sx={{ my: 1 }}>
-                <ScoreBar
-                  score={c.score}
-                  threshold={c.threshold}
-                  color={toneColor(c.above_threshold ? "high" : "low", theme.palette.mode)}
-                />
-              </Box>
-              <Typography variant="body2" color="text.secondary">
-                <Confidence score={c.score} threshold={c.threshold} />
-              </Typography>
-            </Box>
-          ))}
+          <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1 }}>
+            <Typography sx={{ fontWeight: 650 }}>{categoryLabel(c.category)}</Typography>
+            <Typography variant="body2" color="text.secondary">
+              <ScoreVsThreshold score={c.score} threshold={c.threshold} />
+            </Typography>
+          </Box>
+          <Box sx={{ my: 1 }}>{bar(c)}</Box>
+          <Typography variant="body2">
+            <Result c={c} />
+          </Typography>
         </Box>
-        {note}
-      </>
-    );
+      ))}
+    </Box>
+  ) : (
+    <TableContainer sx={{ overflowX: "auto" }}>
+      <Table size="small" aria-label="Detector predictions per category">
+        <TableHead>
+          <TableRow>
+            <TableCell>Category</TableCell>
+            <TableCell sx={{ whiteSpace: "nowrap" }}>Score / threshold</TableCell>
+            <TableCell sx={{ minWidth: 160, width: "35%" }}>Bar (tick = threshold)</TableCell>
+            <TableCell>Result</TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {shown.map((c) => (
+            <TableRow key={c.category}>
+              <TableCell sx={{ fontWeight: 600 }}>{categoryLabel(c.category)}</TableCell>
+              <TableCell sx={{ whiteSpace: "nowrap" }}>
+                <ScoreVsThreshold score={c.score} threshold={c.threshold} />
+              </TableCell>
+              <TableCell>{bar(c)}</TableCell>
+              <TableCell sx={{ whiteSpace: "nowrap" }}>
+                <Result c={c} />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableContainer>
+  );
   return (
     <>
-      <TableContainer sx={{ overflowX: "auto" }}>
-        <Table size="small" aria-label="Detector predictions per category">
-          <TableHead>
-            <TableRow>
-              <TableCell>Category</TableCell>
-              <TableCell>Confidence</TableCell>
-              <TableCell sx={{ minWidth: 140 }}>Score and threshold</TableCell>
-              <TableCell>Result</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {scored.map((c) => (
-              <TableRow key={c.category}>
-                <TableCell sx={{ fontWeight: 600 }}>{categoryLabel(c.category)}</TableCell>
-                <TableCell sx={{ whiteSpace: "nowrap" }}>
-                  <Confidence score={c.score} threshold={c.threshold} />
-                </TableCell>
-                <TableCell>
-                  <ScoreBar
-                    score={c.score}
-                    threshold={c.threshold}
-                    color={toneColor(c.above_threshold ? "high" : "low", theme.palette.mode)}
-                  />
-                </TableCell>
-                <TableCell sx={{ whiteSpace: "nowrap" }}>
-                  <Result c={c} />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
-      {note}
+      {list}
+      {above.length > 0 && below.length > 0 && (
+        <Button
+          size="small"
+          sx={{ mt: 1 }}
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          startIcon={open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        >
+          {open
+            ? "Hide the categories below threshold"
+            : `Show ${below.length} categor${below.length === 1 ? "y" : "ies"} below threshold`}
+        </Button>
+      )}
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+        {zero > 0 && `${zero} other categor${zero === 1 ? "y" : "ies"} scored 0. `}
+        The detector scores every category for every post; only a score above the policy's threshold (the dark
+        tick on each bar) counts. A score is the detector's confidence, not a decision.
+      </Typography>
     </>
+  );
+}
+
+/**
+ * The summary a person reads first: one card per category above its threshold, saying where
+ * it was seen and the policy's fixed reason text. Numbers come straight from the API.
+ */
+export function ThingsToCheck({ rows, findings }: { rows: CategoryResult[]; findings: Finding[] }) {
+  const theme = useTheme();
+  const reason = new Map(findings.map((f) => [f.category, f.reason]));
+  const items = rows
+    .filter((c) => c.above_threshold)
+    .sort((a, b) => ACTION_META[b.action].severity - ACTION_META[a.action].severity || b.score - a.score);
+  if (!items.length)
+    return (
+      <Typography color="text.secondary">
+        No category crossed its threshold, so there is nothing specific to check.
+      </Typography>
+    );
+  return (
+    <Box
+      component="ul"
+      aria-label="Things to check"
+      sx={{
+        listStyle: "none",
+        p: 0,
+        m: 0,
+        display: "grid",
+        gap: 1.5,
+        gridTemplateColumns: { xs: "1fr", sm: "repeat(auto-fill, minmax(240px, 1fr))" },
+      }}
+    >
+      {items.map((c) => {
+        const m = ACTION_META[c.action];
+        const color = toneColor(m.tone, theme.palette.mode);
+        const Where = c.evidence === "caption" ? Type : c.evidence === "image" ? ImageIcon : Layers;
+        return (
+          <Box
+            component="li"
+            key={c.category}
+            sx={{
+              p: 1.75,
+              borderRadius: 3,
+              border: 1,
+              borderColor: "divider",
+              borderLeft: `4px solid ${color}`,
+              bgcolor: "background.paper",
+              display: "grid",
+              gap: 0.75,
+              alignContent: "start",
+            }}
+          >
+            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1 }}>
+              <Typography sx={{ fontWeight: 700 }}>{categoryLabel(c.category)}</Typography>
+              <ActionBadge action={c.action} />
+            </Box>
+            {c.evidence && (
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{ display: "flex", alignItems: "center", gap: 0.75 }}
+              >
+                <Where size={15} aria-hidden /> Seen in {EVIDENCE_LABEL[c.evidence]}
+              </Typography>
+            )}
+            <Typography variant="body2">
+              {reason.get(c.category) ?? "No reason text in the policy."}
+            </Typography>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1, mt: 0.25 }}>
+              <Box sx={{ flex: 1 }}>
+                <ScoreBar score={c.score} threshold={c.threshold} color={color} />
+              </Box>
+              <Typography variant="caption" color="text.secondary">
+                <ScoreVsThreshold score={c.score} threshold={c.threshold} />
+              </Typography>
+            </Box>
+          </Box>
+        );
+      })}
+    </Box>
   );
 }
 
@@ -253,6 +350,8 @@ const AGREEMENT_WORD: Record<Agreement, string> = {
  * Agreement is shown only for categories where both single-modality views were available.
  */
 export function Comparison({ views }: { views: ModalityView[] }) {
+  const theme = useTheme();
+  const narrow = useMediaQuery(theme.breakpoints.down("sm"));
   const by = Object.fromEntries(views.map((v) => [v.view, v])) as Partial<
     Record<ModalityView["view"], ModalityView>
   >;
@@ -321,7 +420,50 @@ export function Comparison({ views }: { views: ModalityView[] }) {
           );
         })}
       </Grid>
-      {cats.length > 0 && (
+      {cats.length > 0 && narrow && (
+        <Box
+          component="ul"
+          aria-label="Scores per category for each view"
+          sx={{ listStyle: "none", p: 0, m: 0, mt: 2, display: "grid", gap: 1 }}
+        >
+          {cats.map((cat) => (
+            <Box
+              component="li"
+              key={cat}
+              sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 2.5 }}
+            >
+              <Typography sx={{ fontWeight: 650 }}>{categoryLabel(cat)}</Typography>
+              <Box
+                component="dl"
+                sx={{ m: 0, mt: 0.5, display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 1.5 }}
+              >
+                {order.map((k) => {
+                  const v = by[k];
+                  const c = score(v, cat);
+                  return (
+                    <Box key={k} sx={{ display: "contents" }}>
+                      <Typography component="dt" variant="body2" color="text.secondary">
+                        {VIEW_META[k].title}
+                      </Typography>
+                      <Typography component="dd" variant="body2" className="mono" sx={{ m: 0 }}>
+                        {v?.available
+                          ? `${scoreText(c?.score ?? 0, c?.threshold)}${c?.above_threshold ? " ▲" : ""}`
+                          : "n/a"}
+                      </Typography>
+                    </Box>
+                  );
+                })}
+              </Box>
+              {canCompare && (
+                <Typography variant="body2" sx={{ mt: 0.5 }}>
+                  {AGREEMENT_WORD[agreement(cat)]}
+                </Typography>
+              )}
+            </Box>
+          ))}
+        </Box>
+      )}
+      {cats.length > 0 && !narrow && (
         <TableContainer sx={{ overflowX: "auto", mt: 2 }}>
           <Table size="small" aria-label="Scores per category for each view">
             <TableHead>
@@ -391,7 +533,7 @@ export function EvidenceGroups({ findings }: { findings: Finding[] }) {
                   <Typography>
                     <strong>{categoryLabel(f.category)}</strong>: {f.reason}{" "}
                     <Typography component="span" variant="body2" color="text.secondary">
-                      (<Confidence score={f.score} threshold={null} />)
+                      score <span className="mono">{num(f.score)}</span>
                     </Typography>
                   </Typography>
                 </li>

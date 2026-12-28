@@ -4,3 +4,6 @@ import "@testing-library/jest-dom/vitest";
 if (!URL.createObjectURL) {
   Object.assign(URL, { createObjectURL: () => "blob:preview", revokeObjectURL: () => undefined });
 }
+
+// jsdom has no scrolling; ScrollRestoration calls window.scrollTo on every navigation.
+window.scrollTo = () => {};

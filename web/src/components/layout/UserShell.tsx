@@ -14,7 +14,7 @@ import {
 import { alpha, useTheme } from "@mui/material/styles";
 import { FlaskConical, Menu, Moon, Shield, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, Link as RouterLink, useLocation } from "react-router-dom";
+import { NavLink, Outlet, Link as RouterLink, ScrollRestoration, useLocation } from "react-router-dom";
 import { useSettings } from "../../app/settings";
 import { isActive, USER_NAV } from "./nav";
 
@@ -186,6 +186,8 @@ export function UserShell() {
         sx={{ flex: 1, py: { xs: 2, sm: 4 }, px: { xs: 2, sm: 3 } }}
       >
         <Outlet />
+        {/* new page → top (the report must open at its recommendation); back keeps the position */}
+        <ScrollRestoration />
       </Container>
       <Box
         component="footer"

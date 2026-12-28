@@ -164,10 +164,12 @@ and combined views say "not available" because M2–M4 wait for the frozen thesi
 | <a href="docs/screenshots/check-empty.png"><img src="docs/screenshots/check-empty.png" alt="Empty check page" width="420"></a> | <a href="docs/screenshots/check-filled.png"><img src="docs/screenshots/check-filled.png" alt="Image and caption added, with a draft preview" width="420"></a> |
 | Add one photo and one caption. The image is checked in memory and never stored. | A preview shows the draft. History is opt-in and keeps only scores and the recommendation. |
 
-**Privacy report.** The recommendation and its reason come first. Then the report shows (1) what
-the detector predicted, with the policy threshold marked on each bar; (2) which written rules
-fired and why; (3) image-only vs caption-only vs both; (4) how the recommendation was made, step
-by step.
+**Privacy report.** The recommendation comes first, then "Things to check": one card per category
+above its threshold, with where it was seen and the policy's reason. A Details card keeps the
+rest in four tabs: (1) what the detector predicted, with the threshold marked on each bar and the
+categories below it folded; (2) which written rules fired and why; (3) image-only vs caption-only
+vs both; (4) how the recommendation was made, step by step (D-119). No photo at hand? The home page
+offers invented example posts drawn in the browser.
 
 <p align="center"><img src="docs/screenshots/report.png" alt="Full privacy report" width="760"></p>
 

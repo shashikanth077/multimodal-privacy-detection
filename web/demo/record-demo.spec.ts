@@ -46,8 +46,16 @@ test("defence demo", async ({ page }) => {
   await page.getByRole("button", { name: "Check My Post" }).click();
   await expect(page).toHaveURL(/\/report$/, { timeout: 90_000 });
   await pause(page, 3000);
-  for (const id of ["predictions", "policy", "comparison", "how"]) {
-    await page.locator(`#${id}-h`).scrollIntoViewIfNeeded();
+  await page.locator("#found-h").scrollIntoViewIfNeeded();
+  await pause(page, 3000);
+  for (const name of [
+    /Detector predictions/,
+    /Policy recommendation/,
+    /Image vs caption/,
+    /How it was decided/,
+  ]) {
+    await page.getByRole("tab", { name }).click();
+    await page.locator("#details-h").scrollIntoViewIfNeeded();
     await pause(page, 3000);
   }
 

@@ -34,7 +34,14 @@ export function PostCard({
         </Box>
         {label}
       </Box>
-      <Box sx={{ position: "relative", bgcolor: "action.hover", aspectRatio: "1 / 1", overflow: "hidden" }}>
+      <Box
+        sx={{
+          position: "relative",
+          bgcolor: "action.hover",
+          aspectRatio: imageUrl ? "1 / 1" : "16 / 9",
+          overflow: "hidden",
+        }}
+      >
         {imageUrl ? (
           <Box
             component="img"

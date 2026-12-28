@@ -78,6 +78,8 @@ test("the user area has three places and a separate research link", async () => 
   expect(screen.getByText(/This app does not publish/)).toBeInTheDocument();
 });
 
+const openTab = (name: RegExp) => userEvent.click(screen.getByRole("tab", { name }));
+
 test("check → report keeps predictions apart from the policy recommendation", async () => {
   const comparison = [
     view("image", {
@@ -97,9 +99,13 @@ test("check → report keeps predictions apart from the policy recommendation", 
   expect(screen.getByRole("table", { name: "Detector predictions per category" })).toHaveTextContent(
     "Health",
   );
+  // summary first: one card per category above its threshold, with the policy's reason
+  expect(screen.getByRole("list", { name: "Things to check" })).toHaveTextContent("health condition");
+  await openTab(/Policy recommendation/);
   const rules = screen.getByRole("table", { name: "Policy rules that matched" });
   expect(rules).toHaveTextContent("M03");
   expect(rules).toHaveTextContent("health condition");
+  await openTab(/Image vs caption/);
   expect(screen.getByTestId("view-image")).toHaveTextContent("No warning");
   expect(screen.getByTestId("view-caption")).toHaveTextContent("Request for review");
   expect(screen.getByText(/disagree on Health/)).toBeInTheDocument();
@@ -124,6 +130,8 @@ test("unavailable views say why and no disagreement is claimed", async () => {
     version({ detector: "model", model: "interim-m1", variants: ["M1"] }),
   );
   await checkPost();
+  await screen.findByRole("tab", { name: /Image vs caption/ });
+  await openTab(/Image vs caption/);
   expect(await screen.findByTestId("view-caption")).toHaveTextContent("Not trained yet");
   expect(screen.getByTestId("view-combined")).toHaveTextContent(/M3 \(late fusion\) and M4/);
   expect(vi.mocked(analysis.analyzePost).mock.calls[0][0].variant).toBe("M1");
@@ -166,6 +174,8 @@ test("the caption keyword baseline is labelled as a word list, not M2", async ()
     version({ detector: "model", model: "interim-m1", variants: ["M1"] }),
   );
   await checkPost();
+  await screen.findByRole("tab", { name: /Image vs caption/ });
+  await openTab(/Image vs caption/);
   const cap = await screen.findByTestId("view-caption");
   expect(cap).toHaveTextContent("keyword baseline");
   expect(cap).toHaveTextContent(/not a trained model/);
@@ -199,6 +209,7 @@ test("API errors are shown in plain words and no report is invented", async () =
 test("demonstration mode is labelled and never calls the API", async () => {
   await checkPost("/", { demoMode: true });
   expect(await screen.findByText(/Demonstration mode: a fixed example/)).toBeInTheDocument();
+  await openTab(/Image vs caption/);
   expect(screen.getByText(/Not available in demonstration mode/)).toBeInTheDocument();
   expect(analysis.analyzePost).not.toHaveBeenCalled();
 });
@@ -297,6 +308,20 @@ test("datasets page shows the five-category label state from the API, never the 
         flagged_high_risk: ["C5"],
         provenance: null,
       },
+      progress: [
+        { id: "practice", label: "Practice set (A and B, 80%)", status: "in_progress", source: "x" },
+        { id: "pilot", label: "Pilot agreement (40 posts)", status: "done", source: "y" },
+      ],
+      mapping_rows: [
+        {
+          source_label: "Health Condition-H",
+          decision: "map",
+          target_id: "C3",
+          target: "Health",
+          tier: "high",
+        },
+        { source_label: "Public-H", decision: "exclude", target_id: null, target: null, tier: null },
+      ],
       quality: {
         practice: [{ annotator: "A", share_correct: 0.9, correct: 63, decisions: 70, passed: true }],
         agreements: [
@@ -360,6 +385,12 @@ test("datasets page shows the five-category label state from the API, never the 
   expect(within(ag).getByText("below 0.60")).toBeInTheDocument();
   expect(within(ag).getByText("0.90")).toBeInTheDocument();
   expect(screen.getByText(/Data card: not available yet/)).toBeInTheDocument();
+  const steps = screen.getByRole("list", { name: "Phase 1 progress" });
+  expect(steps).toHaveTextContent("in progress");
+  expect(steps).toHaveTextContent("done");
+  const map = screen.getByRole("table", { name: "FineViP labels mapped to thesis categories" });
+  expect(map).toHaveTextContent("C3 Health");
+  expect(map).toHaveTextContent("excluded");
 });
 
 test("My Checks explains when it is switched off", async () => {

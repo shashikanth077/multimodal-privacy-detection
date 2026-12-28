@@ -11,10 +11,10 @@ import {
   TableRow,
   Typography,
 } from "@mui/material";
-import { CheckCircle2, Lock, LockOpen, TriangleAlert } from "lucide-react";
+import { CheckCircle2, Circle, CircleDashed, Lock, LockOpen, TriangleAlert } from "lucide-react";
 import { Section, StatCard } from "../../components/common/StatCard";
 import { NotAvailable } from "../../components/common/States";
-import type { LabelsInfo, PowerInfo, QualityInfo } from "../../types/api";
+import type { LabelsInfo, MappingRow, PowerInfo, ProgressStep, QualityInfo } from "../../types/api";
 import { count, num, pct } from "../../utils/format";
 
 function Gate({ ok }: { ok: boolean | null }) {
@@ -196,6 +196,108 @@ function PowerView({ power }: { power?: PowerInfo | null }) {
   );
 }
 
+const STEP_WORD = { done: "done", in_progress: "in progress", open: "not started" } as const;
+
+/** Phase 1 steps, each marked done only when its committed report exists (icon + word). */
+export function ProgressStrip({ steps }: { steps: ProgressStep[] }) {
+  const doneCount = steps.filter((s) => s.status === "done").length;
+  return (
+    <Box sx={{ mb: 3 }}>
+      <Typography variant="body2" sx={{ mb: 1, fontWeight: 650 }}>
+        Phase 1 progress: {doneCount} of {steps.length} steps have their report
+      </Typography>
+      <Box
+        component="ol"
+        aria-label="Phase 1 progress"
+        sx={{
+          listStyle: "none",
+          p: 0,
+          m: 0,
+          display: "grid",
+          gap: 1,
+          gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(4, 1fr)", lg: `repeat(${steps.length}, 1fr)` },
+        }}
+      >
+        {steps.map((s, i) => {
+          const Icon =
+            s.status === "done" ? CheckCircle2 : s.status === "in_progress" ? CircleDashed : Circle;
+          return (
+            <Box
+              component="li"
+              key={s.id}
+              title={s.source}
+              sx={{
+                p: 1.25,
+                borderRadius: 2,
+                border: 1,
+                borderColor: s.status === "done" ? "success.main" : "divider",
+                bgcolor: s.status === "done" ? "action.selected" : "transparent",
+                minWidth: 0,
+              }}
+            >
+              <Typography variant="caption" color="text.secondary">
+                Step {i + 1}
+              </Typography>
+              <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.3 }}>
+                {s.label}
+              </Typography>
+              <Typography
+                variant="caption"
+                sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.5 }}
+                color={s.status === "done" ? "success.main" : "text.secondary"}
+              >
+                <Icon size={14} aria-hidden /> {STEP_WORD[s.status]}
+              </Typography>
+            </Box>
+          );
+        })}
+      </Box>
+    </Box>
+  );
+}
+
+/** FineViP label → thesis category, from data/label_mapping.csv (D-096). */
+export function MappingTable({ rows }: { rows: MappingRow[] }) {
+  if (!rows.length)
+    return (
+      <NotAvailable
+        title="Category mapping"
+        reason="data/label_mapping.csv is not available to this server"
+        command="uv run python -m ppc.labels.mapping check data/manifests/finevip_raw.parquet"
+      />
+    );
+  return (
+    <>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+        The interim demo model still scores FineViP's own categories. This is how each of them maps to the
+        five thesis categories; excluded labels are not used for training.
+      </Typography>
+      <TableContainer sx={{ overflowX: "auto" }}>
+        <Table size="small" aria-label="FineViP labels mapped to thesis categories">
+          <TableHead>
+            <TableRow>
+              <TableCell>FineViP label</TableCell>
+              <TableCell>Decision</TableCell>
+              <TableCell>Thesis category</TableCell>
+              <TableCell>Tier</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {rows.map((r) => (
+              <TableRow key={r.source_label}>
+                <TableCell>{r.source_label}</TableCell>
+                <TableCell>{r.decision === "map" ? "mapped" : "excluded"}</TableCell>
+                <TableCell>{r.target ? `${r.target_id ?? ""} ${r.target}`.trim() : "—"}</TableCell>
+                <TableCell>{r.tier ?? "—"}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    </>
+  );
+}
+
 /** Phase 1 label state (D-096/D-097): every number comes from a committed results/p1 report. */
 export function LabelsView({ labels }: { labels?: LabelsInfo }) {
   if (!labels || !labels.available)
@@ -222,6 +324,7 @@ export function LabelsView({ labels }: { labels?: LabelsInfo }) {
         />
       }
     >
+      {labels.progress && labels.progress.length > 0 && <ProgressStrip steps={labels.progress} />}
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
         Five target categories, schema <span className="mono">{labels.schema_version}</span>. A not-assessable
         label is kept as unknown and never counted as absent.
@@ -350,6 +453,11 @@ export function LabelsView({ labels }: { labels?: LabelsInfo }) {
         Prevalence and power (pilot)
       </Typography>
       <PowerView power={labels.power} />
+
+      <Typography variant="h3" sx={{ mt: 3, mb: 1 }}>
+        Interim categories → thesis categories
+      </Typography>
+      <MappingTable rows={labels.mapping_rows ?? []} />
 
       <Typography variant="h3" sx={{ mt: 3, mb: 1 }}>
         Label quality
