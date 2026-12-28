@@ -23,7 +23,12 @@ test("check a post end to end", async ({ page }) => {
     page.getByRole("heading", { level: 1, name: "Before you share, check what you reveal." }),
   ).toBeVisible();
 
-  // User view: the post is checked with the policy on and the comparison requested.
+  // An invented example fills image and caption (canvas card, no real person) …
+  await page.getByRole("button", { name: "Student card" }).click();
+  await expect(page.getByLabel("Caption", { exact: true })).toHaveValue(/First day at uni/);
+  await expect(page.getByAltText("Image of the post")).toBeVisible();
+
+  // … then the user's own post: checked with the policy on and the comparison requested.
   await page
     .getByLabel("Image", { exact: true })
     .setInputFiles({ name: "post.png", mimeType: "image/png", buffer: PNG });
@@ -37,16 +42,23 @@ test("check a post end to end", async ({ page }) => {
       .getByRole("table", { name: "Detector predictions per category" })
       .or(page.getByText("The detector gave every category a score of 0.")),
   ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Things to check" })).toBeVisible();
+  const tab = (name: RegExp) => page.getByRole("tab", { name }).click();
+  if (!modelMode) {
+    await tab(/Policy recommendation/);
+    await expect(page.getByRole("table", { name: "Policy rules that matched" })).toContainText("M03");
+  }
+  await tab(/Image vs caption/);
   await expect(page.getByTestId("view-image")).toBeVisible();
   if (modelMode) {
     await expect(page.getByTestId("view-caption")).toContainText("Not available");
     await expect(page.getByText(/Scores from model interim-/)).toBeVisible();
   } else {
     await expect(page.getByText(/Recommendation: Request for review/)).toBeVisible(); // mock rule M03
-    await expect(page.getByRole("table", { name: "Policy rules that matched" })).toContainText("M03");
     await expect(page.locator("mark.caption-span").first()).toHaveText(/hospital|insulin/i);
     await expect(page.getByTestId("view-caption")).toContainText("Request for review");
   }
+  await tab(/How it was decided/);
   await expect(page.getByRole("list", { name: "How this decision was made" })).toBeVisible();
 
   // Edit post goes back to the same draft.

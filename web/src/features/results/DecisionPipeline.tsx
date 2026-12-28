@@ -10,15 +10,28 @@ export function DecisionPipeline({
   r: Pick<
     AnalyzeResponse,
     "detector" | "mock" | "model" | "policy_on" | "policy_version" | "action" | "categories"
-  >;
+  > &
+    Partial<Pick<AnalyzeResponse, "inputs_checked" | "caption_baseline">>;
 }) {
   const theme = useTheme();
   const detected = r.categories.filter((c) => c.score > 0).length;
   const above = r.categories.filter((c) => c.above_threshold).length;
   const fired = new Set(r.categories.map((c) => c.rule_id).filter(Boolean)).size;
   const steps = [
-    { t: "Input", d: r.detector === "M1" ? "image" : r.detector === "M2" ? "caption" : "image + caption" },
-    { t: "Detector", d: `${r.detector} · ${r.mock ? "mock" : (r.model ?? "model")}` },
+    {
+      t: "Input",
+      d: r.inputs_checked?.length
+        ? r.inputs_checked.join(" + ")
+        : r.detector === "M1"
+          ? "image"
+          : r.detector === "M2"
+            ? "caption"
+            : "image + caption",
+    },
+    {
+      t: "Detector",
+      d: `${r.detector} · ${r.mock ? "mock" : (r.model ?? "model")}${r.caption_baseline ? " + caption keywords" : ""}`,
+    },
     { t: "Scores", d: `${detected} of ${r.categories.length} categories scored` },
     {
       t: "Thresholds",

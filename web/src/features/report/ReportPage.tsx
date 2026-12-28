@@ -1,4 +1,16 @@
-import { alpha, Alert, Box, Button, Card, CardContent, Grid, Typography, useTheme } from "@mui/material";
+import {
+  alpha,
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Grid,
+  Tab,
+  Tabs,
+  Typography,
+  useTheme,
+} from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, PenLine, Plus } from "lucide-react";
 import { useState } from "react";
@@ -9,12 +21,12 @@ import { PageHeader } from "../../components/common/PageHeader";
 import { Section } from "../../components/common/StatCard";
 import { EmptyState, ErrorState, LoadingState } from "../../components/common/States";
 import { getHistoryItem } from "../../services/historyService";
-import type { Action, CategoryResult, HistoryItem } from "../../types/api";
+import type { Action, CategoryResult, Finding, HistoryItem } from "../../types/api";
 import { ACTION_META, toneColor, USER_HEADLINE } from "../../utils/actions";
 import { dateTime } from "../../utils/format";
 import { DecisionPipeline } from "../results/DecisionPipeline";
 import { CaptionHighlights, ImageWithRegions } from "../results/Evidence";
-import { Comparison, EvidenceGroups, PolicyRecommendation, Predictions } from "./sections";
+import { Comparison, PolicyRecommendation, Predictions, ThingsToCheck } from "./sections";
 
 export function ReportPage() {
   const [params] = useSearchParams();
@@ -146,6 +158,7 @@ function LatestReport() {
   const { run, setRun, setDraft } = useAnalysisRun();
   const navigate = useNavigate();
   const [reviewed, setReviewed] = useState(false);
+  const [tab, setTab] = useState(0);
   if (!run)
     return (
       <>
@@ -208,17 +221,22 @@ function LatestReport() {
               role="status"
               sx={{ display: "flex", gap: 0.75, alignItems: "center", fontWeight: 600 }}
             >
-              <CheckCircle2 size={18} aria-hidden /> Marked as reviewed. Whether and how you post is up to
-              you.
+              <CheckCircle2 size={18} aria-hidden /> Marked as reviewed in this tab. Whether and how you post
+              is up to you.
             </Typography>
           ) : (
-            <Button
-              variant="contained"
-              onClick={() => setReviewed(true)}
-              startIcon={<CheckCircle2 size={16} />}
-            >
-              I have reviewed this
-            </Button>
+            <>
+              <Button
+                variant="contained"
+                onClick={() => setReviewed(true)}
+                startIcon={<CheckCircle2 size={16} />}
+              >
+                Mark as reviewed
+              </Button>
+              <Typography variant="body2" color="text.secondary">
+                Only a note for you in this tab: nothing is sent or saved.
+              </Typography>
+            </>
           )}
         </Box>
         {r.analysis_id && (
@@ -239,60 +257,105 @@ function LatestReport() {
               <CaptionHighlights caption={run.caption} findings={r.findings} />
             </Box>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-              {r.findings.some((f) => f.image_region || f.caption_spans.length)
-                ? "Boxes and marks show where the detector located a finding."
-                : "The detector returned no locations for this post, so nothing is marked."}
+              {locationNote(r.findings)}
             </Typography>
           </Section>
         </Grid>
         <Grid size={{ xs: 12, md: 7 }}>
-          <Section title="What was found" id="found">
-            <EvidenceGroups findings={r.findings} />
+          <Section title="Things to check" id="found">
+            <ThingsToCheck rows={r.categories} findings={r.findings} />
           </Section>
         </Grid>
       </Grid>
 
-      <Section title="1. What the detector predicted" id="predictions">
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-          Detector {r.detector}
-          {r.caption_baseline
-            ? " on the image; caption rows come from the keyword baseline (score 1 = a listed word was found)"
-            : ""}
-          . These are scores only; the recommendation comes from the written policy below.
-        </Typography>
-        <Predictions rows={r.categories} />
-      </Section>
-
-      <Section title="2. What the policy recommends" id="policy">
-        {r.policy_on ? (
-          <PolicyRecommendation
-            rows={r.categories}
-            findings={r.findings}
-            action={r.action}
-            policyVersion={r.policy_version}
-          />
-        ) : (
-          <Typography color="text.secondary">The policy was switched off for this check.</Typography>
-        )}
-      </Section>
-
-      <Section title="3. Image, caption and both together" id="comparison">
-        {r.comparison ? (
-          <Comparison views={r.comparison} />
-        ) : (
-          <Typography color="text.secondary">
-            {run.demo
-              ? "Not available in demonstration mode: no detector ran."
-              : "This check did not include the comparison."}
+      <Card component="section" aria-labelledby="details-h" sx={{ mb: 3 }}>
+        <Box sx={{ px: { xs: 2, sm: 2.5 }, pt: 2 }}>
+          <Typography variant="h2" id="details-h">
+            Details
           </Typography>
-        )}
-      </Section>
-
-      <Section title="4. How the recommendation was made" id="how">
-        <DecisionPipeline r={r} />
-      </Section>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+            The detector's scores and the policy's recommendation are kept apart: first what was predicted,
+            then which written rule turned it into a recommendation.
+          </Typography>
+        </Box>
+        <Tabs
+          value={tab}
+          onChange={(_, v: number) => setTab(v)}
+          variant="scrollable"
+          allowScrollButtonsMobile
+          aria-label="Report details"
+          sx={{ px: { xs: 1, sm: 1.5 }, borderBottom: 1, borderColor: "divider" }}
+        >
+          {DETAIL_TABS.map((t, i) => (
+            <Tab key={t} label={t} id={`detail-tab-${i}`} aria-controls={`detail-panel-${i}`} />
+          ))}
+        </Tabs>
+        <CardContent>
+          <div role="tabpanel" id="detail-panel-0" aria-labelledby="detail-tab-0" hidden={tab !== 0}>
+            {tab === 0 && (
+              <>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+                  Detector {r.detector}
+                  {r.caption_baseline
+                    ? " on the image; caption rows come from the keyword baseline (score 1 = a listed word was found)"
+                    : ""}
+                  . These are scores only; the recommendation comes from the written policy.
+                </Typography>
+                <Predictions rows={r.categories} />
+              </>
+            )}
+          </div>
+          <div role="tabpanel" id="detail-panel-1" aria-labelledby="detail-tab-1" hidden={tab !== 1}>
+            {tab === 1 &&
+              (r.policy_on ? (
+                <PolicyRecommendation
+                  rows={r.categories}
+                  findings={r.findings}
+                  action={r.action}
+                  policyVersion={r.policy_version}
+                />
+              ) : (
+                <Typography color="text.secondary">The policy was switched off for this check.</Typography>
+              ))}
+          </div>
+          <div role="tabpanel" id="detail-panel-2" aria-labelledby="detail-tab-2" hidden={tab !== 2}>
+            {tab === 2 &&
+              (r.comparison ? (
+                <Comparison views={r.comparison} />
+              ) : (
+                <Typography color="text.secondary">
+                  {run.demo
+                    ? "Not available in demonstration mode: no detector ran."
+                    : "This check did not include the comparison."}
+                </Typography>
+              ))}
+          </div>
+          <div role="tabpanel" id="detail-panel-3" aria-labelledby="detail-tab-3" hidden={tab !== 3}>
+            {tab === 3 && <DecisionPipeline r={r} />}
+          </div>
+        </CardContent>
+      </Card>
     </>
   );
+}
+
+const DETAIL_TABS = [
+  "1 · Detector predictions",
+  "2 · Policy recommendation",
+  "3 · Image vs caption",
+  "4 · How it was decided",
+];
+
+/** Say only what the API located: boxes on the image, marked words in the caption, or nothing. */
+function locationNote(findings: Finding[]): string {
+  const boxes = findings.some((f) => f.image_region);
+  const words = findings.some((f) => f.caption_spans.length);
+  if (boxes && words)
+    return "Boxes on the image and marked words in the caption show where a finding was located.";
+  if (boxes) return "Boxes on the image show where a finding was located.";
+  if (words)
+    return "Marked words in the caption are the ones that matched. The image check gives no locations, so nothing is drawn on the image.";
+  return "The detector returned no locations for this post, so nothing is marked.";
 }
 
 function fromHistory(item: HistoryItem): CategoryResult[] {

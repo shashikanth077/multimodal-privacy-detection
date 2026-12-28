@@ -1,6 +1,6 @@
 import { Box, Drawer } from "@mui/material";
 import { useEffect, useState } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, ScrollRestoration, useLocation } from "react-router-dom";
 import { tokens } from "../../theme/tokens";
 import { isActive, NAV } from "./nav";
 import { Sidebar } from "./Sidebar";
@@ -46,6 +46,8 @@ export function ResearchShell() {
           sx={{ p: { xs: 2, sm: 3 }, maxWidth: 1280, width: "100%", mx: "auto" }}
         >
           <Outlet />
+          {/* new page → top (the report must open at its recommendation); back keeps the position */}
+          <ScrollRestoration />
         </Box>
       </Box>
     </Box>

@@ -6,6 +6,7 @@ import {
   Card,
   CardContent,
   Checkbox,
+  Chip,
   FormControlLabel,
   Grid,
   TextField,
@@ -13,7 +14,7 @@ import {
 } from "@mui/material";
 import { useMutation } from "@tanstack/react-query";
 import { alpha, useTheme } from "@mui/material/styles";
-import { EyeOff, Lock, ShieldCheck, Trash2 } from "lucide-react";
+import { EyeOff, Lock, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
@@ -26,6 +27,7 @@ import { ApiError, MAX_CAPTION_CHARS } from "../../services/apiClient";
 import type { AnalyzeRequest } from "../../types/api";
 import { analysisSchema } from "../../utils/validation";
 import { demoResult } from "../analysis/demoResult";
+import { EXAMPLES, type Example, exampleImage } from "./examples";
 import { PostCard } from "./PostCard";
 import { ProcessingSteps } from "./ProcessingSteps";
 import { checkSteps, userVariant } from "./steps";
@@ -97,6 +99,16 @@ export function CheckPage() {
     }
   });
 
+  const [exampleError, setExampleError] = useState(false);
+  const applyExample = async (ex: Example) => {
+    const file = await exampleImage(ex);
+    if (!file) return setExampleError(true);
+    setExampleError(false);
+    check.reset();
+    form.setValue("image", file, { shouldValidate: true });
+    form.setValue("caption", ex.caption, { shouldValidate: true });
+  };
+
   const clear = () => {
     form.reset({ image: null, caption: "" });
     setDraft({ image: null, caption: "" });
@@ -157,6 +169,46 @@ export function CheckPage() {
         <Grid size={{ xs: 12, md: 7 }}>
           <Card>
             <CardContent>
+              <Box
+                role="group"
+                aria-labelledby="examples-h"
+                sx={{
+                  mb: 2,
+                  p: 1.5,
+                  borderRadius: 3,
+                  border: 1,
+                  borderStyle: "dashed",
+                  borderColor: alpha(theme.palette.primary.main, 0.3),
+                  bgcolor: alpha(theme.palette.primary.main, 0.03),
+                }}
+              >
+                <Typography
+                  id="examples-h"
+                  variant="body2"
+                  sx={{ fontWeight: 650, display: "flex", alignItems: "center", gap: 0.75 }}
+                >
+                  <Sparkles size={16} aria-hidden /> No photo at hand? Try an invented example
+                </Typography>
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 1 }}>
+                  {EXAMPLES.map((ex) => (
+                    <Chip
+                      key={ex.id}
+                      label={ex.label}
+                      variant="outlined"
+                      onClick={() => void applyExample(ex)}
+                      disabled={check.isPending}
+                    />
+                  ))}
+                </Box>
+                <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1 }}>
+                  Plain cards with made-up text, drawn in your browser. No real person, nothing downloaded.
+                </Typography>
+                {exampleError && (
+                  <Typography variant="caption" color="error" component="p">
+                    This browser cannot draw the example picture; add your own image instead.
+                  </Typography>
+                )}
+              </Box>
               <Box component="form" noValidate onSubmit={onSubmit} aria-label="Your post">
                 <Controller
                   control={form.control}
@@ -240,12 +292,11 @@ export function CheckPage() {
               This app does not publish. Nothing you add here is posted anywhere.
             </Assurance>
             <Assurance icon={<Lock size={16} />}>
-              The image and caption are checked in memory and are not stored or logged. Reloading the page
-              clears them.
+              Checked in memory, never stored or logged. Reloading the page clears it.
             </Assurance>
             <Assurance icon={<Trash2 size={16} />}>
               {historyOn
-                ? "Only if you tick the box, My Checks keeps the scores and the recommendation, never the post. The scores still show which categories were flagged (for example health), and a caption rule id shows the caption matched a listed word. Entries expire after the retention period shown there, and you can delete them at any time."
+                ? "Only if you tick the box: My Checks keeps the scores and the recommendation (they show which categories were flagged, e.g. health), never the post. Entries expire, and you can delete them."
                 : "My Checks is switched off on this server, so nothing about your check is kept."}
             </Assurance>
           </Box>
