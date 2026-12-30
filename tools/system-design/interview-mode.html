@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mock Interview Drill &amp; Cheat Sheets · System Design Handbook</title>
+  <meta name="description" content="Active-recall system design mock interview flashcard drill with timer, rubric checklist, and comparison cheat sheets.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="sd-topbar"></div>
+
+  <main class="container">
+    <section class="hero" style="padding: 20px 24px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
+        <div>
+          <div class="hero-eyebrow">Active Recall &amp; Rapid Revision</div>
+          <h1 style="font-size:1.8rem;">Mock Interview Drill &amp; Comparison Cheat Sheets</h1>
+          <p style="margin:6px 0 0; max-width:780px; font-size:14.5px;">
+            Practice answering scenario prompts out loud or in the scratchpad before revealing the senior rubric.
+            Scroll down for side-by-side comparison matrices (L4 vs L7 vs API Gateway, DR RTO/RPO tiers, Deployment strategies).
+          </p>
+        </div>
+        <button type="button" class="btn btn-sm" id="btn-reset-progress">Reset Saved Progress</button>
+      </div>
+    </section>
+
+    <!-- Interactive Mock Interview Card -->
+    <section class="card" style="margin-bottom: 28px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding-bottom:14px; border-bottom:1px solid var(--line);">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <label for="drill-deck" style="font-size:13px; font-weight:650;">Deck:</label>
+          <select id="drill-deck" class="select-input" style="width:auto;">
+            <option value="all">All 60 Scenarios</option>
+            <option value="todo">Unmastered Only</option>
+            <option value="bookmarked">★ Bookmarked Only</option>
+            <option value="1">Ch 1 · Load Balancing Core (Q1–Q10)</option>
+            <option value="2">Ch 2 · HA &amp; Failure Modes (Q11–Q20)</option>
+            <option value="3">Ch 3 · 100k RPS &amp; Spikes (Q21–Q30)</option>
+            <option value="4">Ch 4 · Routing &amp; Deployments (Q31–Q40)</option>
+            <option value="5">Ch 5 · Resilience &amp; State (Q41–Q50)</option>
+            <option value="6">Ch 6 · AWS Playbook (Q51–Q60)</option>
+          </select>
+          <button type="button" class="btn btn-sm" id="btn-shuffle">🔀 Random Question</button>
+        </div>
+
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span class="badge mono" id="timer-readout" style="font-size:13px;">⏱ 02:00</span>
+          <button type="button" class="btn btn-sm" id="btn-timer">Start 2m Timer</button>
+        </div>
+      </div>
+
+      <div id="drill-stage" style="padding-top: 18px;"></div>
+    </section>
+
+    <!-- High-Yield Comparison Cheat Sheets -->
+    <section style="margin-bottom: 28px;">
+      <h2 style="margin-bottom: 12px;">Cheat Sheet 1 · Traffic Layers Compared (NLB vs ALB vs API Gateway vs CloudFront)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>AWS NLB (Layer 4)</th>
+              <th>AWS ALB (Layer 7)</th>
+              <th>Amazon API Gateway</th>
+              <th>Amazon CloudFront CDN</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>OSI Layer &amp; Protocols</strong></td>
+              <td>L4 TCP, UDP, TLS passthrough</td>
+              <td>L7 HTTP/1.1, HTTP/2, gRPC, WebSockets</td>
+              <td>L7 REST, HTTP, WebSocket APIs</td>
+              <td>Global Edge HTTP/1.1, HTTP/2, HTTP/3</td>
+            </tr>
+            <tr>
+              <td><strong>Routing Granularity</strong></td>
+              <td>IP + Port 5-tuple (connection-level)</td>
+              <td>Path, Host, Header, Query, Weighted TG</td>
+              <td>Auth/Usage Plan, Stage, Schema, Lambda/VPC</td>
+              <td>600+ Global PoPs, Cache-Behavior Paths</td>
+            </tr>
+            <tr>
+              <td><strong>Typical Latency Added</strong></td>
+              <td>~0.1–0.3 ms (ultra-low)</td>
+              <td>~1–2 ms</td>
+              <td>~5–15 ms (hard 29s timeout)</td>
+              <td>Edge hit &lt;15 ms worldwide</td>
+            </tr>
+            <tr>
+              <td><strong>Best Used For</strong></td>
+              <td>Static Elastic IPs, C10M raw TCP/UDP, gaming/IoT</td>
+              <td>Microservices (Node/Python), Canary, OIDC, WAF</td>
+              <td>External B2B partner API keys, quotas &amp; monetization</td>
+              <td>React SPA assets, public GET micro-caching, edge WAF/DDoS</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <h2 style="margin-bottom: 12px;">Cheat Sheet 2 · Zero-Downtime Deployments</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Strategy</th>
+                <th>Rollback Speed</th>
+                <th>Extra Infra Cost</th>
+                <th>Key Watch-Out</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Rolling Update</strong></td>
+                <td>Slow (minutes to re-roll)</td>
+                <td>Low (+10–25% batch)</td>
+                <td>v1 &amp; v2 run mixed; needs SIGTERM drain</td>
+              </tr>
+              <tr>
+                <td><strong>Blue-Green (Q32)</strong></td>
+                <td>Instant (&lt;2s ALB flip)</td>
+                <td>2× fleet during soak</td>
+                <td>2× temporary MySQL connections (use RDS Proxy!)</td>
+              </tr>
+              <tr>
+                <td><strong>Canary 90/10 (Q31)</strong></td>
+                <td>Instant (set v2 weight=0)</td>
+                <td>Minimal (+5–10% canary)</td>
+                <td>Scope CloudWatch 5xx alarms to v2 Target Group!</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <h2 style="margin-bottom: 12px;">Cheat Sheet 3 · Latency &amp; Capacity Numbers</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Operation / Component</th>
+                <th>Typical Number to Cite in Interviews</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>In-VPC ElastiCache Redis GET / Lua</td>
+                <td><code>0.3 – 0.8 ms</code> (~100k+ ops/s per shard)</td>
+              </tr>
+              <tr>
+                <td>Same-Region Cross-AZ Network Hop</td>
+                <td><code>0.6 – 1.2 ms</code> ($0.01/GB each direction)</td>
+              </tr>
+              <tr>
+                <td>Indexed RDS MySQL Point Read / Commit</td>
+                <td><code>1.5 – 6 ms</code> (~64–160 optimal active threads)</td>
+              </tr>
+              <tr>
+                <td>Cross-Continent RTT (India ↔ US-East)</td>
+                <td><code>190 – 230 ms</code> (speed-of-light physics!)</td>
+              </tr>
+              <tr>
+                <td>RDS Multi-AZ Failover / Aurora Global DR</td>
+                <td><code>RPO = 0, RTO ~35–60s</code> / Global <code>RPO &lt;1s</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="shell.js"></script>
+  <script src="data-part1.js"></script>
+  <script src="data-part2.js"></script>
+  <script>
+    SDShell.mountShell("drill");
+
+    let deck = [];
+    let currentIdx = 0;
+    let revealed = false;
+    let timerSec = 120;
+    let timerHandle = null;
+
+    function rebuildDeck() {
+      const sel = document.getElementById("drill-deck").value;
+      const st = SDShell.loadState();
+      const all = window.SD_QUESTIONS || [];
+
+      if (sel === "todo") {
+        deck = all.filter(function (q) { return !st.mastered.includes(q.id); });
+      } else if (sel === "bookmarked") {
+        deck = all.filter(function (q) { return st.bookmarks.includes(q.id); });
+      } else if (sel === "all") {
+        deck = all.slice();
+      } else {
+        deck = all.filter(function (q) { return String(q.chapter) === sel; });
+      }
+      currentIdx = 0;
+      revealed = false;
+      renderDrillCard();
+    }
+
+    function renderDrillCard() {
+      const host = document.getElementById("drill-stage");
+      if (!deck.length) {
+        host.innerHTML =
+          '<div style="text-align:center; padding:24px;">' +
+          '  <h3>No questions left in this filtered deck!</h3>' +
+          '  <p style="margin-top:6px;">Switch the deck dropdown above to "All 60 Scenarios" or another chapter.</p>' +
+          '</div>';
+        return;
+      }
+
+      const q = deck[currentIdx % deck.length];
+      const isMast = SDShell.isMastered(q.id);
+
+      const rubricChecklist = (q.rubric || []).map(function (r, idx) {
+        return (
+          '<label style="display:flex; align-items:flex-start; gap:8px; margin-bottom:7px; cursor:pointer; font-size:14px;">' +
+          '  <input type="checkbox" style="margin-top:4px;">' +
+          '  <span>' + SDShell.escapeHtml(r) + '</span>' +
+          '</label>'
+        );
+      }).join("");
+
+      host.innerHTML =
+        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">' +
+        '  <div style="display:flex; gap:8px; align-items:center;">' +
+        '    <span class="q-num">Q' + q.id + '</span>' +
+        '    <span class="badge badge-brand">Card ' + (currentIdx + 1) + ' of ' + deck.length + '</span>' +
+        '    <span class="badge">' + SDShell.escapeHtml(q.layer) + '</span>' +
+             (isMast ? '<span class="badge badge-ok">✓ Mastered</span>' : '') +
+        '  </div>' +
+        '  <a href="chapters.html#q-' + q.id + '" style="font-size:13px;">Open Full Chapter Entry →</a>' +
+        '</div>' +
+        '<h2 style="font-size:1.35rem; margin-bottom:14px;">' + SDShell.escapeHtml(q.q) + '</h2>' +
+        '<textarea id="drill-scratchpad" rows="3" placeholder="Jot your 3 key architectural bullet points before revealing the answer…" style="width:100%; font:inherit; font-size:14px; padding:10px 12px; border-radius:8px; border:1px solid var(--line-strong); background:var(--bg); color:var(--ink); margin-bottom:12px;"></textarea>' +
+        (!revealed
+          ? '<div style="display:flex; gap:10px; flex-wrap:wrap;">' +
+            '  <button type="button" class="btn btn-primary" id="btn-reveal">Reveal Answer &amp; Senior Rubric</button>' +
+            '  <button type="button" class="btn" id="btn-prev">← Prev</button>' +
+            '  <button type="button" class="btn" id="btn-next">Skip / Next →</button>' +
+            '</div>'
+          : '<div class="tldr-box" style="margin-top:4px;">' +
+            '  <span class="tldr-label">Key Concept: ' + SDShell.escapeHtml(q.concept) + ' · Model Answer</span>' +
+               SDShell.escapeHtml(q.tldr) +
+            '</div>' +
+            '<div class="flow-diagram">' + SDShell.escapeHtml(q.flow) + '</div>' +
+            '<div class="detail-panel" style="margin-bottom:12px;">' +
+            '  <h4>Self-Grade Checklist — Did You Cover These 3 Pillars?</h4>' +
+               rubricChecklist +
+            '</div>' +
+            '<div class="pitfall-box" style="margin-bottom:14px;"><strong>Follow-Up Curveball:</strong> ' + SDShell.escapeHtml(q.pitfalls) + '</div>' +
+            '<div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">' +
+            '  <div style="display:flex; gap:8px;">' +
+            '    <button type="button" class="btn" id="btn-prev">← Prev</button>' +
+            '    <button type="button" class="btn" id="btn-next">Review Later (Next) →</button>' +
+            '  </div>' +
+            '  <button type="button" class="btn btn-primary" id="btn-master-next">' +
+                 (isMast ? "Keep Mastered & Next →" : "✓ Mark Mastered & Next →") +
+            '  </button>' +
+            '</div>');
+
+      const revBtn = document.getElementById("btn-reveal");
+      if (revBtn) revBtn.onclick = function () { revealed = true; renderDrillCard(); };
+
+      const prevBtn = document.getElementById("btn-prev");
+      if (prevBtn) prevBtn.onclick = function () {
+        currentIdx = (currentIdx - 1 + deck.length) % deck.length;
+        revealed = false;
+        resetTimer(false);
+        renderDrillCard();
+      };
+
+      const nextBtn = document.getElementById("btn-next");
+      if (nextBtn) nextBtn.onclick = function () {
+        currentIdx = (currentIdx + 1) % deck.length;
+        revealed = false;
+        resetTimer(false);
+        renderDrillCard();
+      };
+
+      const mastNext = document.getElementById("btn-master-next");
+      if (mastNext) mastNext.onclick = function () {
+        if (!SDShell.isMastered(q.id)) SDShell.toggleMastered(q.id);
+        currentIdx = (currentIdx + 1) % deck.length;
+        revealed = false;
+        resetTimer(false);
+        renderDrillCard();
+      };
+    }
+
+    function updateTimerUI() {
+      const m = String(Math.floor(timerSec / 60)).padStart(2, "0");
+      const s = String(timerSec % 60).padStart(2, "0");
+      const el = document.getElementById("timer-readout");
+      el.textContent = "⏱ " + m + ":" + s;
+      el.className = "badge mono " + (timerSec <= 20 ? "badge-danger" : "");
+    }
+
+    function resetTimer(startImmediately) {
+      if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
+      timerSec = 120;
+      updateTimerUI();
+      document.getElementById("btn-timer").textContent = startImmediately ? "Pause Timer" : "Start 2m Timer";
+      if (startImmediately) {
+        timerHandle = setInterval(function () {
+          if (timerSec > 0) {
+            timerSec -= 1;
+            updateTimerUI();
+          } else {
+            clearInterval(timerHandle);
+            timerHandle = null;
+          }
+        }, 1000);
+      }
+    }
+
+    document.getElementById("btn-timer").addEventListener("click", function () {
+      if (timerHandle) {
+        clearInterval(timerHandle);
+        timerHandle = null;
+        document.getElementById("btn-timer").textContent = "Resume Timer";
+      } else {
+        resetTimer(true);
+      }
+    });
+
+    document.getElementById("drill-deck").addEventListener("change", rebuildDeck);
+    document.getElementById("btn-shuffle").addEventListener("click", function () {
+      if (!deck.length) return;
+      currentIdx = Math.floor(Math.random() * deck.length);
+      revealed = false;
+      resetTimer(false);
+      renderDrillCard();
+    });
+
+    document.getElementById("btn-reset-progress").addEventListener("click", function () {
+      if (window.confirm("Reset all mastered checkmarks, bookmarks, and notes?")) {
+        SDShell.resetProgress();
+        rebuildDeck();
+      }
+    });
+
+    rebuildDeck();
+  </script>
+</body>
+</html>

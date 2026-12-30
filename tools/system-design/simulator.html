@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live Load Balancer &amp; Failure Simulator · System Design Handbook</title>
+  <meta name="description" content="Hands-on interactive AWS load balancer simulator: experiment with Round Robin, Least Connections, Weighted routing, Canary deployments, server crashes, connection draining, Redis session failover, and RDS Proxy.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="sd-topbar"></div>
+
+  <main class="container">
+    <section class="hero" style="padding: 20px 24px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
+        <div>
+          <div class="hero-eyebrow">Interactive Chaos &amp; Traffic Lab</div>
+          <h1 style="font-size:1.75rem;">Live Load Balancing, Failover &amp; Scaling Simulator</h1>
+          <p style="margin:6px 0 0; max-width:780px; font-size:14.5px;">
+            Pick a scenario preset or flip live controls to see how routing algorithms, health checks, connection draining,
+            Redis sessions, rate limiters, and RDS Proxy behave under real failures and 10× traffic spikes.
+          </p>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button type="button" class="btn btn-sm" id="sim-pause-btn">⏸ Pause</button>
+          <button type="button" class="btn btn-sm" id="sim-reset-btn">↺ Reset Healthy</button>
+        </div>
+      </div>
+
+      <!-- 1-Click Scenario Presets -->
+      <div style="margin-top:14px;">
+        <div style="font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">
+          1-Click Interview Scenario Presets:
+        </div>
+        <div class="chip-row" id="preset-bar">
+          <button type="button" class="chip active" data-preset="round-robin">Q1/Q5 · Round Robin</button>
+          <button type="button" class="chip" data-preset="least-conn">Q3/Q6 · Slow Server + Least-Conn</button>
+          <button type="button" class="chip" data-preset="weighted">Q4 · Weighted Capacities</button>
+          <button type="button" class="chip" data-preset="server-crash">Q2/Q16 · Crash &amp; Health Eviction</button>
+          <button type="button" class="chip" data-preset="draining">Q40 · SIGTERM Connection Draining</button>
+          <button type="button" class="chip" data-preset="sticky-failover">Q7/Q42/Q46 · Sticky vs Redis Failover</button>
+          <button type="button" class="chip" data-preset="canary">Q31/Q33/Q55 · 90/10 Canary Split</button>
+          <button type="button" class="chip" data-preset="flash-sale">Q23/Q27/Q48 · 10× Spike + RDS Proxy</button>
+          <button type="button" class="chip" data-preset="all-down">Q15 · All Down (ALB Fail-Open)</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="sim-grid">
+      <!-- Left Controls Panel -->
+      <aside class="card">
+        <div class="control-group">
+          <div class="control-label">
+            <label for="ctrl-algo">LB Routing Algorithm</label>
+          </div>
+          <select id="ctrl-algo" class="select-input">
+            <option value="rr">Round Robin (Q5)</option>
+            <option value="lor">Least Outstanding Requests (Q6)</option>
+            <option value="wrr">Weighted Round Robin (Q4)</option>
+            <option value="sticky">Sticky Cookie / IP Hash (Q7)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <label for="ctrl-rps">Incoming Traffic Load</label>
+            <span class="mono" id="lbl-rps">24 req/s</span>
+          </div>
+          <input type="range" id="ctrl-rps" min="6" max="120" step="2" value="24">
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <label for="ctrl-canary">Canary v2 Traffic Weight (S4)</label>
+            <span class="mono" id="lbl-canary">0% v2</span>
+          </div>
+          <input type="range" id="ctrl-canary" min="0" max="100" step="5" value="0">
+          <div style="font-size:12px; color:var(--muted); margin-top:4px;">Splits traffic between Stable v1 (S1–S3) and Canary v2 (S4) via Weighted Target Groups.</div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label"><span>State &amp; Database Protections</span></div>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13.5px; margin-bottom:8px; cursor:pointer;">
+            <input type="checkbox" id="ctrl-redis" checked>
+            <span>ElastiCache Redis Sessions (Q42)</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13.5px; margin-bottom:8px; cursor:pointer;">
+            <input type="checkbox" id="ctrl-proxy" checked>
+            <span>AWS RDS Proxy Multiplexing (Q48)</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13.5px; cursor:pointer;">
+            <input type="checkbox" id="ctrl-ratelimit">
+            <span>WAF / Token-Bucket Rate Limit (Q27)</span>
+          </label>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label"><span>Quick Chaos Injections</span></div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
+            <button type="button" class="btn btn-sm btn-danger" id="btn-crash-s2">⚡ Crash S2</button>
+            <button type="button" class="btn btn-sm" id="btn-slow-s3">🐢 Slow S3 (8×)</button>
+            <button type="button" class="btn btn-sm" id="btn-drain-s1">⏳ Drain S1</button>
+            <button type="button" class="btn btn-sm" id="btn-spike">🔥 10× Spike</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Visual Canvas + Live Telemetry + Per-Server Cards -->
+      <section>
+        <!-- Live Lesson Banner -->
+        <div class="tldr-box" id="sim-lesson-banner" style="margin-top:0; margin-bottom:14px;"></div>
+
+        <!-- Live Metrics Readout -->
+        <div class="metric-strip">
+          <div class="metric-tile">
+            <div class="val" id="m-ok">100%</div>
+            <div class="lbl">HTTP 200 Success</div>
+          </div>
+          <div class="metric-tile">
+            <div class="val" id="m-p95">18 ms</div>
+            <div class="lbl">Est. P95 Latency</div>
+          </div>
+          <div class="metric-tile">
+            <div class="val" id="m-err">0</div>
+            <div class="lbl">502/503 Errors</div>
+          </div>
+          <div class="metric-tile">
+            <div class="val" id="m-429">0</div>
+            <div class="lbl">429 Shed / Blocked</div>
+          </div>
+          <div class="metric-tile">
+            <div class="val" id="m-db">14 / 150</div>
+            <div class="lbl">MySQL Connections</div>
+          </div>
+        </div>
+
+        <!-- Animated Traffic Canvas -->
+        <div class="card" style="padding: 12px; margin-bottom: 14px;">
+          <canvas id="sim-canvas" width="840" height="340" style="width:100%; height:auto; display:block; border-radius:8px;"></canvas>
+        </div>
+
+        <!-- Individual Backend Target Controls -->
+        <div class="grid-2" id="servers-panel"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="shell.js"></script>
+  <script>
+    SDShell.mountShell("simulator");
+
+    const canvas = document.getElementById("sim-canvas");
+    const ctx = canvas.getContext("2d");
+
+    const state = {
+      paused: false,
+      algo: "rr",
+      rps: 24,
+      canaryPct: 0,
+      useRedis: true,
+      useRdsProxy: true,
+      useRateLimit: false,
+      rrIndex: 0,
+      wrrCursor: 0,
+      totalCompleted: 0,
+      totalErrors: 0,
+      total429: 0,
+      recentResults: [], // { ok: bool, latency: ms }
+      packets: [],
+      spawnCarry: 0,
+      tokenBucket: 45,
+      lesson: "",
+      servers: [
+        { id: 1, name: "Node-1 (AZ-a)", version: "v1", weight: 2, speedMs: 22, status: "healthy", healthFails: 0, active: 0, served: 0, y: 62 },
+        { id: 2, name: "Node-2 (AZ-b)", version: "v1", weight: 2, speedMs: 22, status: "healthy", healthFails: 0, active: 0, served: 0, y: 142 },
+        { id: 3, name: "Node-3 (AZ-c)", version: "v1", weight: 2, speedMs: 22, status: "healthy", healthFails: 0, active: 0, served: 0, y: 222 },
+        { id: 4, name: "Node-4 (Canary)", version: "v2", weight: 2, speedMs: 20, status: "healthy", healthFails: 0, active: 0, served: 0, y: 300 }
+      ]
+    };
+
+    function setLesson(title, body, qLinks) {
+      const links = (qLinks || []).map(function (q) {
+        return '<a class="badge" href="chapters.html#q-' + q + '">Read Q' + q + ' →</a>';
+      }).join(" ");
+      document.getElementById("sim-lesson-banner").innerHTML =
+        '<span class="tldr-label">' + SDShell.escapeHtml(title) + '</span>' +
+        '<div>' + SDShell.escapeHtml(body) + '</div>' +
+        (links ? '<div style="margin-top:7px; display:flex; gap:6px; flex-wrap:wrap;">' + links + '</div>' : '');
+    }
+
+    function resetHealthy() {
+      state.servers.forEach(function (s, idx) {
+        s.status = "healthy";
+        s.healthFails = 0;
+        s.weight = 2;
+        s.speedMs = idx === 3 ? 20 : 22;
+        s.active = 0;
+      });
+      state.packets = [];
+      state.totalErrors = 0;
+      state.total429 = 0;
+      state.recentResults = [];
+      renderServerCards();
+    }
+
+    const PRESETS = {
+      "round-robin": function () {
+        resetHealthy();
+        state.algo = "rr"; state.rps = 24; state.canaryPct = 0;
+        state.useRedis = true; state.useRdsProxy = true; state.useRateLimit = false;
+        setLesson(
+          "Q1 & Q5 · Round Robin Across 3 Healthy Multi-AZ Targets",
+          "AWS ALB cycles requests evenly (Node-1 → Node-2 → Node-3) across private subnets while Canary v2 sits at 0% standby weight.",
+          [1, 5, 51, 53]
+        );
+      },
+      "least-conn": function () {
+        resetHealthy();
+        state.servers[2].speedMs = 190; // Node-3 is 8x slower!
+        state.algo = "lor"; state.rps = 38; state.canaryPct = 0;
+        setLesson(
+          "Q3, Q6 & Q26 · Degraded Slow Server (Node-3 = 190ms) + Least Outstanding Requests",
+          "Node-3 is experiencing an 8× slowdown. Notice how Least Outstanding Requests naturally routes around Node-3's busy queue! Try switching the dropdown to 'Round Robin' to watch Node-3 pile up and spike P95 latency.",
+          [3, 6, 26]
+        );
+      },
+      "weighted": function () {
+        resetHealthy();
+        state.servers[0].weight = 4; // 8 vCPU
+        state.servers[1].weight = 2; // 4 vCPU
+        state.servers[2].weight = 1; // 2 vCPU
+        state.algo = "wrr"; state.rps = 36; state.canaryPct = 0;
+        setLesson(
+          "Q4 & Q43 · Weighted Round Robin (4 : 2 : 1 Hardware Capacities)",
+          "Node-1 (weight 4) receives 4/7ths of traffic, Node-2 (weight 2) receives 2/7ths, and smaller Node-3 (weight 1) receives 1/7th.",
+          [4, 43]
+        );
+      },
+      "server-crash": function () {
+        resetHealthy();
+        state.algo = "rr"; state.rps = 32; state.canaryPct = 0;
+        state.servers[1].status = "crashed"; // crashes before health check finishes
+        state.servers[1].healthFails = 0;
+        setLesson(
+          "Q2, Q16 & Q59 · Backend Crash & Health-Check Eviction Window",
+          "Node-2 just crashed! Watch a few packets hit 502 Bad Gateway during the active health-check detection window until 2 failed /healthz probes mark Node-2 UNHEALTHY and shift 100% of traffic to Node-1 & Node-3.",
+          [2, 16, 45, 59]
+        );
+      },
+      "draining": function () {
+        resetHealthy();
+        state.algo = "lor"; state.rps = 34; state.canaryPct = 15;
+        state.servers[0].status = "draining";
+        state.servers[0].active = 5;
+        setLesson(
+          "Q40 · Graceful Shutdown & Connection Draining (SIGTERM)",
+          "Node-1 received SIGTERM for deployment: ALB immediately stops sending NEW packets to Node-1 while allowing in-flight active requests to complete cleanly—resulting in ZERO 502 errors!",
+          [32, 40]
+        );
+      },
+      "sticky-failover": function () {
+        resetHealthy();
+        state.algo = "sticky"; state.rps = 30; state.canaryPct = 0;
+        state.useRedis = false;
+        state.servers[0].status = "crashed";
+        setLesson(
+          "Q7, Q42 & Q46 · Sticky Sessions + Server Crash (Local RAM vs ElastiCache Redis)",
+          "ElastiCache Redis is unchecked (local RAM sessions only) and Node-1 crashed! Users re-routed from Node-1 suffer lost carts/sessions (red errors). Check 'ElastiCache Redis Sessions' on the left to achieve zero-loss failover!",
+          [7, 42, 46]
+        );
+      },
+      "canary": function () {
+        resetHealthy();
+        state.algo = "lor"; state.rps = 36; state.canaryPct = 10;
+        setLesson(
+          "Q31, Q33 & Q55 · 90% Stable (v1) / 10% Canary (v2) Weighted Target Groups",
+          "10% of live requests route to green Canary Node-4 (v2). Drag the Canary slider up toward 100% to perform a progressive Blue-Green / Canary rollout.",
+          [31, 32, 33, 55]
+        );
+      },
+      "flash-sale": function () {
+        resetHealthy();
+        state.algo = "lor"; state.rps = 108; state.canaryPct = 20;
+        state.useRateLimit = true; state.useRdsProxy = true; state.useRedis = true;
+        setLesson(
+          "Q23, Q27 & Q48 · 10× Flash-Sale Spike with Rate Limiting & RDS Proxy",
+          "Traffic surged to 108 req/s! Edge rate limiting sheds excess burst (429 amber) while RDS Proxy multiplexes backend sockets onto a safe MySQL pool. Try unchecking 'AWS RDS Proxy' on the left to watch MySQL connections saturate!",
+          [13, 21, 23, 27, 44, 48]
+        );
+      },
+      "all-down": function () {
+        resetHealthy();
+        state.rps = 22; state.canaryPct = 0;
+        state.servers[0].status = "unhealthy";
+        state.servers[1].status = "unhealthy";
+        state.servers[2].status = "unhealthy";
+        setLesson(
+          "Q12, Q15 & Q20 · All Targets Unhealthy (AWS ALB Fail-Open Behavior)",
+          "0 targets in v1 are healthy: AWS ALB enters Fail-Open mode and tries all targets anyway, returning 503 until CloudFront/Route 53 fails over to DR or an instance recovers. Click 'Recover' on any server card below!",
+          [12, 15, 20]
+        );
+      },
+      "multi-az": function () {
+        PRESETS["round-robin"]();
+        setLesson(
+          "Q19 & Q53 · Multi-AZ Resilience Across AZ-a, AZ-b & AZ-c",
+          "Traffic spreads across 3 independent Availability Zones with N+1 spare capacity. Click 'Crash S2' to simulate losing AZ-b without dropping steady-state availability.",
+          [19, 53]
+        );
+      },
+      "path-routing": function () {
+        resetHealthy();
+        state.canaryPct = 25; state.rps = 34;
+        setLesson(
+          "Q25, Q34 & Q54 · Microservice Isolation via ALB Path-Based Listener Rules",
+          "ALB routes /api/* traffic to the Node.js pool (S1–S3) and /api/ml/* to the isolated bulkhead pool (S4), preventing heavy endpoints from starving core checkout.",
+          [25, 34, 35, 39, 54]
+        );
+      },
+      "geo-routing": function () {
+        PRESETS["round-robin"]();
+        setLesson(
+          "Q28, Q36, Q57 & Q60 · Global Edge + Regional ALB Distribution",
+          "Route 53 steers users to their lowest-latency healthy regional ALB while CloudFront + ElastiCache Redis keep 90%+ of reads local.",
+          [28, 36, 49, 57, 60]
+        );
+      }
+    };
+
+    function syncControlsFromState() {
+      document.getElementById("ctrl-algo").value = state.algo;
+      document.getElementById("ctrl-rps").value = state.rps;
+      document.getElementById("lbl-rps").textContent = state.rps + " req/s";
+      document.getElementById("ctrl-canary").value = state.canaryPct;
+      document.getElementById("lbl-canary").textContent = state.canaryPct + "% v2";
+      document.getElementById("ctrl-redis").checked = state.useRedis;
+      document.getElementById("ctrl-proxy").checked = state.useRdsProxy;
+      document.getElementById("ctrl-ratelimit").checked = state.useRateLimit;
+    }
+
+    function applyPreset(name) {
+      const fn = PRESETS[name] || PRESETS["round-robin"];
+      fn();
+      syncControlsFromState();
+      renderServerCards();
+      document.querySelectorAll("#preset-bar .chip").forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-preset") === name);
+      });
+    }
+
+    /* Health Check Periodic Ticker (every 1.6s simulates 5s ALB /healthz probe) */
+    setInterval(function () {
+      if (state.paused) return;
+      let changed = false;
+      state.servers.forEach(function (s) {
+        if (s.status === "crashed") {
+          s.healthFails += 1;
+          if (s.healthFails >= 2) {
+            s.status = "unhealthy"; // Evicted after UnhealthyThreshold = 2!
+            s.active = 0;
+            changed = true;
+          }
+        }
+      });
+      if (changed) renderServerCards();
+    }, 1600);
+
+    /* Pick backend server according to configured ALB algorithm */
+    function chooseTarget() {
+      const canaryRoll = Math.random() * 100 < state.canaryPct;
+      if (canaryRoll && state.servers[3].status !== "unhealthy" && state.servers[3].status !== "draining") {
+        return { server: state.servers[3], isCanary: true, stickyLost: false };
+      }
+
+      const v1Pool = state.servers.slice(0, 3);
+      // Routable targets are those ALB currently believes are healthy (note: 'crashed' hasn't been evicted yet!)
+      let routable = v1Pool.filter(function (s) {
+        return s.status === "healthy" || s.status === "crashed";
+      });
+
+      // AWS ALB Fail-Open when 0 targets are healthy!
+      let failOpen = false;
+      if (routable.length === 0) {
+        routable = v1Pool;
+        failOpen = true;
+      }
+
+      if (state.algo === "sticky") {
+        const clientBucket = Math.floor(Math.random() * 3); // user originally pinned to S1/S2/S3
+        const preferred = v1Pool[clientBucket];
+        if (routable.includes(preferred) && !failOpen) {
+          return { server: preferred, isCanary: false, stickyLost: false };
+        }
+        // Failover to surviving server: session lost ONLY if local RAM (no Redis)!
+        const fallback = routable[clientBucket % routable.length];
+        return { server: fallback, isCanary: false, stickyLost: !state.useRedis };
+      }
+
+      if (state.algo === "lor") {
+        let best = routable[0];
+        routable.forEach(function (s) {
+          if (s.active < best.active) best = s;
+        });
+        return { server: best, isCanary: false, stickyLost: false };
+      }
+
+      if (state.algo === "wrr") {
+        const expanded = [];
+        routable.forEach(function (s) {
+          for (let i = 0; i < s.weight; i++) expanded.push(s);
+        });
+        const pick = expanded[state.wrrCursor % expanded.length];
+        state.wrrCursor += 1;
+        return { server: pick, isCanary: false, stickyLost: false };
+      }
+
+      // Default Round Robin
+      const pick = routable[state.rrIndex % routable.length];
+      state.rrIndex += 1;
+      return { server: pick, isCanary: false, stickyLost: false };
+    }
+
+    function computeDbConnections() {
+      const totalActive = state.servers.reduce(function (acc, s) { return acc + s.active; }, 0);
+      if (state.useRdsProxy) {
+        return Math.min(95, 10 + Math.round(totalActive * 1.4));
+      }
+      return 24 + totalActive * 8; // Raw unpooled amplification!
+    }
+
+    function spawnPacket() {
+      // Rate limiter check at Edge/WAF
+      if (state.useRateLimit && state.tokenBucket < 1) {
+        state.total429 += 1;
+        state.packets.push({
+          phase: "shed",
+          x: 70, y: 170,
+          tx: 215, ty: 170 + (Math.random() * 50 - 25),
+          color: "warn",
+          done: false
+        });
+        return;
+      }
+      if (state.useRateLimit) state.tokenBucket -= 1;
+
+      const choice = chooseTarget();
+      const srv = choice.server;
+      const dbConns = computeDbConnections();
+      const dbExhausted = dbConns > 150;
+
+      const willFail =
+        srv.status === "crashed" ||
+        srv.status === "unhealthy" ||
+        choice.stickyLost ||
+        (dbExhausted && Math.random() < 0.65);
+
+      if (!willFail) {
+        srv.active += 1;
+      }
+
+      const queuePenalty = srv.active * (srv.speedMs * 0.35);
+      const latencyMs = Math.round(srv.speedMs + queuePenalty);
+
+      state.packets.push({
+        phase: "to_alb",
+        x: 55,
+        y: 170 + (Math.random() * 34 - 17),
+        srv: srv,
+        willFail: willFail,
+        isCanary: choice.isCanary,
+        latencyMs: latencyMs,
+        holdFrames: Math.max(8, Math.min(95, Math.round(srv.speedMs / 3))),
+        done: false
+      });
+    }
+
+    /* Render Per-Server Interactive Cards */
+    function renderServerCards() {
+      const panel = document.getElementById("servers-panel");
+      panel.innerHTML = state.servers.map(function (s) {
+        const badgeCls =
+          s.status === "healthy" ? (s.version === "v2" ? "badge-ok" : "badge-brand") :
+          s.status === "draining" ? "badge-warn" : "badge-danger";
+        const statusLabel =
+          s.status === "crashed" ? "CRASHED (probing /healthz…)" :
+          s.status === "unhealthy" ? "UNHEALTHY (evicted)" :
+          s.status === "draining" ? "DRAINING (SIGTERM)" :
+          (s.speedMs > 80 ? "DEGRADED (" + s.speedMs + "ms)" : "HEALTHY (" + s.speedMs + "ms)");
+
+        const isDown = s.status === "crashed" || s.status === "unhealthy" || s.status === "draining";
+
+        return (
+          '<div class="card" style="padding:13px 15px;">' +
+          '  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">' +
+          '    <strong>' + SDShell.escapeHtml(s.name) + ' <span class="mono" style="font-size:12px; color:var(--muted);">[' + s.version + ' · w=' + s.weight + ']</span></strong>' +
+          '    <span class="badge ' + badgeCls + '">' + statusLabel + '</span>' +
+          '  </div>' +
+          '  <div style="display:flex; justify-content:space-between; font-size:12.5px; color:var(--muted); margin-bottom:10px;" class="mono">' +
+          '    <span>In-flight: <strong style="color:var(--ink)" id="srv-act-' + s.id + '">' + s.active + '</strong></span>' +
+          '    <span>Served: <strong style="color:var(--ink)" id="srv-srv-' + s.id + '">' + s.served + '</strong></span>' +
+          '  </div>' +
+          '  <div style="display:flex; flex-wrap:wrap; gap:6px;">' +
+          (isDown
+            ? '<button type="button" class="btn btn-sm btn-ok" data-act="recover" data-id="' + s.id + '">✓ Recover</button>'
+            : '<button type="button" class="btn btn-sm btn-danger" data-act="crash" data-id="' + s.id + '">Crash</button>' +
+              '<button type="button" class="btn btn-sm" data-act="drain" data-id="' + s.id + '">Drain</button>') +
+          '    <button type="button" class="btn btn-sm" data-act="slow" data-id="' + s.id + '">' + (s.speedMs > 80 ? "Normal Speed" : "Make Slow") + '</button>' +
+          '    <button type="button" class="btn btn-sm" data-act="weight" data-id="' + s.id + '">Weight: ' + s.weight + '↻</button>' +
+          '  </div>' +
+          '</div>'
+        );
+      }).join("");
+
+      panel.querySelectorAll("button[data-act]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const id = Number(btn.getAttribute("data-id"));
+          const act = btn.getAttribute("data-act");
+          const srv = state.servers.find(function (x) { return x.id === id; });
+          if (!srv) return;
+          if (act === "crash") { srv.status = "crashed"; srv.healthFails = 0; }
+          if (act === "recover") { srv.status = "healthy"; srv.healthFails = 0; srv.speedMs = 22; }
+          if (act === "drain") { srv.status = "draining"; }
+          if (act === "slow") { srv.speedMs = srv.speedMs > 80 ? 22 : 190; }
+          if (act === "weight") { srv.weight = srv.weight === 1 ? 2 : srv.weight === 2 ? 4 : 1; }
+          renderServerCards();
+        });
+      });
+    }
+
+    /* Theme-aware Canvas Drawing & Physics Loop */
+    function getThemePalette() {
+      const cs = getComputedStyle(document.documentElement);
+      return {
+        bg: cs.getPropertyValue("--bg-subtle").trim() || "#efede7",
+        surface: cs.getPropertyValue("--surface").trim() || "#ffffff",
+        ink: cs.getPropertyValue("--ink").trim() || "#181816",
+        muted: cs.getPropertyValue("--muted").trim() || "#6e6c65",
+        line: cs.getPropertyValue("--line-strong").trim() || "#c5c1b5",
+        brand: cs.getPropertyValue("--brand").trim() || "#1d5bbf",
+        ok: cs.getPropertyValue("--ok").trim() || "#1b7f4b",
+        warn: cs.getPropertyValue("--warn").trim() || "#a66300",
+        danger: cs.getPropertyValue("--danger").trim() || "#bf2e2e"
+      };
+    }
+
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.08, (now - lastTs) / 1000);
+      lastTs = now;
+
+      if (!state.paused) {
+        // Refill rate-limiter token bucket (~55 RPS sustainable limit)
+        state.tokenBucket = Math.min(60, state.tokenBucket + 55 * dt);
+
+        state.spawnCarry += state.rps * dt;
+        while (state.spawnCarry >= 1) {
+          state.spawnCarry -= 1;
+          if (state.packets.length < 220) spawnPacket();
+        }
+
+        // Advance packets
+        const speed = 370 * dt;
+        state.packets.forEach(function (p) {
+          if (p.phase === "shed") {
+            p.x += speed * 0.7;
+            if (p.x >= p.tx) p.done = true;
+            return;
+          }
+          if (p.phase === "to_alb") {
+            p.x += speed;
+            if (p.x >= 265) p.phase = "to_srv";
+            return;
+          }
+          if (p.phase === "to_srv") {
+            const dx = 515 - p.x;
+            const dy = p.srv.y - p.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist <= speed) {
+              p.x = 515;
+              p.y = p.srv.y;
+              if (p.willFail) {
+                state.totalErrors += 1;
+                state.recentResults.push({ ok: false, latency: 15 });
+                p.phase = "failed_flash";
+                p.holdFrames = 14;
+              } else {
+                p.phase = "processing";
+              }
+            } else {
+              p.x += (dx / dist) * speed;
+              p.y += (dy / dist) * speed;
+            }
+            return;
+          }
+          if (p.phase === "failed_flash") {
+            p.holdFrames -= 1;
+            if (p.holdFrames <= 0) p.done = true;
+            return;
+          }
+          if (p.phase === "processing") {
+            p.holdFrames -= 1;
+            if (p.holdFrames <= 0) {
+              p.phase = "to_db";
+            }
+            return;
+          }
+          if (p.phase === "to_db") {
+            const targetY = state.useRedis ? 120 : 235;
+            const dx = 730 - p.x;
+            const dy = targetY - p.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist <= speed * 1.15) {
+              p.srv.active = Math.max(0, p.srv.active - 1);
+              p.srv.served += 1;
+              state.totalCompleted += 1;
+              state.recentResults.push({ ok: true, latency: p.latencyMs });
+              p.done = true;
+            } else {
+              p.x += (dx / dist) * speed * 1.15;
+              p.y += (dy / dist) * speed * 1.15;
+            }
+          }
+        });
+
+        state.packets = state.packets.filter(function (p) { return !p.done; });
+        if (state.recentResults.length > 140) {
+          state.recentResults = state.recentResults.slice(-140);
+        }
+
+        // Draining server automatically transitions to drained/stopped once active hits 0
+        state.servers.forEach(function (s) {
+          if (s.status === "draining" && s.active > 0 && Math.random() < 0.06) {
+            s.active = Math.max(0, s.active - 1);
+          }
+        });
+      }
+
+      drawCanvas();
+      updateMetricsDOM();
+      requestAnimationFrame(tick);
+    }
+
+    function drawBox(x, y, w, h, borderCol, fillCol, title, sub) {
+      ctx.fillStyle = fillCol;
+      ctx.strokeStyle = borderCol;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      const pal = getThemePalette();
+      ctx.fillStyle = pal.ink;
+      ctx.font = "600 12.5px Inter, system-ui, sans-serif";
+      ctx.fillText(title, x + 10, y + 20);
+      ctx.fillStyle = pal.muted;
+      ctx.font = "11.5px ui-monospace, monospace";
+      ctx.fillText(sub, x + 10, y + 37);
+    }
+
+    function drawCanvas() {
+      const pal = getThemePalette();
+      ctx.fillStyle = pal.bg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Guide pipes
+      ctx.strokeStyle = pal.line;
+      ctx.lineWidth = 1.1;
+      ctx.setLineDash([4, 4]);
+      state.servers.forEach(function (s) {
+        ctx.beginPath();
+        ctx.moveTo(355, 170);
+        ctx.lineTo(485, s.y);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      // 1. Clients node
+      drawBox(16, 142, 108, 56, pal.line, pal.surface, "Clients", state.rps + " req/s");
+
+      // 2. Edge WAF
+      drawBox(
+        142, 142, 92, 56,
+        state.useRateLimit ? pal.ok : pal.line,
+        pal.surface,
+        "WAF / Edge",
+        state.useRateLimit ? "Limit ON" : "Pass-thru"
+      );
+
+      // 3. AWS ALB
+      const algoNames = { rr: "RoundRobin", lor: "LeastReqs", wrr: "Weighted", sticky: "Sticky" };
+      drawBox(254, 134, 106, 72, pal.brand, pal.surface, "AWS ALB (L7)", algoNames[state.algo]);
+
+      // 4. Backend Target Group Servers
+      state.servers.forEach(function (s) {
+        let col = s.version === "v2" ? pal.ok : pal.brand;
+        if (s.status === "crashed" || s.status === "unhealthy") col = pal.danger;
+        else if (s.status === "draining" || s.speedMs > 80) col = pal.warn;
+
+        const tag =
+          s.status === "unhealthy" ? "EVICTED" :
+          s.status === "crashed" ? "502 CRASH" :
+          s.status === "draining" ? "DRAIN (" + s.active + ")" :
+          "act:" + s.active + " · w:" + s.weight;
+
+        drawBox(485, s.y - 25, 154, 50, col, pal.surface, s.name, tag);
+      });
+
+      // 5. Redis & RDS Proxy / MySQL
+      drawBox(
+        682, 86, 146, 58,
+        state.useRedis ? pal.ok : pal.line,
+        pal.surface,
+        "Redis Cluster",
+        state.useRedis ? "Sessions + Cache" : "Disabled"
+      );
+
+      const dbConns = computeDbConnections();
+      drawBox(
+        682, 198, 146, 64,
+        dbConns > 150 ? pal.danger : pal.brand,
+        pal.surface,
+        state.useRdsProxy ? "RDS Proxy+MySQL" : "Raw RDS MySQL",
+        dbConns + " / 150 conns"
+      );
+
+      // Draw live packets
+      state.packets.forEach(function (p) {
+        ctx.beginPath();
+        let col = p.isCanary ? pal.ok : pal.brand;
+        if (p.phase === "shed") col = pal.warn;
+        if (p.phase === "failed_flash" || (p.willFail && p.x >= 505)) col = pal.danger;
+        ctx.fillStyle = col;
+        ctx.arc(p.x, p.y, p.phase === "failed_flash" ? 6.5 : 4.3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function updateMetricsDOM() {
+      const rec = state.recentResults;
+      const okCount = rec.filter(function (r) { return r.ok; }).length;
+      const okPct = rec.length ? Math.round((okCount / rec.length) * 100) : 100;
+      const latencies = rec.filter(function (r) { return r.ok; }).map(function (r) { return r.latency; }).sort(function (a, b) { return a - b; });
+      const p95 = latencies.length ? latencies[Math.min(latencies.length - 1, Math.floor(latencies.length * 0.95))] : 18;
+      const dbConns = computeDbConnections();
+
+      document.getElementById("m-ok").textContent = okPct + "%";
+      document.getElementById("m-ok").style.color = okPct < 95 ? "var(--danger)" : "var(--ok)";
+      document.getElementById("m-p95").textContent = p95 + " ms";
+      document.getElementById("m-p95").style.color = p95 > 120 ? "var(--warn)" : "var(--ink)";
+      document.getElementById("m-err").textContent = state.totalErrors;
+      document.getElementById("m-429").textContent = state.total429;
+      document.getElementById("m-db").textContent = dbConns + " / 150";
+      document.getElementById("m-db").style.color = dbConns > 150 ? "var(--danger)" : "var(--ink)";
+
+      state.servers.forEach(function (s) {
+        const aEl = document.getElementById("srv-act-" + s.id);
+        const sEl = document.getElementById("srv-srv-" + s.id);
+        if (aEl) aEl.textContent = s.active;
+        if (sEl) sEl.textContent = s.served;
+      });
+    }
+
+    /* Wire up UI Controls */
+    document.querySelectorAll("#preset-bar .chip").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        applyPreset(btn.getAttribute("data-preset"));
+      });
+    });
+
+    document.getElementById("ctrl-algo").addEventListener("change", function (e) {
+      state.algo = e.target.value;
+    });
+    document.getElementById("ctrl-rps").addEventListener("input", function (e) {
+      state.rps = Number(e.target.value);
+      document.getElementById("lbl-rps").textContent = state.rps + " req/s";
+    });
+    document.getElementById("ctrl-canary").addEventListener("input", function (e) {
+      state.canaryPct = Number(e.target.value);
+      document.getElementById("lbl-canary").textContent = state.canaryPct + "% v2";
+    });
+    document.getElementById("ctrl-redis").addEventListener("change", function (e) {
+      state.useRedis = e.target.checked;
+    });
+    document.getElementById("ctrl-proxy").addEventListener("change", function (e) {
+      state.useRdsProxy = e.target.checked;
+    });
+    document.getElementById("ctrl-ratelimit").addEventListener("change", function (e) {
+      state.useRateLimit = e.target.checked;
+    });
+
+    document.getElementById("btn-crash-s2").addEventListener("click", function () {
+      state.servers[1].status = "crashed";
+      state.servers[1].healthFails = 0;
+      renderServerCards();
+    });
+    document.getElementById("btn-slow-s3").addEventListener("click", function () {
+      state.servers[2].speedMs = state.servers[2].speedMs > 80 ? 22 : 190;
+      renderServerCards();
+    });
+    document.getElementById("btn-drain-s1").addEventListener("click", function () {
+      state.servers[0].status = "draining";
+      renderServerCards();
+    });
+    document.getElementById("btn-spike").addEventListener("click", function () {
+      state.rps = 110;
+      syncControlsFromState();
+    });
+
+    document.getElementById("sim-pause-btn").addEventListener("click", function (e) {
+      state.paused = !state.paused;
+      e.target.textContent = state.paused ? "▶ Resume" : "⏸ Pause";
+    });
+    document.getElementById("sim-reset-btn").addEventListener("click", function () {
+      applyPreset("round-robin");
+    });
+
+    window.addEventListener("sd-themechange", drawCanvas);
+
+    // Boot with URL ?preset=... if present
+    const params = new URLSearchParams(window.location.search);
+    applyPreset(params.get("preset") || "round-robin");
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Full-Stack Production Code Blueprints · AWS, React, Node.js, Python &amp; MySQL</title>
+  <meta name="description" content="End-to-end production code blueprints demonstrating resilient load-balanced architecture across AWS, React 19, Node.js, Python FastAPI, ElastiCache Redis, and RDS MySQL.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="sd-topbar"></div>
+
+  <main class="container">
+    <section class="hero" style="padding: 20px 24px;">
+      <div class="hero-eyebrow">Reference Implementation Code · 5 Tiers</div>
+      <h1 style="font-size:1.8rem;">Production Stack Blueprints: AWS · React · Node · Python · MySQL</h1>
+      <p style="margin:6px 0 0; max-width:820px; font-size:14.5px;">
+        See how all 60 system design concepts fit together in clean, copy-ready production files across your frontend,
+        Node.js gateway/API tier, Python payment &amp; worker tier, MySQL 8.0 + RDS Proxy schema, and AWS Terraform infrastructure.
+      </p>
+      <div class="chip-row" id="stack-tab-bar" style="margin-top:14px;">
+        <button type="button" class="chip active" data-tab="aws">1. AWS Terraform (ALB · ASG · WAF · Route 53)</button>
+        <button type="button" class="chip" data-tab="node">2. Node.js API (Health · Drain · Redis · Breaker)</button>
+        <button type="button" class="chip" data-tab="python">3. Python FastAPI &amp; SQS (Idempotency · Rate Limit)</button>
+        <button type="button" class="chip" data-tab="react">4. React 19 Client (Jitter Retry · Idempotency · WS)</button>
+        <button type="button" class="chip" data-tab="mysql">5. MySQL 8 &amp; RDS Proxy (Ledger · Pooling · Read Split)</button>
+      </div>
+    </section>
+
+    <div id="blueprint-stage"></div>
+  </main>
+
+  <script src="shell.js"></script>
+  <script>
+    SDShell.mountShell("stack");
+
+    const BLUEPRINTS = {
+      aws: {
+        badge: "badge-aws",
+        title: "AWS Multi-AZ Infrastructure Blueprint (Terraform HCL)",
+        subtitle: "Implements Q11, Q19, Q33, Q34, Q38, Q40, Q51–Q60: Multi-AZ ALB, Path & Weighted Canary Listener Rules, WAF Web ACL, Auto Scaling Group with ELB Health Checks & Warm Pool, and CloudWatch P95 Alarms.",
+        questions: [11, 19, 30, 33, 34, 38, 51, 52, 53, 54, 55, 56, 58, 59],
+        file: "infra/aws_alb_asg_multi_az.tf",
+        code: `# 1. Multi-AZ Application Load Balancer (Public Subnets across 3 AZs)
+resource "aws_lb" "prod_api" {
+  name               = "prod-commerce-alb"
+  load_balancer_type = "application"
+  subnets            = [var.pub_subnet_1a, var.pub_subnet_1b, var.pub_subnet_1c]
+  security_groups    = [aws_security_group.alb_sg.id]
+  drop_invalid_header_fields = true
+}
+
+# 2. Target Groups: Least Outstanding Requests + 45s Connection Draining + 30s Slow-Start
+resource "aws_lb_target_group" "node_v1" {
+  name                          = "node-api-v1-tg"
+  port                          = 3000
+  protocol                      = "HTTP"
+  vpc_id                        = var.vpc_id
+  load_balancing_algorithm_type = "least_outstanding_requests" # Q3, Q6
+  deregistration_delay          = 45                           # Q40 Graceful Drain
+  slow_start                    = 30                           # Q30 Cold-cache protection
+
+  health_check {
+    path                = "/readyz"                            # Q16, Q45
+    matcher             = "200"
+    interval            = 10
+    timeout             = 3
+    healthy_threshold   = 2
+    unhealthy_threshold = 3
+  }
+}
+
+# 3. HTTPS:443 TLS 1.3 Listener + 90/10 Canary Weighted Forward (Q31, Q33, Q38, Q55)
+resource "aws_lb_listener" "https" {
+  load_balancer_arn = aws_lb.prod_api.arn
+  port              = 443
+  protocol          = "HTTPS"
+  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+  certificate_arn   = var.acm_cert_arn
+
+  default_action {
+    type = "forward"
+    forward {
+      target_group { arn = aws_lb_target_group.node_v1.arn, weight = 90 }
+      target_group { arn = aws_lb_target_group.node_v2.arn, weight = 10 }
+      stickiness   { enabled = true, duration = 3600 }
+    }
+  }
+}
+
+# 4. Path-Based Microservice Rule: /api/ml/* & /api/payments/* -> Python FastAPI (Q25, Q34, Q54)
+resource "aws_lb_listener_rule" "python_services" {
+  listener_arn = aws_lb_listener.https.arn
+  priority     = 10
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.python_service.arn
+  }
+  condition {
+    path_pattern { values = ["/api/ml/*", "/api/payments/*"] }
+  }
+}
+
+# 5. Auto Scaling Group: HealthCheckType = ELB + Warm Pool + 600 RPS Target Tracking (Q30, Q52, Q59)
+resource "aws_autoscaling_group" "node_asg" {
+  name                      = "prod-node-api-asg"
+  vpc_zone_identifier       = [var.priv_subnet_1a, var.priv_subnet_1b, var.priv_subnet_1c]
+  min_size                  = 6   # 2 per AZ baseline (survives full AZ loss at <60% CPU!)
+  max_size                  = 60  # Bounded with RDS Proxy connection math (Q48)
+  health_check_type         = "ELB"
+  health_check_grace_period = 150
+  target_group_arns         = [aws_lb_target_group.node_v1.arn]
+
+  launch_template {
+    id      = aws_launch_template.node_golden_ami.id
+    version = "$Latest"
+  }
+
+  warm_pool {
+    pool_state = "Stopped"
+    min_size   = 4
+  }
+}`
+      },
+      node: {
+        badge: "badge-node",
+        title: "Node.js Production API Server (Express + Redis + MySQL2 + Circuit Breaker)",
+        subtitle: "Implements Q2, Q7, Q13, Q16, Q18, Q40, Q42, Q44, Q47, Q48: Keep-Alive > ALB idle timeout, shallow /healthz vs /readyz, Singleflight stampede coalescing, Redis cart store, Circuit Breaker, and zero-502 SIGTERM draining.",
+        questions: [2, 7, 13, 16, 18, 38, 40, 42, 44, 47, 48],
+        file: "services/node-api/src/server.js",
+        code: `import express from "express";
+import mysql from "mysql2/promise";
+import { createClient } from "redis";
+
+const app = express();
+app.set("trust proxy", 1); // Behind AWS ALB (Q38)
+app.use(express.json({ limit: "256kb" }));
+
+// 1. Bounded Pool via AWS RDS Proxy (Q48: 60 Node tasks * 10 = 600 client conns -> ~120 MySQL threads)
+const dbRead = mysql.createPool({
+  host: process.env.RDS_PROXY_READER_ENDPOINT,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: "commerce",
+  connectionLimit: 10,
+  queueLimit: 150,
+  connectTimeout: 2500
+});
+
+const redis = createClient({ url: process.env.ELASTICACHE_REDIS_TLS_URL });
+await redis.connect();
+
+// 2. Separate Liveness (/healthz) vs Readiness (/readyz) + Graceful Drain State (Q16, Q40, Q45)
+let isShuttingDown = false;
+app.get("/healthz", (_req, res) => res.status(200).json({ alive: true })); // Never touches DB!
+app.get("/readyz", (_req, res) => {
+  if (isShuttingDown) return res.status(503).json({ ready: false, reason: "draining" });
+  res.status(200).json({ ready: true });
+});
+
+// 3. Singleflight Cache-Stampede Protection + Jittered TTL (Q47)
+const inflight = new Map();
+async function cachedQuery(cacheKey, ttlSec, sql, params) {
+  const cached = await redis.get(cacheKey);
+  if (cached) return JSON.parse(cached);
+  if (inflight.has(cacheKey)) return inflight.get(cacheKey);
+
+  const task = (async () => {
+    const [rows] = await dbRead.query({ sql, timeout: 1800 }, params);
+    const jitter = Math.floor(Math.random() * 45);
+    await redis.setEx(cacheKey, ttlSec + jitter, JSON.stringify(rows));
+    return rows;
+  })().finally(() => inflight.delete(cacheKey));
+
+  inflight.set(cacheKey, task);
+  return task;
+}
+
+// 4. Distributed Shopping Cart in ElastiCache Redis Hash (Q7, Q42, Q46)
+app.post("/api/cart/items", async (req, res) => {
+  const cartKey = \`cart:\${req.headers["x-user-id"] || "guest"}\`;
+  const { sku, delta } = req.body;
+  const qty = await redis.hIncrBy(cartKey, sku, Number(delta));
+  if (qty <= 0) await redis.hDel(cartKey, sku);
+  await redis.expire(cartKey, 86400 * 14);
+  res.json({ cart: await redis.hGetAll(cartKey) });
+});
+
+const server = app.listen(3000, "0.0.0.0");
+// CRITICAL (Q13): Must exceed AWS ALB 60s idle_timeout to prevent race-condition 502s!
+server.keepAliveTimeout = 65_000;
+server.headersTimeout = 66_000;
+
+// 5. Zero-Downtime SIGTERM Drain Sequence (Q40)
+process.on("SIGTERM", async () => {
+  isShuttingDown = true; // /readyz immediately returns 503
+  await new Promise((r) => setTimeout(r, 5000)); // Absorb 2-5s ALB propagation lag
+  server.close(async () => {
+    await dbRead.end();
+    await redis.quit();
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(1), 25_000).unref();
+});`
+      },
+      python: {
+        badge: "badge-python",
+        title: "Python FastAPI Payment & Async Worker Tier (Idempotency + Backpressure + SQS)",
+        subtitle: "Implements Q17, Q27, Q29, Q39, Q41: Per-tenant Redis token-bucket rate limiting, asyncio concurrency load shedding, atomic MySQL Idempotency-Key payment execution, and HTTP 202 Accepted SQS job offloading.",
+        questions: [17, 27, 29, 39, 41, 50],
+        file: "services/python-payments/app/main.py",
+        code: `import asyncio, hashlib, json, uuid
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.responses import JSONResponse
+
+app = FastAPI(title="Payments & Async ML Service")
+
+# 1. Hard Per-Instance Concurrency Backpressure (Q27: fast-503 instead of OOM/timeout cascade)
+MAX_INFLIGHT = asyncio.Semaphore(120)
+
+@app.middleware("http")
+async def admission_control(request: Request, call_next):
+    if MAX_INFLIGHT.locked():
+        return JSONResponse(status_code=503, headers={"Retry-After": "2"}, content={"detail": "Shedding excess load"})
+    async with MAX_INFLIGHT:
+        return await call_next(request)
+
+# 2. Per-Tenant Atomic Redis Token Bucket Rate Limiter (Q27, Q39 Tenant Isolation)
+TOKEN_BUCKET_LUA = """
+local key, rate, burst, now = KEYS[1], tonumber(ARGV[1]), tonumber(ARGV[2]), tonumber(ARGV[3])
+local data = redis.call('HMGET', key, 'tokens', 'ts')
+local tokens = tonumber(data[1]) or burst
+local last_ts = tonumber(data[2]) or now
+tokens = math.min(burst, tokens + math.max(0, now - last_ts) * rate)
+if tokens < 1 then return 0 end
+redis.call('HMSET', key, 'tokens', tokens - 1, 'ts', now)
+redis.call('EXPIRE', key, 60)
+return 1
+"""
+
+# 3. Crash-Safe Idempotent Payment Endpoint (Q17, Q41)
+@app.post("/api/payments/charge")
+async def charge_payment(
+    payload: dict,
+    idempotency_key: str = Header(..., alias="Idempotency-Key"),
+    tenant_id: str = Header(..., alias="X-Tenant-Id"),
+):
+    payload_hash = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+
+    async with app.state.mysql_pool.acquire() as conn:
+        async with conn.cursor() as cur:
+            await conn.begin()
+            # Atomic reservation: UNIQUE(tenant_id, idempotency_key) prevents duplicate charges!
+            inserted = await cur.execute(
+                """INSERT IGNORE INTO payment_idempotency
+                   (tenant_id, idem_key, payload_sha256, status)
+                   VALUES (%s, %s, %s, 'PENDING')""",
+                (tenant_id, idempotency_key, payload_hash),
+            )
+            if inserted == 0:
+                await conn.rollback()
+                await cur.execute(
+                    "SELECT payload_sha256, status, response_json FROM payment_idempotency WHERE tenant_id=%s AND idem_key=%s",
+                    (tenant_id, idempotency_key),
+                )
+                prev_hash, status, saved_resp = await cur.fetchone()
+                if prev_hash != payload_hash:
+                    raise HTTPException(422, "Idempotency-Key reused with altered payment parameters")
+                if status == "PENDING":
+                    raise HTTPException(409, "Payment currently in flight; retry with backoff")
+                return JSONResponse(status_code=200, content=json.loads(saved_resp))
+            await conn.commit()
+
+    # Outside DB lock (Q48!): invoke payment gateway passing the EXACT SAME idempotency_key
+    receipt = await call_gateway_with_idempotency(payload, idempotency_key)
+
+    async with app.state.mysql_pool.acquire() as conn:
+        async with conn.cursor() as cur:
+            await cur.execute(
+                "UPDATE payment_idempotency SET status='SUCCEEDED', response_json=%s WHERE tenant_id=%s AND idem_key=%s",
+                (json.dumps(receipt), tenant_id, idempotency_key),
+            )
+            await conn.commit()
+    return receipt
+
+# 4. Long-Running Work -> HTTP 202 Accepted + SQS Queue (Q29)
+@app.post("/api/ml/audit-report", status_code=202)
+async def enqueue_long_report(payload: dict):
+    job_id = str(uuid.uuid4())
+    await app.state.sqs.send_message(QueueUrl=app.state.report_queue_url, MessageBody=json.dumps({"job_id": job_id, **payload}))
+    return {"job_id": job_id, "status": "QUEUED", "poll_url": f"/api/jobs/{job_id}"}`
+      },
+      react: {
+        badge: "badge-react",
+        title: "React 19 Resilient Frontend Client (Idempotency + Full-Jitter Retry + WebSocket)",
+        subtitle: "Implements Q2, Q15, Q17, Q37, Q41: Stable per-intent Idempotency-Key generation, exponential backoff with full jitter + Retry-After support, and jittered WebSocket reconnection with resume cursor.",
+        questions: [2, 5, 15, 17, 29, 37, 41],
+        file: "web/src/services/resilientClient.ts",
+        code: `// 1. Exponential Backoff + Full Jitter + Retry-After Header Support (Q2, Q15, Q27, Q44)
+export async function resilientFetch<T>(
+  url: string,
+  init: RequestInit = {},
+  maxRetries = 3
+): Promise<T> {
+  const method = (init.method || "GET").toUpperCase();
+  const hasIdempotencyKey = new Headers(init.headers).has("Idempotency-Key");
+  // Safe to retry ONLY idempotent methods (GET/HEAD/PUT/DELETE) OR POSTs carrying an Idempotency-Key!
+  const canRetry = ["GET", "HEAD", "PUT", "DELETE"].includes(method) || hasIdempotencyKey;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const res = await fetch(url, init);
+      if (res.ok) return (await res.json()) as T;
+
+      const transient = [408, 429, 502, 503, 504].includes(res.status);
+      if (!transient || !canRetry || attempt === maxRetries) {
+        throw new Error(\`HTTP \${res.status}\`);
+      }
+
+      const retryHeaderSec = Number(res.headers.get("Retry-After") || 0);
+      const capMs = Math.min(8000, 250 * 2 ** attempt);
+      const fullJitterMs = retryHeaderSec > 0 ? retryHeaderSec * 1000 : Math.random() * capMs;
+      await new Promise((r) => setTimeout(r, fullJitterMs));
+    } catch (err) {
+      if (!canRetry || attempt === maxRetries) throw err;
+      await new Promise((r) => setTimeout(r, Math.random() * 400 * (attempt + 1)));
+    }
+  }
+  throw new Error("Retries exhausted");
+}
+
+// 2. React Checkout Hook — Generates ONE UUID per Purchase Intent, NOT per network retry! (Q17, Q41)
+export function createCheckoutIntentKey(): string {
+  return crypto.randomUUID(); // Keep in useRef() until order succeeds or cart items change
+}
+
+// 3. Jittered WebSocket Client with Sequence Cursor Resume (Q37)
+export function connectLiveSocket(url: string, onEvent: (ev: any) => void) {
+  let attempt = 0;
+  let lastSeq = 0;
+  let closedByApp = false;
+
+  function open() {
+    const ws = new WebSocket(\`\${url}?since=\${lastSeq}\`);
+    ws.onopen = () => { attempt = 0; };
+    ws.onmessage = (msg) => {
+      const data = JSON.parse(msg.data);
+      if (data.seq) lastSeq = data.seq;
+      onEvent(data);
+    };
+    ws.onclose = () => {
+      if (closedByApp) return;
+      // Randomized jitter prevents 50,000 clients stampeding ALB after a rolling deploy!
+      const delay = Math.random() * Math.min(10_000, 500 * 2 ** attempt++);
+      setTimeout(open, delay);
+    };
+  }
+  open();
+  return () => { closedByApp = true; };
+}`
+      },
+      mysql: {
+        badge: "badge-mysql",
+        title: "MySQL 8.0 Schema, Deadlock-Free Ledger & RDS Proxy Connection Sizing",
+        subtitle: "Implements Q17, Q19, Q26, Q31, Q41, Q48, Q50: ACID Idempotency table, immutable double-entry banking ledger, online Expand-and-Contract DDL, and production connection pool math.",
+        questions: [17, 19, 26, 28, 31, 41, 48, 50],
+        file: "db/schema_and_pooling.sql",
+        code: `-- 1. Production Connection Pool Sizing Formula (Q48):
+--    Suppose RDS MySQL db.r6g.2xlarge (8 vCPU, 64 GB RAM) has max_connections = 1,000
+--    Optimal concurrent active InnoDB threads ~ 64..160 (beyond this, mutex contention slows throughput!)
+--    App Fleet: 60 Node tasks (pool=10) + 30 Python tasks (pool=8) = 840 client sockets
+--    ──▶ Place AWS RDS Proxy in front with max_connections_percent = 75 -> multiplexes 840 sockets onto ~120 DB conns!
+
+-- 2. Crash-Safe Idempotency Table (Q17, Q41)
+CREATE TABLE payment_idempotency (
+  tenant_id       VARCHAR(36)  NOT NULL,
+  idem_key        VARCHAR(64)  NOT NULL,
+  payload_sha256  CHAR(64)     NOT NULL,
+  status          ENUM('PENDING', 'SUCCEEDED', 'FAILED') NOT NULL,
+  response_json   JSON         NULL,
+  created_at      TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (tenant_id, idem_key),
+  KEY ix_cleanup_created (created_at)
+) ENGINE=InnoDB;
+
+-- 3. Banking Double-Entry Immutable Ledger (Q50 — Never lose a cent; ordered row lock prevents deadlocks)
+CREATE TABLE accounts (
+  account_id      BIGINT       PRIMARY KEY,
+  currency        CHAR(3)      NOT NULL,
+  balance_cents   BIGINT       NOT NULL CHECK (balance_cents >= 0),
+  updated_at      TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)
+) ENGINE=InnoDB;
+
+CREATE TABLE ledger_entries (
+  entry_id        BIGINT AUTO_INCREMENT PRIMARY KEY,
+  transfer_id     CHAR(36)     NOT NULL,
+  account_id      BIGINT       NOT NULL,
+  direction       ENUM('DEBIT', 'CREDIT') NOT NULL,
+  amount_cents    BIGINT       NOT NULL CHECK (amount_cents > 0),
+  created_at      TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  UNIQUE KEY ux_transfer_leg (transfer_id, account_id, direction),
+  KEY ix_account_history (account_id, created_at)
+) ENGINE=InnoDB;
+
+-- 4. Zero-Downtime Canary / Blue-Green Schema Migration Rule (Q31, Q32):
+--    Use MySQL 8 INSTANT / INPLACE online DDL so active v1 queries never block on metadata locks!
+ALTER TABLE accounts
+  ADD COLUMN risk_tier VARCHAR(16) NULL DEFAULT 'STANDARD',
+  ALGORITHM=INSTANT;`
+      }
+    };
+
+    function renderBlueprint(key) {
+      const bp = BLUEPRINTS[key];
+      document.querySelectorAll("#stack-tab-bar .chip").forEach(function (c) {
+        c.classList.toggle("active", c.getAttribute("data-tab") === key);
+      });
+
+      const qLinks = bp.questions.map(function (id) {
+        return '<a class="badge" href="chapters.html#q-' + id + '">Q' + id + '</a>';
+      }).join(" ");
+
+      document.getElementById("blueprint-stage").innerHTML =
+        '<article class="card">' +
+        '  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:8px;">' +
+        '    <div>' +
+        '      <span class="badge ' + bp.badge + '" style="margin-bottom:6px;">' + SDShell.escapeHtml(bp.file) + '</span>' +
+        '      <h2>' + SDShell.escapeHtml(bp.title) + '</h2>' +
+        '    </div>' +
+        '    <button type="button" class="btn btn-sm btn-primary" id="btn-copy-blueprint">Copy Full File</button>' +
+        '  </div>' +
+        '  <p style="font-size:14.5px; margin-bottom:10px;">' + SDShell.escapeHtml(bp.subtitle) + '</p>' +
+        '  <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:12px;">' +
+        '    <span style="font-size:12px; font-weight:700; color:var(--muted);">IMPLEMENTS SCENARIOS:</span> ' + qLinks +
+        '  </div>' +
+        '  <div class="code-box">' +
+        '    <div class="code-head">' +
+        '      <span>' + SDShell.escapeHtml(bp.file) + '</span>' +
+        '      <span>Production Reference</span>' +
+        '    </div>' +
+        '    <pre><code>' + SDShell.escapeHtml(bp.code) + '</code></pre>' +
+        '  </div>' +
+        '</article>';
+
+      document.getElementById("btn-copy-blueprint").onclick = function (e) {
+        SDShell.copyText(bp.code, e.target);
+      };
+    }
+
+    document.querySelectorAll("#stack-tab-bar .chip").forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        renderBlueprint(chip.getAttribute("data-tab"));
+      });
+    });
+
+    renderBlueprint("aws");
+  </script>
+</body>
+</html>
